@@ -1,6 +1,6 @@
+import 'dart:async';
 // Mantém a API Material do SDK durante a migração para material_ui.
 // ignore: deprecated_member_use
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
