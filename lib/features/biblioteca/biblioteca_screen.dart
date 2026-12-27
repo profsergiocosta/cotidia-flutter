@@ -1,0 +1,307 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../app/providers.dart';
+import '../../core/database/app_database.dart';
+import 'regras_item.dart';
+
+void abrirEditor(BuildContext context, [ItemLocal? item]) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorItem(item: item)));
+
+void abrirDetalhe(BuildContext context, String id) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetalheItem(id: id)));
+
+class ScaffoldWithArchived extends StatelessWidget {
+  const ScaffoldWithArchived({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Arquivados')),
+      body: const BibliotecaScreen(arquivados: true));
+}
+
+class BibliotecaScreen extends ConsumerStatefulWidget {
+  const BibliotecaScreen({super.key, this.arquivados = false});
+  final bool arquivados;
+  @override
+  ConsumerState<BibliotecaScreen> createState() => _BibliotecaScreenState();
+}
+
+class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
+  String busca = '';
+  String filtro = 'todos';
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: TextField(
+      decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Buscar por título'),
+      onChanged: (v) => setState(() => busca = v.toLowerCase().trim()),
+    )),
+    Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: DropdownButtonFormField<String>(
+      initialValue: filtro, decoration: const InputDecoration(labelText: 'Tipo'),
+      items: [const DropdownMenuItem(value: 'todos', child: Text('Todos os tipos')),
+        ...TipoItem.values.map((v) => DropdownMenuItem(value: v.name, child: Text(v.rotulo)))],
+      onChanged: (value) => setState(() => filtro = value ?? 'todos'),
+    )),
+    Expanded(child: ref.watch(itensProvider(widget.arquivados)).when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text('Erro ao carregar: $e')),
+      data: (itens) {
+        final lista = itens.where((i) => i.titulo.toLowerCase().contains(busca) &&
+            (filtro == 'todos' || i.tipo == filtro)).toList();
+        if (lista.isEmpty) return Center(child: Padding(padding: const EdgeInsets.all(24),
+          child: Text(itens.isEmpty && !widget.arquivados
+              ? 'Sua biblioteca começa aqui. Adicione um livro, artigo, prática ou curso.'
+              : 'Nenhum item encontrado.', textAlign: TextAlign.center)));
+        return ListView.separated(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+          itemCount: lista.length, separatorBuilder: (_, _) => const SizedBox(height: 8),
+          itemBuilder: (context, n) {
+            final item = lista[n];
+            final progresso = ProgressoItem(posicao: item.posicao, total: item.total).fracao;
+            return Card(child: ListTile(
+              leading: Container(width: 44, height: 56,
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(6)),
+                child: const Icon(Icons.auto_stories_outlined)),
+              title: Text(item.titulo, maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${TipoItem.values.byName(item.tipo).rotulo} · ${StatusItem.fromCode(item.status).rotulo}'),
+                if (progresso != null) ...[
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(value: progresso),
+                  Text('${(progresso * 100).round()}%'),
+                ],
+              ]),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => abrirDetalhe(context, item.id),
+            ));
+          });
+      },
+    )),
+  ]);
+}
+
+class EditorItem extends ConsumerStatefulWidget {
+  const EditorItem({super.key, this.item});
+  final ItemLocal? item;
+  @override
+  ConsumerState<EditorItem> createState() => _EditorItemState();
+}
+
+class _EditorItemState extends ConsumerState<EditorItem> {
+  final form = GlobalKey<FormState>();
+  late final TextEditingController titulo, notas, doi, isbn, url, posicao, total;
+  late TipoItem tipo;
+  late StatusItem status;
+  late String medida;
+  bool salvando = false;
+  static const medidas = {'': 'Conforme o tipo', 'percentual': 'Porcentagem',
+    'posicoes': 'Posições Kindle', 'paginas': 'Páginas', 'capitulos': 'Capítulos',
+    'aulas': 'Aulas', 'minutos': 'Minutos', 'secoes': 'Seções', 'unidades': 'Unidades'};
+  @override
+  void initState() {
+    super.initState();
+    final i = widget.item;
+    titulo = TextEditingController(text: i?.titulo);
+    notas = TextEditingController(text: i?.notas);
+    doi = TextEditingController(text: i?.doi);
+    isbn = TextEditingController(text: i?.isbn);
+    url = TextEditingController(text: i?.url);
+    posicao = TextEditingController(text: i?.posicao?.toString());
+    total = TextEditingController(text: i?.total?.toString());
+    tipo = i == null ? TipoItem.livro : TipoItem.values.byName(i.tipo);
+    status = i == null ? StatusItem.queroEstudar : StatusItem.fromCode(i.status);
+    medida = i?.medida ?? '';
+  }
+
+  @override
+  void dispose() {
+    for (final c in [titulo, notas, doi, isbn, url, posicao, total]) { c.dispose(); }
+    super.dispose();
+  }
+
+  Future<void> salvar() async {
+    if (!form.currentState!.validate()) return;
+    setState(() => salvando = true);
+    try {
+      await ref.read(bibliotecaProvider).salvar(id: widget.item?.id, titulo: titulo.text,
+        tipo: tipo, status: status, notas: notas.text, doi: doi.text, isbn: isbn.text,
+        url: url.text, posicao: int.tryParse(posicao.text.trim()),
+        total: int.tryParse(total.text.trim()), medida: medida);
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+          e is FormatException ? e.message : 'Não foi possível salvar o item.')));
+      }
+    } finally {
+      if (mounted) setState(() => salvando = false);
+    }
+  }
+
+  String? validarNumero(String? valor, {int minimo = 0}) {
+    final s = valor?.trim() ?? '';
+    if (s.isEmpty) return null;
+    final n = int.tryParse(s);
+    return n == null || n < minimo ? 'Informe um inteiro válido' : null;
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.item == null ? 'Novo item' : 'Editar item')),
+    body: SafeArea(child: Form(key: form, child: ListView(
+      padding: const EdgeInsets.all(20), children: [
+        TextFormField(controller: titulo, decoration: const InputDecoration(labelText: 'Título'),
+          maxLength: 500, validator: (v) => (v ?? '').trim().isEmpty ? 'Informe o título' : null),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<TipoItem>(initialValue: tipo,
+          decoration: const InputDecoration(labelText: 'Tipo'),
+          items: TipoItem.values.map((v) => DropdownMenuItem(value: v, child: Text(v.rotulo))).toList(),
+          onChanged: (v) => setState(() => tipo = v ?? tipo)),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<StatusItem>(initialValue: status,
+          decoration: const InputDecoration(labelText: 'Status'),
+          items: StatusItem.values.map((v) => DropdownMenuItem(value: v, child: Text(v.rotulo))).toList(),
+          onChanged: (v) => setState(() => status = v ?? status)),
+        const SizedBox(height: 18),
+        Text('Progresso', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(initialValue: medida,
+          decoration: const InputDecoration(labelText: 'Medida'),
+          items: medidas.entries.map((v) => DropdownMenuItem(value: v.key, child: Text(v.value))).toList(),
+          onChanged: (v) => setState(() { medida = v ?? ''; if (medida == 'percentual') total.text = '100'; })),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: TextFormField(controller: posicao, keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Onde parei'), validator: validarNumero)),
+          const SizedBox(width: 12),
+          Expanded(child: TextFormField(controller: total, keyboardType: TextInputType.number,
+            enabled: medida != 'percentual', decoration: const InputDecoration(labelText: 'Total'),
+            validator: (v) => validarNumero(v, minimo: 1))),
+        ]),
+        const SizedBox(height: 18),
+        TextFormField(controller: notas, minLines: 4, maxLines: 10,
+          decoration: const InputDecoration(labelText: 'Anotações', alignLabelWithHint: true)),
+        const SizedBox(height: 18),
+        Text('Identificadores opcionais', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 10),
+        TextFormField(controller: doi, decoration: const InputDecoration(labelText: 'DOI')),
+        const SizedBox(height: 12),
+        TextFormField(controller: isbn, decoration: const InputDecoration(labelText: 'ISBN')),
+        const SizedBox(height: 12),
+        TextFormField(controller: url, keyboardType: TextInputType.url,
+          decoration: const InputDecoration(labelText: 'URL')),
+        const SizedBox(height: 24),
+        FilledButton(onPressed: salvando ? null : salvar,
+          child: Text(salvando ? 'Salvando…' : 'Salvar')),
+      ],
+    ))),
+  );
+}
+
+class DetalheItem extends ConsumerWidget {
+  const DetalheItem({super.key, required this.id});
+  final String id;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ref.watch(itemProvider(id)).when(
+    loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
+    error: (e, _) => Scaffold(appBar: AppBar(), body: const Center(child: Text('Erro ao abrir item.'))),
+    data: (i) {
+      if (i == null) return Scaffold(appBar: AppBar(), body: const Center(child: Text('Item não encontrado.')));
+      final frac = ProgressoItem(posicao: i.posicao, total: i.total).fracao;
+      return Scaffold(appBar: AppBar(title: const Text('Item'), actions: [
+        IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Editar', onPressed: () => abrirEditor(context, i)),
+        IconButton(icon: Icon(i.arquivado ? Icons.unarchive_outlined : Icons.archive_outlined),
+          tooltip: i.arquivado ? 'Desarquivar' : 'Arquivar',
+          onPressed: () async {
+            await ref.read(bibliotecaProvider).arquivar(id, !i.arquivado);
+            if (context.mounted) Navigator.pop(context);
+          })
+      ]),
+      body: ListView(padding: const EdgeInsets.all(20), children: [
+        Text(i.titulo, style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 8),
+        Text('${TipoItem.values.byName(i.tipo).rotulo} · ${StatusItem.fromCode(i.status).rotulo}'),
+        if (frac != null) ...[
+          const SizedBox(height: 12), LinearProgressIndicator(value: frac),
+          Text('${i.posicao ?? 0} de ${i.total} • ${(frac * 100).round()}%'),
+        ],
+        const SizedBox(height: 20),
+        FilledButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => RegistrarSessao(itemId: id))), icon: const Icon(Icons.add),
+          label: const Text('Registrar sessão')),
+        const SizedBox(height: 24),
+        Text('Anotações', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        SelectableText(i.notas.isEmpty ? 'Nenhuma anotação.' : i.notas),
+        const SizedBox(height: 24),
+        Text('Sessões de estudo', style: Theme.of(context).textTheme.titleLarge),
+        ref.watch(sessoesProvider(id)).when(
+          loading: () => const LinearProgressIndicator(),
+          error: (e, _) => const Text('Erro ao carregar sessões.'),
+          data: (lista) => lista.isEmpty ? const Text('Nenhuma sessão registrada.') :
+            Column(children: lista.map((s) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('${s.data.split('-').reversed.join('/')} · ${s.minutos} min'),
+              subtitle: s.nota.isEmpty ? null : Text(s.nota))).toList()),
+        ),
+      ]));
+    },
+  );
+}
+
+class RegistrarSessao extends ConsumerStatefulWidget {
+  const RegistrarSessao({super.key, required this.itemId});
+  final String itemId;
+  @override
+  ConsumerState<RegistrarSessao> createState() => _RegistrarSessaoState();
+}
+
+class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
+  final minutos = TextEditingController(text: '25');
+  final nota = TextEditingController();
+  final posicao = TextEditingController();
+  DateTime dia = DateTime.now();
+  bool salvando = false;
+  @override
+  void dispose() { minutos.dispose(); nota.dispose(); posicao.dispose(); super.dispose(); }
+
+  Future<void> salvar() async {
+    final min = int.tryParse(minutos.text.trim());
+    final pos = int.tryParse(posicao.text.trim());
+    if (min == null || (posicao.text.trim().isNotEmpty && pos == null)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Informe inteiros válidos.')));
+      return;
+    }
+    setState(() => salvando = true);
+    try {
+      await ref.read(estudoProvider).registrar(widget.itemId, minutos: min, data: dia,
+          nota: nota.text, posicao: pos);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e is FormatException ? e.message : 'Não foi possível registrar.')));
+    } finally {
+      if (mounted) setState(() => salvando = false);
+    }
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Registrar sessão')),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      ListTile(contentPadding: EdgeInsets.zero, title: const Text('Data'),
+        subtitle: Text(dataCivil(dia).split('-').reversed.join('/')),
+        trailing: const Icon(Icons.calendar_today_outlined),
+        onTap: () async {
+          final escolhido = await showDatePicker(context: context, initialDate: dia,
+            firstDate: DateTime(2000), lastDate: DateTime.now());
+          if (escolhido != null && mounted) setState(() => dia = escolhido);
+        }),
+      const SizedBox(height: 12),
+      TextField(controller: minutos, keyboardType: TextInputType.number,
+        decoration: const InputDecoration(labelText: 'Minutos estudados')),
+      const SizedBox(height: 12),
+      TextField(controller: posicao, keyboardType: TextInputType.number,
+        decoration: const InputDecoration(labelText: 'Onde parei (opcional)')),
+      const SizedBox(height: 12),
+      TextField(controller: nota, minLines: 3, maxLines: 8, maxLength: 2000,
+        decoration: const InputDecoration(labelText: 'Nota da sessão')),
+      const SizedBox(height: 20),
+      FilledButton(onPressed: salvando ? null : salvar, child: const Text('Salvar sessão')),
+    ]));
+}

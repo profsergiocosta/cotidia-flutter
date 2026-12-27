@@ -1,0 +1,89 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+import '../../core/database/app_database.dart';
+import 'regras_item.dart';
+
+class BibliotecaRepository {
+  BibliotecaRepository(this.db, {DateTime Function()? clock})
+      : clock = clock ?? DateTime.now;
+  final AppDatabase db;
+  final DateTime Function() clock;
+
+  Stream<List<ItemLocal>> observar({bool arquivados = false}) {
+    return (db.select(db.itens)
+      ..where((t) => t.arquivado.equals(arquivados))
+      ..orderBy([(t) => OrderingTerm.desc(t.atualizadoEm)])).watch();
+  }
+
+  Stream<ItemLocal?> observarItem(String id) => (db.select(db.itens)
+      ..where((t) => t.id.equals(id))).watchSingleOrNull();
+
+  Future<String> salvar({
+    String? id,
+    required String titulo,
+    required TipoItem tipo,
+    required StatusItem status,
+    String notas = '',
+    String? doi,
+    String? isbn,
+    String url = '',
+    int? posicao,
+    int? total,
+    String medida = '',
+  }) async {
+    titulo = titulo.trim();
+    if (titulo.isEmpty || titulo.length > 500) {
+      throw const FormatException('Informe um título de até 500 caracteres.');
+    }
+    url = url.trim();
+    if (url.isNotEmpty) {
+      final uri = Uri.tryParse(url);
+      if (uri == null || !['http', 'https'].contains(uri.scheme) || uri.host.isEmpty) {
+        throw const FormatException('Informe um endereço HTTP ou HTTPS válido.');
+      }
+    }
+    final doiLimpo = normalizarDoi(doi);
+    final isbnLimpo = normalizarIsbn(isbn);
+    return db.transaction(() async {
+      final existing = id == null ? null : await (db.select(db.itens)
+        ..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (id != null && existing == null) throw StateError('Item não encontrado.');
+      final agora = clock();
+      final progresso = aplicarStatus(
+        anterior: existing == null ? StatusItem.queroEstudar : StatusItem.fromCode(existing.status),
+        novo: status,
+        progresso: ProgressoItem(posicao: posicao, total: total,
+            iniciadoEm: existing?.iniciadoEm, concluidoEm: existing?.concluidoEm),
+        hoje: agora, percentual: medida == 'percentual',
+      );
+      final itemId = id ?? const Uuid().v4();
+      final dados = ItensCompanion(
+        id: Value(itemId), titulo: Value(titulo), tipo: Value(tipo.name),
+        status: Value(status.codigo), notas: Value(notas), doi: Value(doiLimpo),
+        isbn: Value(isbnLimpo), url: Value(url), posicao: Value(progresso.posicao),
+        total: Value(progresso.total), medida: Value(medida),
+        iniciadoEm: Value(progresso.iniciadoEm), concluidoEm: Value(progresso.concluidoEm),
+        criadoEm: existing == null ? Value(agora.toUtc()) : const Value.absent(),
+        atualizadoEm: Value(agora.toUtc()),
+      );
+      final conflitos = await (db.select(db.itens)..where((t) {
+        Expression<bool> chave = const Constant(false);
+        if (doiLimpo != null) chave = chave | t.doi.equals(doiLimpo);
+        if (isbnLimpo != null) chave = chave | t.isbn.equals(isbnLimpo);
+        return t.id.equals(itemId).not() & chave;
+      })).get();
+      if (conflitos.isNotEmpty) throw const FormatException('Já existe um item com este DOI ou ISBN.');
+      if (existing == null) {
+        await db.into(db.itens).insert(dados);
+      } else {
+        await (db.update(db.itens)..where((t) => t.id.equals(itemId))).write(dados);
+      }
+      return itemId;
+    });
+  }
+
+  Future<void> arquivar(String id, bool value) async {
+    await (db.update(db.itens)..where((t) => t.id.equals(id))).write(
+      ItensCompanion(arquivado: Value(value), atualizadoEm: Value(clock().toUtc())));
+  }
+}
