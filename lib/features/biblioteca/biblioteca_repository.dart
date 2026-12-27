@@ -82,6 +82,24 @@ class BibliotecaRepository {
     });
   }
 
+  /// Altera apenas o estado e os campos de progresso derivados, sem sobrescrever
+  /// notas, URL, metadados bibliográficos ou outros dados do item.
+  Future<void> alterarStatus(String id, StatusItem novo) => db.transaction(() async {
+    final atual = await (db.select(db.itens)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (atual == null) throw StateError('Item não encontrado.');
+    final anterior = StatusItem.fromCode(atual.status);
+    if (anterior == novo) return;
+    final agora = clock();
+    final progresso = aplicarStatus(anterior: anterior, novo: novo,
+      progresso: ProgressoItem(posicao: atual.posicao, total: atual.total,
+        iniciadoEm: atual.iniciadoEm, concluidoEm: atual.concluidoEm),
+      hoje: agora, percentual: atual.medida == 'percentual');
+    await (db.update(db.itens)..where((t) => t.id.equals(id))).write(ItensCompanion(
+      status: Value(novo.codigo), posicao: Value(progresso.posicao), total: Value(progresso.total),
+      iniciadoEm: Value(progresso.iniciadoEm), concluidoEm: Value(progresso.concluidoEm),
+      atualizadoEm: Value(agora.toUtc())));
+  });
+
   Future<void> definirMetaSemanal(String id, int? dias) async {
     if (dias != null && (dias < 1 || dias > 7)) {
       throw const FormatException('Escolha de 1 a 7 dias por semana.');

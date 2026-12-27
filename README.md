@@ -174,3 +174,14 @@ O cronômetro local e sua notificação continuam ativos. Abertura é sempre
 explícita, sem WebView, autenticação, sincronização ou requisição de rede pelo
 Cotidia. Se não houver app capaz de abrir o endereço, o usuário recebe aviso.
 Nenhuma alteração no banco ou no backup.
+
+### Visões da biblioteca (0.11.0)
+
+A biblioteca de itens e os arquivados têm quatro modos com os mesmos filtros:
+Estante (capas simbólicas locais), Lista, Tabela (título, tipo, estado e progresso
+ordenáveis) e Kanban (quatro colunas de estado com rolagem horizontal).
+No Kanban, o menu **Mover para…** modifica o estado usando as mesmas regras de
+progressão da edição; concluir um item com progresso incompleto pede confirmação.
+A escolha de visualização é salva localmente, separada para itens ativos e
+arquivados. Não há busca obrigatória de capas na internet nem alteração de
+esquema SQLite ou JSON. Coleções e arrastar entre colunas ainda não estão incluídos.

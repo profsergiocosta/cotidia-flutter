@@ -57,7 +57,7 @@ class _HomeShellState extends State<HomeShell> {
           icon: const Icon(Icons.import_export)),
         if (index == 0) IconButton(tooltip: 'Sobre o Cotidia', icon: const Icon(Icons.info_outline),
           onPressed: () => showAboutDialog(context: context, applicationName: 'Cotidia',
-            applicationVersion: '0.10.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true))),
+            applicationVersion: '0.11.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true))),
         if (index == 1) IconButton(
           tooltip: 'Arquivados',
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(

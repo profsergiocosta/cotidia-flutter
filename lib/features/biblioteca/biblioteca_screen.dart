@@ -1,3 +1,4 @@
+import 'dart:async';
 // Mantém a API Material do SDK durante a migração para material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import 'regras_item.dart';
 import 'link_item.dart';
+import 'visualizacoes.dart';
 import '../../core/ui/identidade.dart';
 import '../estudo/cronometro_widget.dart';
 import '../habitos/habitos_widget.dart';
@@ -37,18 +39,75 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   String busca = '';
   String filtro = 'todos';
   String filtroStatus = 'todos';
+  VisaoBiblioteca visao = VisaoBiblioteca.lista;
+  final preferencias = const PreferenciaVisualizacao();
+  bool selecionou = false;
+  Future<void> filaPreferencias = Future.value();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_lerPreferencia());
+  }
+
+  Future<void> _lerPreferencia() async {
+    try {
+      final anterior = await preferencias.ler(widget.arquivados);
+      if (mounted && !selecionou) setState(() => visao = anterior);
+    } catch (_) {
+      // Preferência visual opcional; usar a lista caso indisponível.
+    }
+  }
+
+  void _mudarVisao(VisaoBiblioteca nova) {
+    selecionou = true;
+    setState(() => visao = nova);
+    final arquivados = widget.arquivados;
+    filaPreferencias = filaPreferencias.then((_) async {
+      try {
+        await preferencias.salvar(arquivados, nova);
+      } catch (_) {
+        // A visualização continua funcionando nesta sessão.
+      }
+    });
+  }
+
+  Future<void> _mover(ItemLocal item, StatusItem novo) async {
+    if (novo == StatusItem.concluido && item.total != null &&
+        (item.posicao ?? 0) < item.total!) {
+      final confirmar = await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Marcar como concluído?'),
+        content:const Text('O progresso será ajustado ao total do item, como na edição.'),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Concluir')),
+        ]));
+      if(confirmar != true || !mounted) return;
+    }
+    try {
+      await ref.read(bibliotecaProvider).alterarStatus(item.id,novo);
+    } catch (_) {
+      if(mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Não foi possível mover o item.')));
+      }
+    }
+  }
   @override
   Widget build(BuildContext context) => Column(children: [
     Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: TextField(
       decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Buscar na biblioteca'),
       onChanged: (v) => setState(() => busca = v.toLowerCase().trim()),
     )),
-    Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: DropdownButtonFormField<String>(
-      initialValue: filtro, decoration: const InputDecoration(labelText: 'Tipo'),
-      items: [const DropdownMenuItem(value: 'todos', child: Text('Todos os tipos')),
-        ...TipoItem.values.map((v) => DropdownMenuItem(value: v.name, child: Text(v.rotulo)))],
-      onChanged: (value) => setState(() => filtro = value ?? 'todos'),
-    )),
+    Padding(padding:const EdgeInsets.symmetric(horizontal:16), child:Wrap(
+      alignment:WrapAlignment.spaceBetween, crossAxisAlignment:WrapCrossAlignment.center,
+      spacing:8,runSpacing:6,children:[
+        SizedBox(width:160,child:DropdownButtonFormField<String>(isExpanded:true,
+          initialValue:filtro,decoration:const InputDecoration(labelText:'Tipo'),
+          items:[const DropdownMenuItem(value:'todos',child:Text('Todos os tipos',overflow:TextOverflow.ellipsis)),
+            ...TipoItem.values.map((v)=>DropdownMenuItem(value:v.name,child:Text(v.rotulo,overflow:TextOverflow.ellipsis)))],
+          onChanged:(value)=>setState(()=>filtro=value??'todos'))),
+        SeletorVisaoBiblioteca(visao:visao,onMudar:_mudarVisao),
+      ])),
     Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: SingleChildScrollView(
       scrollDirection: Axis.horizontal, child: Row(children: [
         ChoiceChip(label: const Text('Todos'), selected: filtroStatus == 'todos',
@@ -74,32 +133,13 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
               acao: itens.isEmpty && !widget.arquivados
                 ? FilledButton(onPressed: () => abrirEditor(context), child: const Text('Novo item')) : null)));
         }
-        return ListView.separated(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-          itemCount: lista.length, separatorBuilder: (_, _) => const SizedBox(height: 8),
-          itemBuilder: (context, n) {
-            final item = lista[n];
-            final progresso = ProgressoItem(posicao: item.posicao, total: item.total).fracao;
-            return Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 5),
-              child: ListTile(
-                leading: CapaItem(tipo: item.tipo),
-                title: Text(item.titulo, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium),
-                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${TipoItem.values.byName(item.tipo).rotulo} · ${StatusItem.fromCode(item.status).rotulo}',
-                    style: Theme.of(context).textTheme.bodySmall),
-                  if (progresso != null) ...[
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      Expanded(child: LinearProgressIndicator(value: progresso)),
-                      const SizedBox(width: 8),
-                      Text('${(progresso * 100).round()}%', style: Theme.of(context).textTheme.labelSmall),
-                    ]),
-                  ],
-                ]),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => abrirDetalhe(context, item.id),
-              )));
-          });
+        void abrir(String id) => abrirDetalhe(context,id);
+        return switch(visao) {
+          VisaoBiblioteca.lista => ListaBiblioteca(itens:lista,onAbrir:abrir),
+          VisaoBiblioteca.estante => EstanteBiblioteca(itens:lista,onAbrir:abrir),
+          VisaoBiblioteca.tabela => TabelaBiblioteca(itens:lista,onAbrir:abrir),
+          VisaoBiblioteca.kanban => KanbanBiblioteca(itens:lista,onAbrir:abrir,onMover:(item,novo)=>unawaited(_mover(item,novo))),
+        };
       },
     )),
   ]);
