@@ -76,6 +76,7 @@ void main() {
         await antiga.customStatement('DROP TABLE cronometros');
         await antiga.customStatement('DROP TABLE cartao_topicos');
         await antiga.customStatement('DROP TABLE rodadas_revisao');
+        await antiga.customStatement('DROP TABLE dados_web');
         await antiga.customStatement('PRAGMA user_version = 1');
       } finally {
         await antiga.close();

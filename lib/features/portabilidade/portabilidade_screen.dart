@@ -1,0 +1,96 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+// Mantém a API Material do SDK durante a migração para material_ui.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../app/providers.dart';
+import '../biblioteca/regras_item.dart';
+import 'portabilidade.dart';
+
+class PortabilidadeScreen extends ConsumerStatefulWidget {
+  const PortabilidadeScreen({super.key});
+  @override
+  ConsumerState<PortabilidadeScreen> createState() => _PortabilidadeScreenState();
+}
+
+class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
+  bool ocupado = false;
+  String? resultado;
+  Future<void> _acao(Future<void> Function() acao) async {
+    setState(() { ocupado = true; resultado = null; });
+    try {
+      await acao();
+    } catch (e) {
+      if (mounted) setState(() => resultado = e is FormatException ? e.message : 'Não foi possível concluir a operação. Os dados não foram sobrescritos.');
+    } finally {
+      if (mounted) setState(() => ocupado = false);
+    }
+  }
+
+  Future<void> _exportar() => _acao(() async {
+    final texto = await ref.read(portabilidadeProvider).exportar();
+    final caminho = await FilePicker.platform.saveFile(
+      dialogTitle: 'Salvar backup Cotidia', fileName: 'cotidia-${dataCivil(DateTime.now())}.json',
+      bytes: Uint8List.fromList(utf8.encode(texto)));
+    if (caminho != null && mounted) setState(() => resultado = 'Arquivo JSON exportado.');
+  });
+
+  Future<void> _importar() => _acao(() async {
+    final escolha = await FilePicker.platform.pickFiles(type: FileType.custom,
+      allowedExtensions: ['json'], withData: false);
+    if (escolha == null || !mounted) return;
+    final f = escolha.files.single;
+    if (f.size > limiteArquivoWeb || f.path == null) throw const FormatException('Arquivo inacessível ou maior que 5 MB.');
+    final arquivo = File(f.path!);
+    if (await arquivo.length() > limiteArquivoWeb) throw const FormatException('Arquivo maior que 5 MB.');
+    final dados = lerArquivoWeb(await arquivo.readAsBytes());
+    if (!mounted) return;
+    final repo = ref.read(portabilidadeProvider);
+    final previa = await repo.importar(dados, previa: true);
+    if (!mounted) return;
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Confirmar importação'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(f.name), const SizedBox(height: 12), Text(previa.descricao),
+          Text('${previa.colecoes} coleções · ${previa.consultas} consultas preservadas'),
+          const SizedBox(height: 12),
+          ...previa.avisos.map((a) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(a))),
+          const Text('Os dados existentes não serão sobrescritos.'),
+        ])),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Importar')),
+      ]));
+    if (ok != true || !mounted) return;
+    final res = await repo.importar(dados);
+    if (mounted) setState(() => resultado = 'Importação concluída.\n${res.descricao}');
+  });
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Importação e exportação')),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      Text('Seus dados', style: Theme.of(context).textTheme.headlineSmall),
+      const SizedBox(height: 12),
+      const Text('Transfira seus estudos entre Cotidia Web e Android usando o mesmo formato JSON. Não é necessário acessar a internet.'),
+      const SizedBox(height: 24),
+      FilledButton.icon(onPressed: ocupado ? null : _exportar,
+        icon: const Icon(Icons.download_outlined), label: const Text('Exportar JSON')),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(onPressed: ocupado ? null : _importar,
+        icon: const Icon(Icons.upload_file), label: const Text('Importar JSON')),
+      if (ocupado) const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator()),
+      if (resultado != null) Padding(padding: const EdgeInsets.symmetric(vertical: 16),
+        child: SelectableText(resultado!)),
+      const Divider(height: 32),
+      const Text('Formato: academic-tracker, versão 1.'),
+      const SizedBox(height: 8),
+      const Text('Inclui biblioteca, registros, sessões, anotações, hábitos, cartões e agenda de revisão. Metadados, coleções e consultas importados da Web são preservados para reexportação. Dados sociais e cronômetro ativo não entram no arquivo.'),
+      const SizedBox(height: 8),
+      const Text('Guarde o JSON em local seguro antes de desinstalar ou atualizar o aplicativo.'),
+    ]));
+}

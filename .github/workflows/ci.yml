@@ -16,7 +16,13 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: flutter build apk --debug
+      - name: Nomear APK pela versão
+        id: apk
+        run: |
+          version=$(sed -n 's/^version: //p' pubspec.yaml | cut -d+ -f1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          cp build/app/outputs/flutter-apk/app-debug.apk "cotidia-${version}-debug.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: cotidia-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: cotidia-${{ steps.apk.outputs.version }}-debug
+          path: cotidia-${{ steps.apk.outputs.version }}-debug.apk

@@ -98,3 +98,19 @@ Apenas o tempo de rodadas encerradas é registrado; matar o processo durante
 a rodada preserva as respostas já salvas, mas pode perder o tempo da rodada.
 Exportação/importação de cartões, edição de sessões e renderização Markdown
 ainda não estão incluídas. A migração de banco 2 → 3 preserva os dados existentes.
+
+### Portabilidade Web (0.5.0)
+
+O ícone de importação/exportação no topo abre o seletor de arquivos Android.
+O JSON usa exatamente o identificador `academic-tracker`, versão 1 do
+Cotidia Web (limite 5 MB). A prévia executa a importação em transação e
+reverte tudo; a confirmação reaplica a operação, preservando registros
+existentes e deduplicando itens, sessões e cartões. Biblioteca, sessões,
+notas, hábitos e agenda Leitner são operacionais. Metadados bibliográficos,
+coleções, consultas e metas gerais/por recorte do arquivo Web são preservados
+localmente para reexportação, mas não têm todas as telas ou regras locais.
+Perfil e relações sociais não são importados; visibilidade exportada é
+privada. O cronômetro ativo não entra no arquivo. Exportações Android
+contêm campos opcionais adicionais ignorados pelo importador Django.
+A compatibilidade foi baseada no contrato de tracker/portabilidade.py;
+a execução real de importação na instalação Web ainda deve ser testada.

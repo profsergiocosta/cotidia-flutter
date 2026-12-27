@@ -10,6 +10,7 @@ import '../features/estudo/cronometro_widget.dart';
 import '../features/habitos/habitos_widget.dart';
 import '../features/caderno/caderno_screen.dart';
 import '../features/cartoes/cartoes_repository.dart';
+import '../features/portabilidade/portabilidade_screen.dart';
 import 'providers.dart';
 
 class CotidiaApp extends StatelessWidget {
@@ -45,6 +46,10 @@ class _HomeShellState extends State<HomeShell> {
     appBar: AppBar(
       title: Text(['Coti·dia', 'Biblioteca', 'Caderno', 'Progresso'][index]),
       actions: [
+        IconButton(tooltip: 'Importação e exportação',
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const PortabilidadeScreen())),
+          icon: const Icon(Icons.import_export)),
         if (index == 1) IconButton(
           tooltip: 'Arquivados',
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
@@ -89,6 +94,7 @@ class InicioScreen extends ConsumerWidget {
         final emAndamento = lista.where((i) => i.status == 'estudando' && i.metaSemanal == null && i.id != idPraticaRevisao).take(5).toList();
         return ListView(padding: const EdgeInsets.all(20), children: [
           Text('Estudo de todo dia.', style: Theme.of(context).textTheme.headlineMedium),
+          Text('Cotidia 0.5.0', style: Theme.of(context).textTheme.labelMedium),
           const SizedBox(height: 18),
           const ResumoSemanal(),
           ref.watch(cartoesProvider).when(
