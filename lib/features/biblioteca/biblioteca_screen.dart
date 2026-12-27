@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import 'regras_item.dart';
 import '../estudo/cronometro_widget.dart';
+import '../habitos/habitos_widget.dart';
 
 void abrirEditor(BuildContext context, [ItemLocal? item]) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorItem(item: item)));
@@ -232,6 +233,8 @@ class DetalheItem extends ConsumerWidget {
         OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => RegistrarSessao(itemId: id))), icon: const Icon(Icons.add),
           label: const Text('Registrar sessão')),
+        const SizedBox(height: 16),
+        MetaHabitoItem(item: i),
         const SizedBox(height: 24),
         Text('Anotações', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),

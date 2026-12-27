@@ -82,6 +82,17 @@ class BibliotecaRepository {
     });
   }
 
+  Future<void> definirMetaSemanal(String id, int? dias) async {
+    if (dias != null && (dias < 1 || dias > 7)) {
+      throw const FormatException('Escolha de 1 a 7 dias por semana.');
+    }
+    final alterados = await (db.update(db.itens)..where((t) => t.id.equals(id))).write(
+      ItensCompanion(metaSemanal: Value(dias), atualizadoEm: Value(clock().toUtc())));
+    if (alterados != 1) {
+      throw StateError('Item não encontrado.');
+    }
+  }
+
   Future<void> arquivar(String id, bool value) async {
     await (db.update(db.itens)..where((t) => t.id.equals(id))).write(
       ItensCompanion(arquivado: Value(value), atualizadoEm: Value(clock().toUtc())));

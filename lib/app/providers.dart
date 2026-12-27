@@ -28,3 +28,9 @@ final cronometroRepositoryProvider = Provider<CronometroRepository>((ref) =>
     CronometroRepository(ref.watch(databaseProvider)));
 final cronometroProvider = StreamProvider<CronometroLocal?>((ref) =>
     ref.watch(cronometroRepositoryProvider).observar());
+
+// Atualiza o dia civil mesmo se o app permanecer aberto à meia-noite.
+final diaAtualProvider = StreamProvider<DateTime>((ref) async* {
+  yield DateTime.now();
+  yield* Stream.periodic(const Duration(seconds: 30), (_) => DateTime.now());
+});

@@ -14,6 +14,31 @@ class EstudoRepository {
 
   Stream<List<SessaoLocal>> observarTodas() => db.select(db.sessoes).watch();
 
+  // Atalho "Feito" cria uma sessão real, nunca um segundo marcador independente.
+  Future<void> registrarHabitoHoje(String itemId, {required int minutos,
+      required String diaEsperado}) => db.transaction(() async {
+    final agora = clock();
+    final dia = dataCivil(agora);
+    if (dia != diaEsperado) {
+      throw const FormatException('O dia mudou. Abra o hábito novamente.');
+    }
+    final item = await (db.select(db.itens)..where((t) => t.id.equals(itemId))).getSingleOrNull();
+    if (item == null || item.arquivado || item.status == 'concluido' || item.metaSemanal == null) {
+      throw const FormatException('Este hábito não está ativo.');
+    }
+    final existente = await (db.select(db.sessoes)
+      ..where((t) => t.itemId.equals(itemId) & t.data.equals(dia))
+      ..limit(1)).getSingleOrNull();
+    if (existente != null) {
+      throw const FormatException('Este hábito já foi feito hoje.');
+    }
+    final timer = await db.select(db.cronometros).getSingleOrNull();
+    if (timer != null && timer.itemId == itemId) {
+      throw const FormatException('Encerre o cronômetro deste item antes de marcar como feito.');
+    }
+    await registrar(itemId, minutos: minutos, data: agora);
+  });
+
   Future<void> registrar(String itemId, {required int minutos, required DateTime data,
       String nota = '', int? posicao, DateTime? inicioUtc}) async {
     if (minutos < 1 || minutos > 720) {

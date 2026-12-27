@@ -7,6 +7,7 @@ import '../features/biblioteca/biblioteca_screen.dart';
 import '../features/biblioteca/regras_item.dart';
 import '../features/progresso/ofensiva.dart';
 import '../features/estudo/cronometro_widget.dart';
+import '../features/habitos/habitos_widget.dart';
 import 'providers.dart';
 
 class CotidiaApp extends StatelessWidget {
@@ -79,11 +80,13 @@ class InicioScreen extends ConsumerWidget {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Não foi possível abrir a biblioteca: $e')),
       data: (lista) {
-        final emAndamento = lista.where((i) => i.status == 'estudando').take(5).toList();
+        final emAndamento = lista.where((i) => i.status == 'estudando' && i.metaSemanal == null).take(5).toList();
         return ListView(padding: const EdgeInsets.all(20), children: [
           Text('Estudo de todo dia.', style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 18),
           const ResumoSemanal(),
+          const SizedBox(height: 24),
+          HabitosHoje(itens: lista, onAbrir: (id) => abrirDetalhe(context, id)),
           const SizedBox(height: 24),
           Text('Continuar', style: Theme.of(context).textTheme.titleLarge),
           if (emAndamento.isEmpty)
@@ -152,6 +155,7 @@ class ProgressoScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => ListView(
     padding: const EdgeInsets.all(20), children: [
       const ResumoSemanal(),
+      const ResumoHabitosWidget(),
       const SizedBox(height: 18),
       Text('Histórico', style: Theme.of(context).textTheme.titleLarge),
       ref.watch(todasSessoesProvider).when(

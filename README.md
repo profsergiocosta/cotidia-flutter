@@ -73,3 +73,14 @@ O estado fica no SQLite e a duração é recalculada pelos instantes
 persistidos, mesmo quando o processo é encerrado. A migração do banco da
 versão 1 para 2 mantém os dados anteriores. Esta versão ainda não emite
 notificações de fim de foco quando o app está em segundo plano.
+
+### Hábitos (0.3.0)
+
+Defina a meta de 1 a 7 dias por semana no detalhe de qualquer item.
+A tela inicial reúne os hábitos ativos, primeiro os pendentes e depois os
+feitos hoje. O atalho **Feito** registra uma sessão real com duração
+confirmada (sugere a última duração ou 10 minutos). Sessões manuais e do
+cronômetro também contam, uma vez por dia. Remover a meta mantém o histórico.
+A força do hábito usa as regras do Cotidia Django (média exponencial,
+peso de 25%, semana corrente só entra quando cumprida). O painel Progresso
+resume as metas cumpridas, no ritmo e fora do ritmo.
