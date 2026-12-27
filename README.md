@@ -1,0 +1,61 @@
+# Coti·dia — Estudo de todo dia
+
+Aplicativo Android pessoal de aprendizagem. Flutter, Dart, Drift/SQLite e Riverpod.
+Sem conta, servidor, feed social, anúncios ou serviços de terceiros necessários à operação.
+
+Reimplementação do [Cotidia original](https://github.com/LambdaGeo/cotidia), da LambdaGeo,
+preservando o propósito e as regras de negócio pessoais. Licença GNU AGPL-3.0.
+O projeto Django permanece separado.
+
+## Estado atual (0.1.0 — fundação)
+
+- Cadastro e edição de itens, notas em texto, tipos e status, pesquisa, filtros, arquivamento.
+- Identificadores DOI e ISBN, progresso e datas automáticas.
+- Registro manual de sessões com atualização transacional do item.
+- Início e Progresso: dias da semana, meta padrão de 4 dias, minutos e ofensiva semanal.
+- Tabelas Drift iniciais (itens, sessões, cartões); regra Leitner independente de interface.
+- Testes de domínio e integração do banco, preparados para execução.
+- Ainda **não** há importação JSON, exportação/backup, edição de sessões, cronômetro, cartões na UI, autores/tópicos/coleções ou notificações. Não usar esta versão preliminar como único armazenamento de dados importantes.
+
+## Executar
+
+Requisitos: Flutter estável com Dart >= 3.10, Android SDK (para rodar/gerar APK),
+Python 3 e Bash (Linux/macOS/WSL). Não há dependência de backend.
+
+```bash
+bash scripts/bootstrap.sh
+flutter analyze
+flutter test
+flutter run
+```
+
+Para gerar APK debug: `flutter build apk --debug`. O bootstrap copia apenas a pasta
+Android de um projeto Flutter temporário, gera os arquivos Drift e baixa as dependências.
+A estrutura Android ainda não foi gerada neste ambiente. Depois da primeira execução,
+versione a pasta Android e o pubspec.lock antes da próxima release. O CI também
+gera o projeto Android e o APK para validar o código.
+
+O aplicativo, quando instalado, não precisa de Internet; as ferramentas de desenvolvimento
+precisam de rede para obter dependências. Banco em diretório privado da aplicação.
+O manifesto gerado desativa Android Auto Backup; a exportação manual ainda é pendente.
+Desinstalar pode apagar dados. Não há criptografia adicional do SQLite.
+
+## Estrutura
+
+- lib/app: tema, navegação e providers
+- lib/core/database: tabelas Drift e abertura local
+- lib/features/biblioteca: cadastro, acompanhamento e regras de progresso
+- lib/features/estudo: registro de sessões
+- lib/features/cartoes: algoritmo Leitner
+- lib/features/progresso: ofensiva semanal
+- test: testes de regras e banco
+- docs: plano de migração e decisões
+
+Próxima etapa: contratos/fixtures JSON do Django, portabilidade, catálogo local normalizado
+(autores, veículos, tópicos), coleções e cronômetro. A UI é inicial e não replica toda a web.
+Ver [plano de migração](docs/plano-migracao.md).
+
+## Validação
+
+O código inicial foi produzido em ambiente sem Flutter/Dart SDK; analyze, geração Drift,
+testes e build APK ainda não foram executados. O workflow CI foi preparado para fazê-lo.
