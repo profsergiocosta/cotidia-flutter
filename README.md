@@ -133,3 +133,20 @@ na primeira sessão; pode ser alterada pelos controles do cronômetro.
 O sistema permite ocultar notificações e pode removê-las no force-stop
 ou reinício; ao reabrir, o app restaura o estado persistido. Não há
 serviço em primeiro plano, nem alarme automático de fim de foco.
+
+### Integrações locais (0.8.0)
+
+- Selecione texto em outro aplicativo Android e use **Compartilhar → Cotidia**
+  (ou o menu de seleção, quando disponível). Abre um cartão editável, sem salvar
+  automaticamente. Trechos de até 500 caracteres entram na frente; até 5.000
+  entram no verso. No diário, selecione um trecho e escolha **Criar cartão**.
+- Anki: importar notas exportadas em texto simples (TSV/CSV, diretivas Anki,
+  HTML convertido em texto e cloze simples), exportar cartões em texto
+  compatível com o importador do Anki. Não suporta `.apkg`, mídias ou agenda Anki.
+- Notion: CSV de cartões com colunas Frente/Verso (também Front/Back),
+  Exemplo, Referência, Tópicos e Origem. A origem de texto vira contexto
+  ao importar; não cria automaticamente itens na biblioteca.
+- Markdown: exportação do caderno (itens, notas, sessões e cartões) para
+  Notion/Obsidian. Não é sincronização de cofre ou API.
+- O JSON continua sendo o formato de backup integral; importações de cartões
+  usam a mesma prévia transacional e deduplicação. Não é necessário servidor.

@@ -10,6 +10,7 @@ import '../features/estudo/cronometro_widget.dart';
 import '../features/estudo/cronometro_notificacao.dart';
 import '../features/habitos/habitos_widget.dart';
 import '../features/caderno/caderno_screen.dart';
+import '../features/caderno/compartilhar_texto.dart';
 import '../features/cartoes/cartoes_repository.dart';
 import '../features/portabilidade/portabilidade_screen.dart';
 import 'providers.dart';
@@ -27,7 +28,7 @@ class CotidiaApp extends StatelessWidget {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: temaCotidia(Brightness.light),
     darkTheme: temaCotidia(Brightness.dark),
-    home: const NotificacaoCronometroHost(child: HomeShell()),
+    home: const CompartilharTextoHost(child: NotificacaoCronometroHost(child: HomeShell())),
   );
 }
 
@@ -53,7 +54,7 @@ class _HomeShellState extends State<HomeShell> {
           icon: const Icon(Icons.import_export)),
         if (index == 0) IconButton(tooltip: 'Sobre o Cotidia', icon: const Icon(Icons.info_outline),
           onPressed: () => showAboutDialog(context: context, applicationName: 'Cotidia',
-            applicationVersion: '0.7.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true))),
+            applicationVersion: '0.8.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true))),
         if (index == 1) IconButton(
           tooltip: 'Arquivados',
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(

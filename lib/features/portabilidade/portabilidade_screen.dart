@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../biblioteca/regras_item.dart';
 import 'portabilidade.dart';
+import 'integracoes.dart';
 
 class PortabilidadeScreen extends ConsumerStatefulWidget {
   const PortabilidadeScreen({super.key});
@@ -38,15 +39,33 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     if (caminho != null && mounted) setState(() => resultado = 'Arquivo JSON exportado.');
   });
 
-  Future<void> _importar() => _acao(() async {
+  Future<void> _exportarExterno(String formato) => _acao(() async {
+    final dados = lerArquivoWeb(utf8.encode(await ref.read(portabilidadeProvider).exportar()));
+    final (texto, extensao) = switch (formato) {
+      'Anki' => (exportarAnki(dados), 'txt'),
+      'Notion' => (exportarNotion(dados), 'csv'),
+      _ => (exportarMarkdown(dados), 'md'),
+    };
+    final caminho = await FilePicker.platform.saveFile(dialogTitle: 'Exportar $formato',
+      fileName: 'cotidia-${dataCivil(DateTime.now())}.$extensao',
+      bytes: Uint8List.fromList(utf8.encode(texto)));
+    if (caminho != null && mounted) setState(() => resultado = 'Arquivo $formato exportado.');
+  });
+
+  Future<void> _importar([String formato = 'JSON']) => _acao(() async {
     final escolha = await FilePicker.platform.pickFiles(type: FileType.custom,
-      allowedExtensions: ['json'], withData: false);
+      allowedExtensions: formato == 'Anki' ? ['txt','tsv','csv'] : formato == 'Notion' ? ['csv'] : ['json'], withData: false);
     if (escolha == null || !mounted) return;
     final f = escolha.files.single;
     if (f.size > limiteArquivoWeb || f.path == null) throw const FormatException('Arquivo inacessível ou maior que 5 MB.');
     final arquivo = File(f.path!);
     if (await arquivo.length() > limiteArquivoWeb) throw const FormatException('Arquivo maior que 5 MB.');
-    final dados = lerArquivoWeb(await arquivo.readAsBytes());
+    final bytes = await arquivo.readAsBytes();
+    final (:dados, :avisos) = switch (formato) {
+      'Anki' => importarAnki(bytes),
+      'Notion' => importarNotion(bytes),
+      _ => (dados: lerArquivoWeb(bytes), avisos: <String>[]),
+    };
     if (!mounted) return;
     final repo = ref.read(portabilidadeProvider);
     final previa = await repo.importar(dados, previa: true);
@@ -58,7 +77,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
           Text(f.name), const SizedBox(height: 12), Text(previa.descricao),
           Text('${previa.colecoes} coleções · ${previa.consultas} consultas preservadas'),
           const SizedBox(height: 12),
-          ...previa.avisos.map((a) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(a))),
+          ...[...avisos, ...previa.avisos].map((a) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(a))),
           const Text('Os dados existentes não serão sobrescritos.'),
         ])),
       actions: [
@@ -83,6 +102,24 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
       const SizedBox(height: 12),
       OutlinedButton.icon(onPressed: ocupado ? null : _importar,
         icon: const Icon(Icons.upload_file), label: const Text('Importar JSON')),
+      const Divider(height: 32),
+      Text('Outros aplicativos', style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 8),
+      const Text('Anki · cartões em texto (não inclui o histórico de revisão)'),
+      OutlinedButton.icon(onPressed: ocupado ? null : () => _importar('Anki'),
+        icon: const Icon(Icons.upload_file), label: const Text('Importar Anki')),
+      OutlinedButton.icon(onPressed: ocupado ? null : () => _exportarExterno('Anki'),
+        icon: const Icon(Icons.download_outlined), label: const Text('Exportar Anki')),
+      const SizedBox(height: 12),
+      const Text('Notion · cartões em CSV (Frente e Verso)'),
+      OutlinedButton.icon(onPressed: ocupado ? null : () => _importar('Notion'),
+        icon: const Icon(Icons.upload_file), label: const Text('Importar CSV')),
+      OutlinedButton.icon(onPressed: ocupado ? null : () => _exportarExterno('Notion'),
+        icon: const Icon(Icons.download_outlined), label: const Text('Exportar CSV')),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(onPressed: ocupado ? null : () => _exportarExterno('Markdown'),
+        icon: const Icon(Icons.notes), label: const Text('Exportar caderno Markdown')),
+      const Text('Markdown para Obsidian, Notion e outros editores.'),
       if (ocupado) const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator()),
       if (resultado != null) Padding(padding: const EdgeInsets.symmetric(vertical: 16),
         child: SelectableText(resultado!)),

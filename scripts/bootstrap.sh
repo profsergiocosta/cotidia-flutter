@@ -24,6 +24,19 @@ p = Path('android/app/src/main/AndroidManifest.xml')
 s = p.read_text().replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/cotidia_launcher"')
 if 'android.permission.POST_NOTIFICATIONS' not in s:
     s = s.replace('    <application', '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application', 1)
+if 'android.intent.action.SEND"' not in s:
+    s = s.replace('</activity>', """
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>""", 1)
 p.write_text(s)
 PYICON
 flutter pub get

@@ -27,6 +27,8 @@ class MainActivity : FlutterActivity() {
     private val launchExtra = "cotidia_open_timer"
     private var channel: MethodChannel? = null
     private var requestedOpen = false
+    private var shareChannel: MethodChannel? = null
+    private val sharedTexts = java.util.ArrayDeque<String>()
     private var lastData: Map<*, *>? = null
 
     private val manager: NotificationManager
@@ -35,6 +37,11 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         consumeIntent(intent)
+        shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cotidia/compartilhar")
+        shareChannel?.setMethodCallHandler { call, result ->
+            if (call.method == "consumeText") result.success(sharedTexts.pollFirst())
+            else result.notImplemented()
+        }
         createChannel()
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cotidia/cronometro")
         channel?.setMethodCallHandler { call, result ->
@@ -79,6 +86,19 @@ class MainActivity : FlutterActivity() {
             requestedOpen = true
             incoming.removeExtra(launchExtra)
         }
+        val key = when (incoming?.action) {
+            Intent.ACTION_SEND -> Intent.EXTRA_TEXT
+            Intent.ACTION_PROCESS_TEXT -> Intent.EXTRA_PROCESS_TEXT
+            else -> null
+        }
+        if (key != null && incoming != null && incoming.type == "text/plain") {
+            val text = try { incoming.getCharSequenceExtra(key)?.toString() }
+                catch (_: RuntimeException) { null }
+            if (!text.isNullOrBlank() && sharedTexts.size < 10) {
+                sharedTexts.addLast(if (text.length > 5000) text.take(5001) else text)
+            }
+            incoming.removeExtra(key)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -86,6 +106,7 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         consumeIntent(intent)
         if (requestedOpen) channel?.invokeMethod("notificationTapped", null)
+        if (sharedTexts.isNotEmpty()) shareChannel?.invokeMethod("sharedText", null)
     }
 
     private fun createChannel() {

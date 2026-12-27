@@ -92,7 +92,27 @@ class _DiarioScreenState extends ConsumerState<DiarioScreen> {
                 ...blocos.map((b) => Padding(padding: const EdgeInsets.only(top: 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(b.tipo.rotulo, style: Theme.of(context).textTheme.labelLarge),
-                    SelectableText(b.texto),
+                    SelectableText(b.texto, contextMenuBuilder: (ctx, estado) =>
+                      AdaptiveTextSelectionToolbar.buttonItems(
+                        anchors: estado.contextMenuAnchors,
+                        buttonItems: [
+                          ...estado.contextMenuButtonItems,
+                          if (!estado.textEditingValue.selection.isCollapsed)
+                            ContextMenuButtonItem(label: 'Criar cartão', onPressed: () {
+                              final selecao = estado.textEditingValue.selection;
+                              final texto = selecao.textInside(estado.textEditingValue.text);
+                              ContextMenuController.removeAny();
+                              if (texto.trim().isEmpty) return;
+                              if (texto.length > 5000) {
+                                _erro(context, const FormatException('Selecione um trecho de até 5.000 caracteres.'));
+                                return;
+                              }
+                              abrirCartao(context, itemId: s.itemId,
+                                frente: b.tipo == TipoNota.duvida && texto.length <= 500 ? texto : '',
+                                verso: b.tipo == TipoNota.duvida && texto.length <= 500 ? '' : texto,
+                                referencia: s.posicao == null ? s.data : 'Posição ${s.posicao}');
+                            }),
+                        ])),
                     Align(alignment: Alignment.centerRight, child: TextButton.icon(
                       onPressed: () => abrirCartao(context, itemId: s.itemId,
                         frente: b.tipo == TipoNota.duvida && b.texto.length <= 500 ? b.texto : '',
