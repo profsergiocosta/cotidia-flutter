@@ -114,3 +114,11 @@ privada. O cronômetro ativo não entra no arquivo. Exportações Android
 contêm campos opcionais adicionais ignorados pelo importador Django.
 A compatibilidade foi baseada no contrato de tracker/portabilidade.py;
 a execução real de importação na instalação Web ainda deve ser testada.
+
+### Identidade e UX (0.6.0)
+
+Paleta azul/turquesa e marca inspiradas no Cotidia Web, modo escuro,
+início centrado nos hábitos de hoje com início rápido de estudo,
+hábitos feitos recolhíveis, filtros por tipo e status, cartões de revisão
+mais amplos e ícone Android próprio. Ver [avaliação de UX](docs/ux-identidade.md).
+O esquema de dados e o formato JSON permanecem os mesmos.

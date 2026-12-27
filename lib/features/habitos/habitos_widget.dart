@@ -7,6 +7,7 @@ import '../../core/database/app_database.dart';
 import '../biblioteca/regras_item.dart';
 import 'habitos.dart';
 import '../cartoes/cartoes_repository.dart';
+import '../estudo/cronometro_widget.dart';
 
 class _Habito {
   _Habito(this.item, this.sessoes, DateTime hoje)
@@ -158,28 +159,49 @@ class HabitosHoje extends ConsumerWidget {
               final d = (a.semana.feitoHoje ? 1 : 0).compareTo(b.semana.feitoHoje ? 1 : 0);
               return d == 0 ? a.item.titulo.toLowerCase().compareTo(b.item.titulo.toLowerCase()) : d;
             });
-          final feitos = lista.where((h) => h.semana.feitoHoje).length;
+          final pendentes = lista.where((h) => !h.semana.feitoHoje).toList();
+          final feitos = lista.where((h) => h.semana.feitoHoje).toList();
+          Widget linha(_Habito h) => Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            child: Row(children: [
+              Icon(h.semana.feitoHoje ? Icons.check_circle : Icons.circle_outlined, size: 18,
+                color: h.semana.feitoHoje ? Theme.of(context).colorScheme.secondary :
+                  Theme.of(context).colorScheme.outline),
+              const SizedBox(width: 10),
+              Expanded(child: InkWell(onTap: () => onAbrir(h.item.id),
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(h.item.titulo, style: Theme.of(context).textTheme.titleMedium),
+                    Text('${h.semana.feitos} de ${h.semana.meta} na semana'
+                      '${h.semana.cumprida ? ' · Meta cumprida' : ''}',
+                      style: Theme.of(context).textTheme.bodySmall),
+                  ])))),
+              if (h.semana.feitoHoje)
+                Text('${h.minutosHoje} min', style: Theme.of(context).textTheme.labelMedium)
+              else if (h.item.id == idPraticaRevisao)
+                IconButton.filled(tooltip: 'Revisar cartões', icon: const Icon(Icons.play_arrow_rounded),
+                  onPressed: () => onAbrir(h.item.id))
+              else ...[
+                IniciarRapido(item: h.item),
+                IconButton.outlined(tooltip: 'Marcar como feito', icon: const Icon(Icons.check),
+                  onPressed: () => showDialog<void>(context: context,
+                    builder: (_) => _FeitoDialog(habito: h))),
+              ],
+            ]));
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text('$feitos de ${lista.length} feitos hoje')),
-            ...lista.map((h) => Card(child: Padding(padding: const EdgeInsets.all(12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(child: InkWell(onTap: () => onAbrir(h.item.id),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(h.item.titulo, style: Theme.of(context).textTheme.titleMedium),
-                      Text('${h.semana.feitos}/${h.semana.meta} dias · ${h.semana.cumprida ? 'Meta cumprida' : h.semana.noRitmo ? 'No ritmo' : 'Fora do ritmo'}'),
-                    ]))),
-                  if (h.semana.feitoHoje)
-                    Chip(avatar: const Icon(Icons.check, size: 18), label: Text('${h.minutosHoje} min'))
-                  else if (h.item.id == idPraticaRevisao)
-                    FilledButton.tonal(onPressed: () => onAbrir(h.item.id), child: const Text('Revisar'))
-                  else FilledButton.tonalIcon(onPressed: () => showDialog<void>(context: context,
-                    builder: (_) => _FeitoDialog(habito: h)),
-                    icon: const Icon(Icons.check), label: const Text('Feito')),
-                ]),
-                const SizedBox(height: 8), SemanaHabitoWidget(semana: h.semana),
-              ])))),
+            Padding(padding: const EdgeInsets.only(top: 5, bottom: 9),
+              child: Text('${feitos.length} de ${lista.length} feitos hoje',
+                style: Theme.of(context).textTheme.bodySmall)),
+            Card(child: Column(children: [
+              for (final (n, h) in pendentes.indexed) ...[
+                if (n > 0) const Divider(height: 1, indent: 38, endIndent: 12),
+                linha(h),
+              ],
+              if (feitos.isNotEmpty)
+                ExpansionTile(key: const PageStorageKey('habitos-feitos'),
+                  leading: Icon(Icons.check_circle_outline, color: Theme.of(context).colorScheme.secondary),
+                  title: Text('${feitos.length} ${feitos.length == 1 ? 'feito' : 'feitos'}'),
+                  children: feitos.map(linha).toList()),
+            ])),
           ]);
         }),
     ]);

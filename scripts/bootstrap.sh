@@ -15,5 +15,13 @@ s = p.read_text().replace('android:label="cotidia"', 'android:label="Cotidia" an
 p.write_text(s)
 PY
 fi
+mkdir -p android/app/src/main/res/drawable
+cp assets/android/cotidia_launcher.xml android/app/src/main/res/drawable/
+python3 - <<'PYICON'
+from pathlib import Path
+p = Path('android/app/src/main/AndroidManifest.xml')
+s = p.read_text().replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/cotidia_launcher"')
+p.write_text(s)
+PYICON
 flutter pub get
 dart run build_runner build

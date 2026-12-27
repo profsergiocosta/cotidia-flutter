@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import 'regras_item.dart';
+import '../../core/ui/identidade.dart';
 import '../estudo/cronometro_widget.dart';
 import '../habitos/habitos_widget.dart';
 import '../caderno/caderno_screen.dart';
@@ -33,10 +34,11 @@ class BibliotecaScreen extends ConsumerStatefulWidget {
 class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   String busca = '';
   String filtro = 'todos';
+  String filtroStatus = 'todos';
   @override
   Widget build(BuildContext context) => Column(children: [
     Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: TextField(
-      decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Buscar por título'),
+      decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Buscar na biblioteca'),
       onChanged: (v) => setState(() => busca = v.toLowerCase().trim()),
     )),
     Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: DropdownButtonFormField<String>(
@@ -45,40 +47,56 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
         ...TipoItem.values.map((v) => DropdownMenuItem(value: v.name, child: Text(v.rotulo)))],
       onChanged: (value) => setState(() => filtro = value ?? 'todos'),
     )),
+    Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal, child: Row(children: [
+        ChoiceChip(label: const Text('Todos'), selected: filtroStatus == 'todos',
+          onSelected: (_) => setState(() => filtroStatus = 'todos')),
+        ...StatusItem.values.map((s) => Padding(padding: const EdgeInsets.only(left: 6),
+          child: ChoiceChip(label: Text(s.rotulo), selected: filtroStatus == s.codigo,
+            onSelected: (_) => setState(() => filtroStatus = s.codigo)))),
+      ]))),
     Expanded(child: ref.watch(itensProvider(widget.arquivados)).when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Erro ao carregar: $e')),
       data: (itens) {
         final lista = itens.where((i) => i.titulo.toLowerCase().contains(busca) &&
-            (filtro == 'todos' || i.tipo == filtro)).toList();
+            (filtro == 'todos' || i.tipo == filtro) &&
+            (filtroStatus == 'todos' || i.status == filtroStatus)).toList();
         if (lista.isEmpty) {
           return Center(child: Padding(padding: const EdgeInsets.all(24),
-            child: Text(itens.isEmpty && !widget.arquivados
-                ? 'Sua biblioteca começa aqui. Adicione um livro, artigo, prática ou curso.'
-                : 'Nenhum item encontrado.', textAlign: TextAlign.center)));
+            child: EstadoVazio(icone: Icons.local_library_outlined,
+              titulo: itens.isEmpty ? 'Biblioteca vazia' : 'Nenhum item encontrado',
+              mensagem: itens.isEmpty && !widget.arquivados
+                ? 'Adicione um livro, artigo, prática ou curso.'
+                : 'Tente alterar os filtros ou a busca.',
+              acao: itens.isEmpty && !widget.arquivados
+                ? FilledButton(onPressed: () => abrirEditor(context), child: const Text('Novo item')) : null)));
         }
         return ListView.separated(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
           itemCount: lista.length, separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (context, n) {
             final item = lista[n];
             final progresso = ProgressoItem(posicao: item.posicao, total: item.total).fracao;
-            return Card(child: ListTile(
-              leading: Container(width: 44, height: 56,
-                decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(6)),
-                child: const Icon(Icons.auto_stories_outlined)),
-              title: Text(item.titulo, maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${TipoItem.values.byName(item.tipo).rotulo} · ${StatusItem.fromCode(item.status).rotulo}'),
-                if (progresso != null) ...[
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(value: progresso),
-                  Text('${(progresso * 100).round()}%'),
-                ],
-              ]),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => abrirDetalhe(context, item.id),
-            ));
+            return Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 5),
+              child: ListTile(
+                leading: CapaItem(tipo: item.tipo),
+                title: Text(item.titulo, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium),
+                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${TipoItem.values.byName(item.tipo).rotulo} · ${StatusItem.fromCode(item.status).rotulo}',
+                    style: Theme.of(context).textTheme.bodySmall),
+                  if (progresso != null) ...[
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(child: LinearProgressIndicator(value: progresso)),
+                      const SizedBox(width: 8),
+                      Text('${(progresso * 100).round()}%', style: Theme.of(context).textTheme.labelSmall),
+                    ]),
+                  ],
+                ]),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => abrirDetalhe(context, item.id),
+              )));
           });
       },
     )),
@@ -223,12 +241,26 @@ class DetalheItem extends ConsumerWidget {
           })
       ]),
       body: Column(children: [const FaixaCronometro(), Expanded(child: ListView(padding: const EdgeInsets.all(20), children: [
-        Text(i.titulo, style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 8),
-        Text('${TipoItem.values.byName(i.tipo).rotulo} · ${StatusItem.fromCode(i.status).rotulo}'),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          CapaItem(tipo: i.tipo, largura: 58),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(i.titulo, style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 6),
+            Text('${TipoItem.values.byName(i.tipo).rotulo} · ${StatusItem.fromCode(i.status).rotulo}'),
+            if (i.ano != null) Text('${i.ano}'),
+          ])),
+        ]),
         if (frac != null) ...[
-          const SizedBox(height: 12), LinearProgressIndicator(value: frac),
-          Text('${i.posicao ?? 0} de ${i.total} • ${(frac * 100).round()}%'),
+          const SizedBox(height: 16),
+          Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text('${(frac * 100).round()}%', style: Theme.of(context).textTheme.headlineMedium)),
+                Text('${i.posicao ?? 0} de ${i.total}'),
+              ]),
+              const SizedBox(height: 6), LinearProgressIndicator(value: frac),
+            ]))),
         ],
         const SizedBox(height: 20),
         if (i.id != idPraticaRevisao) BotoesCronometro(item: i),

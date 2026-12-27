@@ -339,3 +339,28 @@ class _CronometroDetalheState extends ConsumerState<CronometroDetalhe> {
       ]));
   }
 }
+
+class IniciarRapido extends ConsumerWidget {
+  const IniciarRapido({super.key, required this.item});
+  final ItemLocal item;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final estado = ref.watch(cronometroProvider);
+    final ativo = estado.value;
+    return IconButton.filled(
+      tooltip: ativo?.itemId == item.id ? 'Abrir cronômetro' : 'Começar estudo',
+      icon: Icon(ativo?.itemId == item.id ? Icons.timer_outlined : Icons.play_arrow_rounded),
+      onPressed: estado.isLoading || estado.hasError || item.arquivado ? null : () async {
+        try {
+          if (ativo?.itemId == item.id) {
+            await Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => CronometroDetalhe(token: ativo!.token)));
+          } else {
+            await ref.read(cronometroRepositoryProvider).iniciar(item.id);
+          }
+        } catch (e) {
+          if (context.mounted) _erro(context, e);
+        }
+      });
+  }
+}

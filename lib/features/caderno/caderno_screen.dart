@@ -385,18 +385,32 @@ class _RevisaoScreenState extends ConsumerState<RevisaoScreen> with WidgetsBindi
             const SizedBox(height: 8),
             LinearProgressIndicator(value: index / widget.cartoes.length),
             const SizedBox(height: 24),
-            Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(atual.cartao.frente, style: Theme.of(context).textTheme.headlineSmall),
-                if (mostrou) ...[
-                  const Divider(height: 32),
-                  SelectableText(atual.cartao.verso.isEmpty ? '(Sem resposta cadastrada)' : atual.cartao.verso),
-                  if (atual.cartao.exemplo.isNotEmpty) ...[
-                    const SizedBox(height: 12), Text(atual.cartao.exemplo, style: const TextStyle(fontStyle: FontStyle.italic)),
-                  ],
-                  if (atual.cartao.referencia.isNotEmpty) Text(atual.cartao.referencia),
-                ],
-              ]))),
+            Card(child: InkWell(
+              onTap: !mostrou && !ocupado ? () => setState(() => mostrou = true) : null,
+              borderRadius: BorderRadius.circular(12),
+              child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 260),
+                child: Padding(padding: const EdgeInsets.all(24), child: Column(
+                  mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text('Frente', textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelMedium),
+                    const SizedBox(height: 12),
+                    Text(atual.cartao.frente, textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall),
+                    if (mostrou) ...[
+                      const Divider(height: 36),
+                      Text('Resposta', textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelMedium),
+                      const SizedBox(height: 12),
+                      SelectableText(atual.cartao.verso.isEmpty ? '(Sem resposta cadastrada)' : atual.cartao.verso,
+                        textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+                      if (atual.cartao.exemplo.isNotEmpty) ...[
+                        const SizedBox(height: 12), Text(atual.cartao.exemplo, textAlign: TextAlign.center,
+                          style: const TextStyle(fontStyle: FontStyle.italic)),
+                      ],
+                      if (atual.cartao.referencia.isNotEmpty) ...[
+                        const SizedBox(height: 8), Text(atual.cartao.referencia, textAlign: TextAlign.center),
+                      ],
+                    ],
+                  ]))))),
             const SizedBox(height: 16),
             if (!mostrou)
               FilledButton(onPressed: ocupado ? null : () => setState(() => mostrou = true),
