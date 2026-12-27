@@ -122,3 +122,14 @@ início centrado nos hábitos de hoje com início rápido de estudo,
 hábitos feitos recolhíveis, filtros por tipo e status, cartões de revisão
 mais amplos e ícone Android próprio. Ver [avaliação de UX](docs/ux-identidade.md).
 O esquema de dados e o formato JSON permanecem os mesmos.
+
+### Notificação do cronômetro (0.7.0)
+
+No Android, uma sessão ativa gera uma notificação local silenciosa,
+com tempo nativo crescente e atalho para os controles. Pausar congela
+a contagem e salvar/descartar remove a notificação. O banco SQLite
+continua sendo a fonte de verdade. No Android 13+ a permissão é solicitada
+na primeira sessão; pode ser alterada pelos controles do cronômetro.
+O sistema permite ocultar notificações e pode removê-las no force-stop
+ou reinício; ao reabrir, o app restaura o estado persistido. Não há
+serviço em primeiro plano, nem alarme automático de fim de foco.

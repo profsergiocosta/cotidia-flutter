@@ -5,6 +5,7 @@ import 'package:cotidia/core/database/app_database.dart';
 import 'package:cotidia/features/biblioteca/biblioteca_repository.dart';
 import 'package:cotidia/features/biblioteca/regras_item.dart';
 import 'package:cotidia/features/estudo/cronometro_repository.dart';
+import 'package:cotidia/features/estudo/cronometro_notificacao.dart';
 import 'package:cotidia/features/estudo/estudo_repository.dart';
 
 void main() {
@@ -57,6 +58,21 @@ void main() {
     await timer.descartar(c.token);
     expect(await timer.atual(), isNull);
     expect(await EstudoRepository(db).observar(id).first, isEmpty);
+  });
+
+  test('notificação usa tempo ativo e para de contar ao pausar', () async {
+    await timer.iniciar(id);
+    agora = agora.add(const Duration(minutes: 2, seconds: 5));
+    final c = (await timer.atual())!;
+    final dados = dadosNotificacao(c, 'Cartografia', agora);
+    expect(dados['rodando'], isTrue);
+    expect(dados['segundos'], 125);
+    expect(dados['inicioContagemMs'], agora.millisecondsSinceEpoch - 125000);
+    await timer.pausar(c.token);
+    agora = agora.add(const Duration(minutes: 10));
+    final pausado = dadosNotificacao((await timer.atual())!, 'Cartografia', agora);
+    expect(pausado['rodando'], isFalse);
+    expect(pausado['segundos'], 125);
   });
 
   test('relógio retrocedido não gera duração negativa', () async {

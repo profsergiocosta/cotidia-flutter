@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import 'cronometro_repository.dart';
+import 'cronometro_notificacao_config.dart';
 
 String _tempo(int segundos) {
   final h = segundos ~/ 3600;
@@ -204,6 +205,8 @@ class _NotaDialogState extends State<_NotaDialog> {
 }
 
 class CronometroDetalhe extends ConsumerStatefulWidget {
+  static int _abertos = 0;
+  static bool get aberto => _abertos > 0;
   const CronometroDetalhe({super.key, required this.token});
   final String token;
   @override
@@ -220,6 +223,7 @@ class _CronometroDetalheState extends ConsumerState<CronometroDetalhe> {
   @override
   void initState() {
     super.initState();
+    CronometroDetalhe._abertos++;
     ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) {
         setState(() {});
@@ -229,6 +233,7 @@ class _CronometroDetalheState extends ConsumerState<CronometroDetalhe> {
   @override
   void dispose() {
     ticker?.cancel();
+    CronometroDetalhe._abertos--;
     minutos.dispose();
     posicao.dispose();
     super.dispose();
@@ -306,6 +311,7 @@ class _CronometroDetalheState extends ConsumerState<CronometroDetalhe> {
           label: Text(c.nota.isEmpty ? 'Anotar durante a sessão' : 'Editar anotações')),
         if (c.nota.isNotEmpty) SelectableText(c.nota),
         const SizedBox(height: 24),
+        const ConfigNotificacaoCronometro(),
         Text('Registrar sessão', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 12),
         TextField(controller: minutos, keyboardType: TextInputType.number,

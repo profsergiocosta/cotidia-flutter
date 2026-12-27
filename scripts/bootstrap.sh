@@ -16,11 +16,14 @@ p.write_text(s)
 PY
 fi
 mkdir -p android/app/src/main/res/drawable
-cp assets/android/cotidia_launcher.xml android/app/src/main/res/drawable/
+cp assets/android/cotidia_launcher.xml assets/android/cotidia_notification.xml android/app/src/main/res/drawable/
+cp assets/android/MainActivity.kt android/app/src/main/kotlin/org/lambdageo/cotidia/MainActivity.kt
 python3 - <<'PYICON'
 from pathlib import Path
 p = Path('android/app/src/main/AndroidManifest.xml')
 s = p.read_text().replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/cotidia_launcher"')
+if 'android.permission.POST_NOTIFICATIONS' not in s:
+    s = s.replace('    <application', '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application', 1)
 p.write_text(s)
 PYICON
 flutter pub get

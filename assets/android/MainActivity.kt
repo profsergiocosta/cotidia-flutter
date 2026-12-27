@@ -1,0 +1,178 @@
+package org.lambdageo.cotidia
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.util.Locale
+
+/**
+ * A notificação exibe o tempo com o cronômetro do próprio sistema.
+ * O SQLite no Flutter continua sendo a única fonte de verdade.
+ * Não requer serviço em primeiro plano nem despertador exato.
+ */
+class MainActivity : FlutterActivity() {
+    private val channelId = "cotidia_estudo"
+    private val notificationId = 4107
+    private val permissionRequest = 4108
+    private val launchExtra = "cotidia_open_timer"
+    private var channel: MethodChannel? = null
+    private var requestedOpen = false
+    private var lastData: Map<*, *>? = null
+
+    private val manager: NotificationManager
+        get() = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        consumeIntent(intent)
+        createChannel()
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cotidia/cronometro")
+        channel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "show" -> {
+                    lastData = call.arguments as? Map<*, *>
+                    showTimer(requestPermission = true)
+                    result.success(null)
+                }
+                "cancel" -> {
+                    lastData = null
+                    manager.cancel(notificationId)
+                    result.success(null)
+                }
+                "consumeOpen" -> {
+                    val open = requestedOpen
+                    requestedOpen = false
+                    result.success(open)
+                }
+                "settings" -> {
+                    val settings = if (Build.VERSION.SDK_INT >= 26 && !hasPermission()) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    } else if (Build.VERSION.SDK_INT >= 26) {
+                        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                            .putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
+                    } else {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.parse("package:$packageName"))
+                    }
+                    startActivity(settings)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun consumeIntent(incoming: Intent?) {
+        if (incoming?.getBooleanExtra(launchExtra, false) == true) {
+            requestedOpen = true
+            incoming.removeExtra(launchExtra)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeIntent(intent)
+        if (requestedOpen) channel?.invokeMethod("notificationTapped", null)
+    }
+
+    private fun createChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = NotificationChannel(channelId, "Cronômetro de estudo", NotificationManager.IMPORTANCE_LOW)
+            channel.description = "Tempo da sessão de estudo em andamento"
+            channel.setShowBadge(false)
+            manager.createNotificationChannel(channel)
+        }
+    }
+
+    private fun hasPermission(): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        return Build.VERSION.SDK_INT < 24 || manager.areNotificationsEnabled()
+    }
+
+    private fun showTimer(requestPermission: Boolean) {
+        val data = lastData ?: return
+        if (!hasPermission()) {
+            val prefs = getSharedPreferences("cotidia_notification", Context.MODE_PRIVATE)
+            if (requestPermission && Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                !prefs.getBoolean("asked", false)) {
+                prefs.edit().putBoolean("asked", true).apply()
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), permissionRequest)
+            }
+            return
+        }
+        val title = (data["titulo"] as? String)?.take(160) ?: "Sessão de estudo"
+        val running = data["rodando"] == true
+        val elapsed = ((data["segundos"] as? Number)?.toLong() ?: 0L).coerceIn(0L, 31536000L)
+        val startedAt = (data["inicioContagemMs"] as? Number)?.toLong()
+            ?: (System.currentTimeMillis() - elapsed * 1000)
+        val open = Intent(this, MainActivity::class.java)
+            .putExtra(launchExtra, true)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pending = PendingIntent.getActivity(this, notificationId, open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val status = if (running) title
+            else "Pausado • ${formatTime(elapsed)} • $title"
+        val publicNotification = builder()
+            .setSmallIcon(R.drawable.cotidia_notification)
+            .setContentTitle("Cotidia · Sessão de estudo")
+            .setContentText(if (running) "Cronômetro em andamento" else "Cronômetro pausado")
+            .setShowWhen(false)
+            .build()
+        val notification = builder()
+            .setSmallIcon(R.drawable.cotidia_notification)
+            .setColor(0xFF1464B9.toInt())
+            .setContentTitle(if (running) "Cotidia · Estudando" else "Cotidia · Pausado")
+            .setContentText(status)
+            .setStyle(Notification.BigTextStyle().bigText(status))
+            .setContentIntent(pending)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
+            .setCategory(Notification.CATEGORY_STOPWATCH)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicNotification)
+            .setWhen(startedAt)
+            .setUsesChronometer(running)
+            .setShowWhen(running)
+            .addAction(Notification.Action.Builder(
+                android.R.drawable.ic_menu_view, "Abrir cronômetro", pending).build())
+            .build()
+        manager.notify(notificationId, notification)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun builder(): Notification.Builder {
+        return if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, channelId)
+        else Notification.Builder(this).setPriority(Notification.PRIORITY_LOW)
+    }
+
+    private fun formatTime(seconds: Long): String {
+        val h = seconds / 3600
+        val m = seconds / 60 % 60
+        val s = seconds % 60
+        return if (h > 0) String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s)
+            else String.format(Locale.ROOT, "%02d:%02d", m, s)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == permissionRequest && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            showTimer(requestPermission = false)
+        }
+    }
+}
