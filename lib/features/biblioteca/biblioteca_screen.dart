@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import 'regras_item.dart';
+import '../estudo/cronometro_widget.dart';
 
 void abrirEditor(BuildContext context, [ItemLocal? item]) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorItem(item: item)));
@@ -16,7 +17,7 @@ class ScaffoldWithArchived extends StatelessWidget {
   const ScaffoldWithArchived({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Arquivados')),
-      body: const BibliotecaScreen(arquivados: true));
+      body: const Column(children: [FaixaCronometro(), Expanded(child: BibliotecaScreen(arquivados: true))]));
 }
 
 class BibliotecaScreen extends ConsumerStatefulWidget {
@@ -218,7 +219,7 @@ class DetalheItem extends ConsumerWidget {
             if (context.mounted) Navigator.pop(context);
           })
       ]),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
+      body: Column(children: [const FaixaCronometro(), Expanded(child: ListView(padding: const EdgeInsets.all(20), children: [
         Text(i.titulo, style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 8),
         Text('${TipoItem.values.byName(i.tipo).rotulo} · ${StatusItem.fromCode(i.status).rotulo}'),
@@ -227,7 +228,8 @@ class DetalheItem extends ConsumerWidget {
           Text('${i.posicao ?? 0} de ${i.total} • ${(frac * 100).round()}%'),
         ],
         const SizedBox(height: 20),
-        FilledButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+        BotoesCronometro(item: i),
+        OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => RegistrarSessao(itemId: id))), icon: const Icon(Icons.add),
           label: const Text('Registrar sessão')),
         const SizedBox(height: 24),
@@ -245,7 +247,7 @@ class DetalheItem extends ConsumerWidget {
               title: Text('${s.data.split('-').reversed.join('/')} · ${s.minutos} min'),
               subtitle: s.nota.isEmpty ? null : Text(s.nota))).toList()),
         ),
-      ]));
+      ]))]));
     },
   );
 }

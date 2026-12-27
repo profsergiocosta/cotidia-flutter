@@ -79,11 +79,27 @@ class Cartoes extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Itens, Sessoes, Cartoes])
+// Uma única linha representa a sessão ainda não registrada.
+@DataClassName('CronometroLocal')
+class Cronometros extends Table {
+  IntColumn get id => integer()();
+  TextColumn get token => text().unique()();
+  TextColumn get itemId => text().references(Itens, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get inicioUtc => dateTime()();
+  DateTimeColumn get trechoUtc => dateTime().nullable()();
+  IntColumn get segundosAtivos => integer().withDefault(const Constant(0))();
+  IntColumn get focoSegundos => integer().nullable()();
+  DateTimeColumn get pausaAteUtc => dateTime().nullable()();
+  TextColumn get nota => text().withDefault(const Constant(''))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [Itens, Sessoes, Cartoes, Cronometros])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -92,6 +108,11 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('CREATE INDEX idx_sessoes_item_data ON sessoes (item_id, data)');
       await customStatement('CREATE INDEX idx_sessoes_data ON sessoes (data)');
       await customStatement('CREATE INDEX idx_cartoes_revisao ON cartoes (proxima_revisao)');
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(cronometros);
+      }
     },
     beforeOpen: (_) async => customStatement('PRAGMA foreign_keys = ON'),
   );

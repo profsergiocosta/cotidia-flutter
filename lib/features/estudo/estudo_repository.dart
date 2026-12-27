@@ -15,7 +15,7 @@ class EstudoRepository {
   Stream<List<SessaoLocal>> observarTodas() => db.select(db.sessoes).watch();
 
   Future<void> registrar(String itemId, {required int minutos, required DateTime data,
-      String nota = '', int? posicao}) async {
+      String nota = '', int? posicao, DateTime? inicioUtc}) async {
     if (minutos < 1 || minutos > 720) {
       throw const FormatException('Informe de 1 a 720 minutos.');
     }
@@ -33,7 +33,7 @@ class EstudoRepository {
       final status = item.status == 'quero_estudar' ? 'estudando' : item.status;
       await db.into(db.sessoes).insert(SessoesCompanion.insert(
         id: const Uuid().v4(), itemId: itemId, data: dia, minutos: minutos,
-        nota: Value(nota), posicao: Value(posicao), criadaEm: agora.toUtc()));
+        nota: Value(nota), posicao: Value(posicao), inicioUtc: Value(inicioUtc?.toUtc()), criadaEm: agora.toUtc()));
       await (db.update(db.itens)..where((t) => t.id.equals(itemId))).write(
         ItensCompanion(status: Value(status), iniciadoEm: Value(inicio),
           posicao: posicao == null ? const Value.absent() : Value(posicao),

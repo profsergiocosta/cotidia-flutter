@@ -59,3 +59,17 @@ Ver [plano de migração](docs/plano-migracao.md).
 
 O código inicial foi produzido em ambiente sem Flutter/Dart SDK; analyze, geração Drift,
 testes e build APK ainda não foram executados. O workflow CI foi preparado para fazê-lo.
+
+### Cronômetro (0.2.0)
+
+No detalhe de um item, use **Começar** ou **Foco 25'**. A faixa fixa
+acompanha a sessão na navegação principal e nos detalhes: pause, continue,
+anote ou encerre. Toque no tempo para abrir as opções de foco (mais 25
+minutos ou intervalo de 5 minutos). Encerrar permite corrigir a duração e
+informar onde parou; salvar registra a sessão e atualiza o progresso.
+Notas são persistidas ao tocar em **Guardar nota**.
+
+O estado fica no SQLite e a duração é recalculada pelos instantes
+persistidos, mesmo quando o processo é encerrado. A migração do banco da
+versão 1 para 2 mantém os dados anteriores. Esta versão ainda não emite
+notificações de fim de foco quando o app está em segundo plano.

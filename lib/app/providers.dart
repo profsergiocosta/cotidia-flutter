@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/database/app_database.dart';
 import '../features/biblioteca/biblioteca_repository.dart';
 import '../features/estudo/estudo_repository.dart';
+import '../features/estudo/cronometro_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
@@ -22,3 +23,8 @@ final sessoesProvider = StreamProvider.family<List<SessaoLocal>, String>((ref, i
     ref.watch(estudoProvider).observar(id));
 final todasSessoesProvider = StreamProvider<List<SessaoLocal>>((ref) =>
     ref.watch(estudoProvider).observarTodas());
+
+final cronometroRepositoryProvider = Provider<CronometroRepository>((ref) =>
+    CronometroRepository(ref.watch(databaseProvider)));
+final cronometroProvider = StreamProvider<CronometroLocal?>((ref) =>
+    ref.watch(cronometroRepositoryProvider).observar());

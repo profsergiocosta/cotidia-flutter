@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/biblioteca/biblioteca_screen.dart';
 import '../features/biblioteca/regras_item.dart';
 import '../features/progresso/ofensiva.dart';
+import '../features/estudo/cronometro_widget.dart';
 import 'providers.dart';
 
 class CotidiaApp extends StatelessWidget {
@@ -48,11 +49,11 @@ class _HomeShellState extends State<HomeShell> {
           icon: const Icon(Icons.archive_outlined)),
       ],
     ),
-    body: IndexedStack(index: index, children: [
+    body: Column(children: [const FaixaCronometro(), Expanded(child: IndexedStack(index: index, children: [
       InicioScreen(onBiblioteca: () => setState(() => index = 1)),
       const BibliotecaScreen(),
       const ProgressoScreen(),
-    ]),
+    ]))]),
     floatingActionButton: index == 1 ? FloatingActionButton.extended(
       onPressed: () => abrirEditor(context),
       icon: const Icon(Icons.add), label: const Text('Novo item')) : null,
