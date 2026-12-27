@@ -15,6 +15,10 @@ ThemeData temaCotidia(Brightness brightness) {
     secondary: escuro ? const Color(0xFF73D8DE) : cotidiaTurquesa,
     onPrimary: escuro ? const Color(0xFF102C4B) : Colors.white,
     surface: escuro ? const Color(0xFF19232E) : Colors.white,
+    onSurface: escuro ? const Color(0xFFF1F5F9) : const Color(0xFF16222C),
+    onSurfaceVariant: escuro ? const Color(0xFFC3D0DE) : const Color(0xFF43525E),
+    outline: escuro ? const Color(0xFF8B9CAB) : const Color(0xFF667987),
+    outlineVariant: escuro ? const Color(0xFF445566) : const Color(0xFFD2DAE0),
     secondaryContainer: escuro ? const Color(0xFF233B51) : const Color(0xFFDBEAFE),
     onSecondaryContainer: escuro ? const Color(0xFFE3F0FF) : const Color(0xFF174F91),
   );
@@ -52,6 +56,14 @@ ThemeData temaCotidia(Brightness brightness) {
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: esquema.secondary, linearTrackColor: esquema.outlineVariant, linearMinHeight: 5),
   );
+}
+
+/// O estado desabilitado não pode parecer um botão ativo.
+ButtonStyle estiloInicioRapido(BuildContext context) {
+  final c = Theme.of(context).colorScheme;
+  return IconButton.styleFrom(backgroundColor: c.primary, foregroundColor: c.onPrimary,
+    disabledBackgroundColor: c.onSurface.withValues(alpha: .10),
+    disabledForegroundColor: c.onSurface.withValues(alpha: .38));
 }
 
 /// Marca geométrica inspirada na identidade do próprio Cotidia Web.

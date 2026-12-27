@@ -150,3 +150,15 @@ serviço em primeiro plano, nem alarme automático de fim de foco.
   Notion/Obsidian. Não é sincronização de cofre ou API.
 - O JSON continua sendo o formato de backup integral; importações de cartões
   usam a mesma prévia transacional e deduplicação. Não é necessário servidor.
+
+### Constância e contraste (0.9.0)
+
+- Início: semana em sete quadrinhos no topo, seguindo a identidade do Web;
+  verde indica meta cumprida, ciano indica dias de estudo antes da meta.
+- Progresso: calendário horizontal dos últimos 365 dias, com semanas em
+  colunas e intensidade por minutos (0, até 30, até 60, até 120, mais de 120).
+  O detalhe do item apresenta somente suas sessões dos últimos 183 dias.
+  O calendário inicia no período recente; toque em um bloco para ver o dia.
+- Ajustes de contraste do tema escuro e dos botões de início rápido.
+  A ação Novo item fica na barra superior para não cobrir o calendário.
+- Nenhuma alteração no banco nem no formato do backup.

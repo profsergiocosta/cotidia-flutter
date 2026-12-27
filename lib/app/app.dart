@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/biblioteca/biblioteca_screen.dart';
 import '../features/biblioteca/regras_item.dart';
 import '../features/progresso/ofensiva.dart';
+import '../features/progresso/constancia_widget.dart';
 import '../features/estudo/cronometro_widget.dart';
 import '../features/estudo/cronometro_notificacao.dart';
 import '../features/habitos/habitos_widget.dart';
@@ -48,13 +49,15 @@ class _HomeShellState extends State<HomeShell> {
         Expanded(child: Text(['Cotidia', 'Biblioteca', 'Caderno', 'Progresso'][index])),
       ]),
       actions: [
+        if (index <= 1) IconButton(tooltip: 'Novo item',
+          onPressed: () => abrirEditor(context), icon: const Icon(Icons.add)),
         IconButton(tooltip: 'Importação e exportação',
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => const PortabilidadeScreen())),
           icon: const Icon(Icons.import_export)),
         if (index == 0) IconButton(tooltip: 'Sobre o Cotidia', icon: const Icon(Icons.info_outline),
           onPressed: () => showAboutDialog(context: context, applicationName: 'Cotidia',
-            applicationVersion: '0.8.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true))),
+            applicationVersion: '0.9.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true))),
         if (index == 1) IconButton(
           tooltip: 'Arquivados',
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
@@ -70,9 +73,6 @@ class _HomeShellState extends State<HomeShell> {
       const CadernoScreen(),
       const ProgressoScreen(),
     ]))]),
-    floatingActionButton: index <= 1 ? FloatingActionButton.extended(
-      onPressed: () => abrirEditor(context),
-      icon: const Icon(Icons.add), label: const Text('Novo item')) : null,
     bottomNavigationBar: NavigationBar(
       selectedIndex: index,
       onDestinationSelected: (i) => setState(() => index = i),
@@ -112,10 +112,12 @@ class InicioScreen extends ConsumerWidget {
           'sexta-feira','sábado','domingo'];
         const meses = ['janeiro','fevereiro','março','abril','maio','junho',
           'julho','agosto','setembro','outubro','novembro','dezembro'];
-        return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 100), children: [
+        return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 24), children: [
           Text('Hoje', style: Theme.of(context).textTheme.headlineMedium),
           Text('${dias[hoje.weekday - 1]}, ${hoje.day} de ${meses[hoje.month - 1]}',
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          const ResumoSemanal(),
           const SizedBox(height: 20),
           HabitosHoje(itens: lista, onAbrir: (id) {
             if (id == idPraticaRevisao) { onCaderno(); } else { abrirDetalhe(context, id); }
@@ -152,8 +154,6 @@ class InicioScreen extends ConsumerWidget {
                 trailing: IniciarRapido(item: i), onTap: () => abrirDetalhe(context, i.id)),
             ],
           ])),
-          const SizedBox(height: 20),
-          const ResumoSemanal(),
         ]);
       },
     );
@@ -174,38 +174,28 @@ class ResumoSemanal extends ConsumerWidget {
         porDia.update(s.data, (n) => n + s.minutos, ifAbsent: () => s.minutos);
       }
       final semana = List.generate(7, (i) => dataCivil(DateTime(seg.year, seg.month, seg.day + i)));
-      final feitos = semana.where((d) => (porDia[d] ?? 0) > 0).length;
-      final minutos = semana.fold<int>(0, (sum, d) => sum + (porDia[d] ?? 0));
+      final datasFeitas = semana.where((d) => d.compareTo(dataCivil(hoje)) <= 0 && (porDia[d] ?? 0) > 0).toSet();
+      final feitos = datasFeitas.length;
+      final minutos = datasFeitas.fold<int>(0, (sum, d) => sum + (porDia[d] ?? 0));
       final seq = ofensiva(minutosPorDia: porDia, hoje: hoje);
       return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Esta semana', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 10),
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          const SizedBox(height: 12),
+          SemanaQuadrinhos(hoje: hoje, feitos: datasFeitas, cumprida: feitos >= 4, minutos: porDia),
+          const SizedBox(height: 14),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('$feitos/4', style: Theme.of(context).textTheme.headlineMedium),
-              const Text('dias de estudo'),
-            ])),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text('${minutos ~/ 60}h ${minutos % 60}m', style: Theme.of(context).textTheme.headlineMedium),
-              const Text('tempo estudado'),
+              const Text('nesta semana'),
+            ])),
+            const SizedBox(width: 8),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(feitos >= 4 ? '$feitos dias' : '$feitos de 4', style: Theme.of(context).textTheme.headlineMedium),
+              Text(feitos >= 4 ? 'Meta cumprida (4 dias)' : 'dias da meta'),
             ])),
           ]),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(value: (feitos / 4).clamp(0.0, 1.0).toDouble()),
-          const SizedBox(height: 14),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List.generate(7, (i) {
-              final feito = (porDia[semana[i]] ?? 0) > 0;
-              return Column(children: [
-                Text(['S', 'T', 'Q', 'Q', 'S', 'S', 'D'][i]),
-                const SizedBox(height: 6),
-                Icon(feito ? Icons.check_circle : Icons.circle_outlined,
-                    color: feito ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.outline,
-                    semanticLabel: feito ? 'Estudou' : 'Sem estudo'),
-              ]);
-            })),
           const SizedBox(height: 12),
           Row(children: [Icon(Icons.local_fire_department_outlined, size: 20, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 6), Text('Ofensiva: $seq ${seq == 1 ? 'semana' : 'semanas'}')]),
@@ -221,6 +211,9 @@ class ProgressoScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => ListView(
     padding: const EdgeInsets.all(20), children: [
       const ResumoSemanal(),
+      const SizedBox(height: 12),
+      const CalendarioConstancia(),
+      const SizedBox(height: 12),
       const ResumoHabitosWidget(),
       const SizedBox(height: 18),
       Text('Histórico', style: Theme.of(context).textTheme.titleLarge),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import 'cronometro_repository.dart';
+import '../../core/ui/identidade.dart';
 import 'cronometro_notificacao_config.dart';
 
 String _tempo(int segundos) {
@@ -353,10 +354,13 @@ class IniciarRapido extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final estado = ref.watch(cronometroProvider);
     final ativo = estado.value;
+    final habilitado = !estado.isLoading && !estado.hasError && !item.arquivado;
     return IconButton.filled(
+      style: estiloInicioRapido(context),
       tooltip: ativo?.itemId == item.id ? 'Abrir cronômetro' : 'Começar estudo',
-      icon: Icon(ativo?.itemId == item.id ? Icons.timer_outlined : Icons.play_arrow_rounded),
-      onPressed: estado.isLoading || estado.hasError || item.arquivado ? null : () async {
+      icon: Icon(ativo?.itemId == item.id ? Icons.timer_outlined : Icons.play_arrow_rounded,
+        color: habilitado ? Theme.of(context).colorScheme.onPrimary : null),
+      onPressed: !habilitado ? null : () async {
         try {
           if (ativo?.itemId == item.id) {
             await Navigator.of(context).push(MaterialPageRoute<void>(

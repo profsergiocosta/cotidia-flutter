@@ -6,6 +6,8 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../biblioteca/regras_item.dart';
 import 'habitos.dart';
+import '../../core/ui/identidade.dart';
+import '../progresso/constancia_widget.dart';
 import '../cartoes/cartoes_repository.dart';
 import '../estudo/cronometro_widget.dart';
 
@@ -32,19 +34,9 @@ class SemanaHabitoWidget extends StatelessWidget {
   const SemanaHabitoWidget({super.key, required this.semana});
   final SemanaHabito semana;
   @override
-  Widget build(BuildContext context) => Row(mainAxisAlignment: MainAxisAlignment.spaceAround,
-    children: List.generate(7, (i) {
-      final dia = semana.dias[i];
-      final hoje = i == semana.hoje.weekday - 1;
-      return Column(children: [
-        Text(['S', 'T', 'Q', 'Q', 'S', 'S', 'D'][i],
-          style: TextStyle(fontWeight: hoje ? FontWeight.bold : FontWeight.normal)),
-        Icon(dia.feito ? Icons.check_circle : Icons.circle_outlined, size: 21,
-          color: dia.feito ? Theme.of(context).colorScheme.primary :
-              Theme.of(context).colorScheme.outline,
-          semanticLabel: '${dia.data.day}/${dia.data.month}: ${dia.feito ? 'feito' : 'sem sessão'}'),
-      ]);
-    }));
+  Widget build(BuildContext context) => SemanaQuadrinhos(hoje: semana.hoje,
+    feitos: semana.dias.where((d) => d.feito).map((d) => dataCivil(d.data)).toSet(),
+    cumprida: semana.cumprida);
 }
 
 class MetaHabitoItem extends ConsumerWidget {
@@ -178,7 +170,8 @@ class HabitosHoje extends ConsumerWidget {
               if (h.semana.feitoHoje)
                 Text('${h.minutosHoje} min', style: Theme.of(context).textTheme.labelMedium)
               else if (h.item.id == idPraticaRevisao)
-                IconButton.filled(tooltip: 'Revisar cartões', icon: const Icon(Icons.play_arrow_rounded),
+                IconButton.filled(tooltip: 'Revisar cartões', style: estiloInicioRapido(context),
+                  icon: Icon(Icons.play_arrow_rounded, color: Theme.of(context).colorScheme.onPrimary),
                   onPressed: () => onAbrir(h.item.id))
               else ...[
                 IniciarRapido(item: h.item),

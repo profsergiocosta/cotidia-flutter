@@ -8,6 +8,7 @@ import 'regras_item.dart';
 import '../../core/ui/identidade.dart';
 import '../estudo/cronometro_widget.dart';
 import '../habitos/habitos_widget.dart';
+import '../progresso/constancia_widget.dart';
 import '../caderno/caderno_screen.dart';
 import '../cartoes/cartoes_repository.dart';
 
@@ -271,6 +272,8 @@ class DetalheItem extends ConsumerWidget {
           icon: const Icon(Icons.menu_book_outlined), label: const Text('Caderno e cartões')),
         const SizedBox(height: 16),
         MetaHabitoItem(item: i),
+        const SizedBox(height: 12),
+        CalendarioConstancia(itemId: id, dias: 183),
         const SizedBox(height: 24),
         Text('Anotações', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
