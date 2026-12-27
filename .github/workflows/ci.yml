@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -16,13 +19,51 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: flutter build apk --debug
-      - name: Nomear APK pela versão
+      - name: Nomear APK de depuração
         id: apk
         run: |
           version=$(sed -n 's/^version: //p' pubspec.yaml | cut -d+ -f1)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           cp build/app/outputs/flutter-apk/app-debug.apk "cotidia-${version}-debug.apk"
+      - name: Assinar APK de teste com chave permanente
+        id: assinatura
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          COTIDIA_TEST_KEYSTORE: ${{ secrets.COTIDIA_TEST_KEYSTORE }}
+          COTIDIA_TEST_PASSWORD: ${{ secrets.COTIDIA_TEST_PASSWORD }}
+          VERSION: ${{ steps.apk.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$COTIDIA_TEST_KEYSTORE" && -z "$COTIDIA_TEST_PASSWORD" ]]; then
+            echo "Chave permanente ainda não configurada."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ -z "$COTIDIA_TEST_KEYSTORE" || -z "$COTIDIA_TEST_PASSWORD" ]]; then
+            echo "::error::Configure os dois secrets da assinatura de teste."
+            exit 1
+          fi
+          umask 077
+          keyfile=$(mktemp "$RUNNER_TEMP/cotidia-test.XXXXXX")
+          trap 'rm -f "$keyfile"' EXIT
+          printf '%s' "$COTIDIA_TEST_KEYSTORE" | base64 --decode > "$keyfile"
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK não encontrado}}"
+          apksigner=$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -x "$apksigner"
+          output="cotidia-${VERSION}-teste-assinado.apk"
+          "$apksigner" sign --ks "$keyfile" --ks-type PKCS12 \
+            --ks-key-alias cotidia-test --ks-pass env:COTIDIA_TEST_PASSWORD \
+            --key-pass env:COTIDIA_TEST_PASSWORD --out "$output" \
+            build/app/outputs/flutter-apk/app-debug.apk
+          "$apksigner" verify --print-certs "$output"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        if: steps.assinatura.outputs.signed == 'true'
+        with:
+          name: cotidia-${{ steps.apk.outputs.version }}-teste-assinado
+          path: cotidia-${{ steps.apk.outputs.version }}-teste-assinado.apk
+      - uses: actions/upload-artifact@v4
+        if: steps.assinatura.outputs.signed != 'true'
         with:
           name: cotidia-${{ steps.apk.outputs.version }}-debug
           path: cotidia-${{ steps.apk.outputs.version }}-debug.apk
