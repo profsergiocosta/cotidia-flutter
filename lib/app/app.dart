@@ -44,25 +44,24 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: index == 0 ? const MarcaCotidia() : Row(children: [
-        const MarcaCotidia(somenteSimbolo: true), const SizedBox(width: 10),
-        Expanded(child: Text(['Cotidia', 'Biblioteca', 'Caderno', 'Progresso'][index])),
-      ]),
+      title: index == 0 ? const MarcaCotidia() : Text(['Cotidia', 'Biblioteca', 'Caderno', 'Progresso'][index]),
       actions: [
         if (index <= 1) IconButton(tooltip: 'Novo item',
-          onPressed: () => abrirEditor(context), icon: const Icon(Icons.add)),
-        IconButton(tooltip: 'Importação e exportação',
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const PortabilidadeScreen())),
-          icon: const Icon(Icons.import_export)),
-        if (index == 0) IconButton(tooltip: 'Sobre o Cotidia', icon: const Icon(Icons.info_outline),
-          onPressed: () => showAboutDialog(context: context, applicationName: 'Cotidia',
-            applicationVersion: '0.11.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true))),
-        if (index == 1) IconButton(
-          tooltip: 'Arquivados',
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => const ScaffoldWithArchived())),
-          icon: const Icon(Icons.archive_outlined)),
+          onPressed: () => abrirEditor(context), icon: const Icon(Icons.add_rounded)),
+        PopupMenuButton<String>(tooltip: 'Mais opções', onSelected: (opcao) {
+          if (opcao == 'dados') {
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PortabilidadeScreen()));
+          } else if (opcao == 'arquivados') {
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ScaffoldWithArchived()));
+          } else if (opcao == 'sobre') {
+            showAboutDialog(context: context, applicationName: 'Cotidia',
+              applicationVersion: '0.12.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
+          }
+        }, itemBuilder: (_) => const [
+          PopupMenuItem(value: 'dados', child: ListTile(leading: Icon(Icons.import_export), title: Text('Importar e exportar'))),
+          PopupMenuItem(value: 'arquivados', child: ListTile(leading: Icon(Icons.archive_outlined), title: Text('Arquivados'))),
+          PopupMenuItem(value: 'sobre', child: ListTile(leading: Icon(Icons.info_outline), title: Text('Sobre o Cotidia'))),
+        ]),
       ],
     ),
     body: Column(children: [const FaixaCronometro(), Expanded(child: IndexedStack(index: index, children: [
@@ -77,9 +76,9 @@ class _HomeShellState extends State<HomeShell> {
       selectedIndex: index,
       onDestinationSelected: (i) => setState(() => index = i),
       destinations: const [
-        NavigationDestination(icon: Icon(Icons.today_outlined), label: 'Início'),
-        NavigationDestination(icon: Icon(Icons.local_library_outlined), label: 'Biblioteca'),
-        NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Caderno'),
+        NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Início'),
+        NavigationDestination(icon: Icon(Icons.local_library_outlined), selectedIcon: Icon(Icons.local_library), label: 'Biblioteca'),
+        NavigationDestination(icon: Icon(Icons.article_outlined), selectedIcon: Icon(Icons.article), label: 'Caderno'),
         NavigationDestination(icon: Icon(Icons.insights_outlined), label: 'Progresso'),
       ],
     ),
@@ -147,7 +146,7 @@ class InicioScreen extends ConsumerWidget {
           else Card(child: Column(children: [
             for (final (n, i) in emAndamento.take(5).indexed) ...[
               if (n > 0) const Divider(height: 1, indent: 68, endIndent: 12),
-              ListTile(leading: CapaItem(tipo: i.tipo, largura: 32),
+              ListTile(leading: CapaItem(tipo: i.tipo, largura: 32, titulo: i.titulo, id: i.id),
                 title: Text(i.titulo, maxLines: 2, overflow: TextOverflow.ellipsis),
                 subtitle: Text(recentes[i.id] == null ? TipoItem.values.byName(i.tipo).rotulo :
                   'Última sessão: ${recentes[i.id]!.split('-').reversed.join('/')}'),
@@ -181,19 +180,23 @@ class ResumoSemanal extends ConsumerWidget {
       return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Esta semana', style: Theme.of(context).textTheme.titleMedium),
+          Wrap(spacing: 8, runSpacing: 5, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text('Esta semana', style: Theme.of(context).textTheme.titleLarge),
+            if (feitos >= 4) SeloCotidia(texto: 'Meta cumprida', icone: Icons.check,
+              cor: corEstadoCotidia(context, StatusItem.concluido)),
+          ]),
           const SizedBox(height: 12),
           SemanaQuadrinhos(hoje: hoje, feitos: datasFeitas, cumprida: feitos >= 4, minutos: porDia),
           const SizedBox(height: 14),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${minutos ~/ 60}h ${minutos % 60}m', style: Theme.of(context).textTheme.headlineMedium),
-              const Text('nesta semana'),
+              Text('tempo de estudo', style: Theme.of(context).textTheme.bodySmall),
             ])),
             const SizedBox(width: 8),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(feitos >= 4 ? '$feitos dias' : '$feitos de 4', style: Theme.of(context).textTheme.headlineMedium),
-              Text(feitos >= 4 ? 'Meta cumprida (4 dias)' : 'dias da meta'),
+              Text(feitos >= 4 ? 'Meta: 4 dias' : 'dias da meta', style: Theme.of(context).textTheme.bodySmall),
             ])),
           ]),
           const SizedBox(height: 12),
@@ -230,9 +233,14 @@ class ProgressoScreen extends ConsumerWidget {
             return const Padding(padding: EdgeInsets.all(12),
                 child: Text('Registre uma sessão para acompanhar seu estudo.'));
           }
-          return Column(children: dias.take(30).map((d) =>
-              ListTile(title: Text(d.split('-').reversed.join('/')),
-                  trailing: Text('${porDia[d]} min'))).toList());
+          return Card(child: Column(children: [
+            for (final (n, d) in dias.take(30).indexed) ...[
+              if (n > 0) const Divider(height: 1, indent: 48),
+              ListTile(leading: const Icon(Icons.calendar_today_outlined, size: 18),
+                title: Text(d.split('-').reversed.join('/')),
+                trailing: Text('${porDia[d]} min', style: Theme.of(context).textTheme.labelLarge)),
+            ],
+          ]));
         }),
     ],
   );

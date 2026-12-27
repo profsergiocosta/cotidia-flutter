@@ -8,6 +8,7 @@ import '../../core/database/app_database.dart';
 import 'regras_item.dart';
 import 'link_item.dart';
 import 'visualizacoes.dart';
+import 'editar_capa.dart';
 import '../../core/ui/identidade.dart';
 import '../estudo/cronometro_widget.dart';
 import '../habitos/habitos_widget.dart';
@@ -36,6 +37,7 @@ class BibliotecaScreen extends ConsumerStatefulWidget {
 }
 
 class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
+  final buscaController = TextEditingController();
   String busca = '';
   String filtro = 'todos';
   String filtroStatus = 'todos';
@@ -72,57 +74,92 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
     });
   }
 
-  Future<void> _mover(ItemLocal item, StatusItem novo) async {
-    if (novo == StatusItem.concluido && item.total != null &&
-        (item.posicao ?? 0) < item.total!) {
-      final confirmar = await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-        title:const Text('Marcar como concluído?'),
-        content:const Text('O progresso será ajustado ao total do item, como na edição.'),
-        actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Concluir')),
-        ]));
-      if(confirmar != true || !mounted) return;
-    }
-    try {
-      await ref.read(bibliotecaProvider).alterarStatus(item.id,novo);
-    } catch (_) {
-      if(mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Não foi possível mover o item.')));
-      }
+  @override
+  void dispose() {
+    buscaController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _abrirFiltros() async {
+    var tipo = filtro, estado = filtroStatus;
+    final escolha = await showModalBottomSheet<({String tipo, String estado})>(
+      context: context, isScrollControlled: true, useSafeArea: true, showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, atualizar) =>
+        SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Filtrar biblioteca', style: Theme.of(ctx).textTheme.headlineSmall),
+            const SizedBox(height: 18),
+            Text('Tipo', style: Theme.of(ctx).textTheme.titleMedium),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 3, children: [
+              ChoiceChip(label: const Text('Tudo'), selected: tipo == 'todos',
+                onSelected: (_) => atualizar(() => tipo = 'todos')),
+              for (final t in TipoItem.values) ChoiceChip(label: Text(t.rotulo), selected: tipo == t.name,
+                onSelected: (_) => atualizar(() => tipo = t.name)),
+            ]),
+            const SizedBox(height: 16),
+            Text('Estado', style: Theme.of(ctx).textTheme.titleMedium),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 3, children: [
+              ChoiceChip(label: const Text('Todos'), selected: estado == 'todos',
+                onSelected: (_) => atualizar(() => estado = 'todos')),
+              for (final s in StatusItem.values) ChoiceChip(label: Text(s.rotulo), selected: estado == s.codigo,
+                onSelected: (_) => atualizar(() => estado = s.codigo)),
+            ]),
+            const SizedBox(height: 18),
+            FilledButton(onPressed: () => Navigator.pop(ctx, (tipo: tipo, estado: estado)),
+              child: const Text('Aplicar filtros')),
+            TextButton(onPressed: () => Navigator.pop(ctx, (tipo: 'todos', estado: 'todos')),
+              child: const Text('Limpar filtros')),
+          ]))));
+    if (escolha != null && mounted) {
+      setState(() { filtro = escolha.tipo; filtroStatus = escolha.estado; });
     }
   }
+
   @override
-  Widget build(BuildContext context) => Column(children: [
-    Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: TextField(
-      decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Buscar na biblioteca'),
-      onChanged: (v) => setState(() => busca = v.toLowerCase().trim()),
-    )),
-    Padding(padding:const EdgeInsets.symmetric(horizontal:16), child:Wrap(
-      alignment:WrapAlignment.spaceBetween, crossAxisAlignment:WrapCrossAlignment.center,
-      spacing:8,runSpacing:6,children:[
-        SizedBox(width:160,child:DropdownButtonFormField<String>(isExpanded:true,
-          initialValue:filtro,decoration:const InputDecoration(labelText:'Tipo'),
-          items:[const DropdownMenuItem(value:'todos',child:Text('Todos os tipos',overflow:TextOverflow.ellipsis)),
-            ...TipoItem.values.map((v)=>DropdownMenuItem(value:v.name,child:Text(v.rotulo,overflow:TextOverflow.ellipsis)))],
-          onChanged:(value)=>setState(()=>filtro=value??'todos'))),
-        SeletorVisaoBiblioteca(visao:visao,onMudar:_mudarVisao),
+  Widget build(BuildContext context) {
+    final dados = ref.watch(itensProvider(widget.arquivados));
+    final itens = dados.value ?? <ItemLocal>[];
+    final filtrados = itens.where((i) => i.titulo.toLowerCase().contains(busca) &&
+      (filtro == 'todos' || i.tipo == filtro) &&
+      (filtroStatus == 'todos' || i.status == filtroStatus)).toList();
+    final ativos = (filtro == 'todos' ? 0 : 1) + (filtroStatus == 'todos' ? 0 : 1);
+    final tema = Theme.of(context);
+    return Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 0), child: TextField(
+        controller: buscaController,
+        decoration: InputDecoration(prefixIcon: const Icon(Icons.search, size: 21),
+          hintText: 'Buscar na biblioteca',
+          suffixIcon: busca.isEmpty ? null : IconButton(tooltip: 'Limpar busca',
+            icon: const Icon(Icons.close, size: 19), onPressed: () {
+              buscaController.clear();
+              setState(() => busca = '');
+            })),
+        onChanged: (v) => setState(() => busca = v.toLowerCase().trim()),
+      )),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: Row(children: [
+        Expanded(child: Text(dados.isLoading ? '' : '${filtrados.length} ${filtrados.length == 1 ? 'item' : 'itens'}',
+          style: tema.textTheme.labelLarge?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+          overflow: TextOverflow.ellipsis)),
+        IconButton.filledTonal(tooltip: ativos == 0 ? 'Filtros' : '$ativos filtros ativos',
+          onPressed: _abrirFiltros, icon: Badge(isLabelVisible: ativos > 0,
+            label: Text('$ativos'), child: const Icon(Icons.tune_rounded, size: 22))),
+        const SizedBox(width: 8),
+        SeletorVisaoBiblioteca(visao: visao, onMudar: _mudarVisao),
       ])),
-    Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal, child: Row(children: [
-        ChoiceChip(label: const Text('Todos'), selected: filtroStatus == 'todos',
-          onSelected: (_) => setState(() => filtroStatus = 'todos')),
-        ...StatusItem.values.map((s) => Padding(padding: const EdgeInsets.only(left: 6),
-          child: ChoiceChip(label: Text(s.rotulo), selected: filtroStatus == s.codigo,
-            onSelected: (_) => setState(() => filtroStatus = s.codigo)))),
-      ]))),
-    Expanded(child: ref.watch(itensProvider(widget.arquivados)).when(
+      if (ativos > 0) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+        child: Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 6, children: [
+          if (filtro != 'todos') InputChip(label: Text(TipoItem.values.byName(filtro).rotulo),
+            onDeleted: () => setState(() => filtro = 'todos')),
+          if (filtroStatus != 'todos') InputChip(label: Text(StatusItem.fromCode(filtroStatus).rotulo),
+            onDeleted: () => setState(() => filtroStatus = 'todos')),
+        ]))),
+    Expanded(child: dados.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Erro ao carregar: $e')),
       data: (itens) {
-        final lista = itens.where((i) => i.titulo.toLowerCase().contains(busca) &&
-            (filtro == 'todos' || i.tipo == filtro) &&
-            (filtroStatus == 'todos' || i.status == filtroStatus)).toList();
+        final lista = filtrados;
         if (lista.isEmpty) {
           return Center(child: Padding(padding: const EdgeInsets.all(24),
             child: EstadoVazio(icone: Icons.local_library_outlined,
@@ -137,12 +174,11 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
         return switch(visao) {
           VisaoBiblioteca.lista => ListaBiblioteca(itens:lista,onAbrir:abrir),
           VisaoBiblioteca.estante => EstanteBiblioteca(itens:lista,onAbrir:abrir),
-          VisaoBiblioteca.tabela => TabelaBiblioteca(itens:lista,onAbrir:abrir),
-          VisaoBiblioteca.kanban => KanbanBiblioteca(itens:lista,onAbrir:abrir,onMover:(item,novo)=>unawaited(_mover(item,novo))),
         };
       },
     )),
   ]);
+  }
 }
 
 class EditorItem extends ConsumerStatefulWidget {
@@ -284,24 +320,31 @@ class DetalheItem extends ConsumerWidget {
       ]),
       body: Column(children: [const FaixaCronometro(), Expanded(child: ListView(padding: const EdgeInsets.all(20), children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          CapaItem(tipo: i.tipo, largura: 58),
+          CapaItem(tipo: i.tipo, largura: 66, titulo: i.titulo, id: i.id),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(i.titulo, style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 6),
-            Text('${TipoItem.values.byName(i.tipo).rotulo} · ${StatusItem.fromCode(i.status).rotulo}'),
-            if (i.ano != null) Text('${i.ano}'),
+            Text('${TipoItem.values.byName(i.tipo).rotulo}${i.ano == null ? '' : ' · ${i.ano}'}',
+              style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 6),
+            SeloCotidia(texto: StatusItem.fromCode(i.status).rotulo,
+              cor: corEstadoCotidia(context, StatusItem.fromCode(i.status))),
           ])),
         ]),
+        Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+          onPressed: () => abrirEditorCapa(context, id: i.id, tipo: i.tipo, titulo: i.titulo),
+          icon: const Icon(Icons.image_outlined, size: 18), label: const Text('Alterar capa'))),
         if (frac != null) ...[
           const SizedBox(height: 16),
           Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: Text('${(frac * 100).round()}%', style: Theme.of(context).textTheme.headlineMedium)),
-                Text('${i.posicao ?? 0} de ${i.total}'),
+                Flexible(child: Text('${i.posicao ?? 0} de ${i.total}${i.medida.isEmpty ? '' : ' ${i.medida == 'secoes' ? 'seções' : i.medida == 'paginas' ? 'páginas' : i.medida == 'capitulos' ? 'capítulos' : i.medida == 'percentual' ? '%' : i.medida}'}',
+                  style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.end)),
               ]),
-              const SizedBox(height: 6), LinearProgressIndicator(value: frac),
+              const SizedBox(height: 10), LinearProgressIndicator(value: frac),
             ]))),
         ],
         const SizedBox(height: 20),

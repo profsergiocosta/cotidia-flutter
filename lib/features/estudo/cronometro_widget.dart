@@ -132,9 +132,9 @@ class _FaixaCronometroState extends ConsumerState<FaixaCronometro> {
               }),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${_tempo(segundos)}${rodando ? '' : ' · Pausado'}',
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Theme.of(context).colorScheme.onSecondaryContainer)),
                 Text(item?.titulo ?? 'Sessão de estudo',
-                  overflow: TextOverflow.ellipsis, maxLines: 1),
+                  overflow: TextOverflow.ellipsis, maxLines: 1, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSecondaryContainer)),
               ]))),
             AbrirLinkItem(url: item?.url, compacto: true),
             IconButton(tooltip: rodando ? 'Pausar' : 'Continuar',
@@ -295,11 +295,15 @@ class _CronometroDetalheState extends ConsumerState<CronometroDetalhe> {
     }
     return Scaffold(appBar: AppBar(title: const Text('Cronômetro')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
-        Text(item?.titulo ?? 'Sessão de estudo', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 20),
-        Text(_tempo(s), textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.displayLarge),
-        Text(rodando ? 'Estudando' : 'Pausado', textAlign: TextAlign.center),
+        Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
+          SeloCotidia(texto: rodando ? 'Estudando' : 'Pausado', icone: rodando ? Icons.timer_outlined : Icons.pause,
+            cor: Theme.of(context).colorScheme.primary),
+          const SizedBox(height: 12),
+          Text(item?.titulo ?? 'Sessão de estudo', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(_tempo(s), textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.displayLarge)),
+        ]))),
         AbrirLinkItem(url: item?.url),
         if (foco != null) ...[
           const SizedBox(height: 12),

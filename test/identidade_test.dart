@@ -15,6 +15,20 @@ void main() {
     }
   });
 
+  test('contraste dos textos e superfícies em ambos os temas', () {
+    for (final brilho in Brightness.values) {
+      final c = temaCotidia(brilho).colorScheme;
+      for (final (fundo, frente) in [
+        (c.surface, c.onSurface), (c.surface, c.onSurfaceVariant),
+        (c.surfaceContainerLowest, c.onSurface), (c.primaryContainer, c.onPrimaryContainer),
+        (c.secondary, c.onSecondary), (c.secondaryContainer, c.onSecondaryContainer),
+      ]) {
+        final a = fundo.computeLuminance() + .05, b = frente.computeLuminance() + .05;
+        expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5));
+      }
+    }
+  });
+
   testWidgets('marca e estado vazio cabem em tela estreita com fonte ampliada', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
@@ -31,3 +45,4 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 }
+

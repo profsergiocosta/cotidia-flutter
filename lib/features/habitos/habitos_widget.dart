@@ -69,7 +69,7 @@ class MetaHabitoItem extends ConsumerWidget {
               const SizedBox(height: 8),
               SemanaHabitoWidget(semana: semana),
               const SizedBox(height: 12),
-              Text('Força do hábito: ${forca.percentual}% · ${forca.rotulo}'),
+              Text('Força do hábito: ${forca.percentual}% · ${forca.rotulo}', style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 6),
               LinearProgressIndicator(value: forca.percentual / 100),
             ]);

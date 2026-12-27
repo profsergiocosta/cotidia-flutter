@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
+import '../../core/ui/identidade.dart';
 import '../cartoes/cartoes_repository.dart';
 import '../estudo/cronometro_widget.dart';
 import 'diario.dart';
@@ -88,10 +89,10 @@ class _DiarioScreenState extends ConsumerState<DiarioScreen> {
             return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
               crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(titulo, style: Theme.of(context).textTheme.titleMedium),
-                Text('${s.data.split('-').reversed.join('/')} · ${s.minutos} min'),
+                Text('${s.data.split('-').reversed.join('/')} · ${s.minutos} min', style: Theme.of(context).textTheme.bodySmall),
                 ...blocos.map((b) => Padding(padding: const EdgeInsets.only(top: 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(b.tipo.rotulo, style: Theme.of(context).textTheme.labelLarge),
+                    SeloCotidia(texto: b.tipo.rotulo),
                     SelectableText(b.texto, contextMenuBuilder: (ctx, estado) =>
                       AdaptiveTextSelectionToolbar.buttonItems(
                         anchors: estado.contextMenuAnchors,
@@ -165,21 +166,29 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
           }
         }
         return ListView(padding: const EdgeInsets.all(16), children: [
-          Row(children: [
-            Expanded(child: Text('${lista.length} cartões · $vencidos para revisar',
-              style: Theme.of(context).textTheme.titleMedium)),
-            FilledButton.icon(onPressed: () => abrirCartao(context, itemId: widget.itemId),
-              icon: const Icon(Icons.add), label: const Text('Novo')),
-          ]),
-          const SizedBox(height: 12),
-          FilledButton.icon(onPressed: vencidos == 0 ? null : () => revisar(false),
-            icon: const Icon(Icons.school_outlined), label: Text('Revisar hoje ($vencidos)')),
-          if (lista.length > vencidos)
-            TextButton(onPressed: () => revisar(true), child: const Text('Revisar também os futuros')),
+          Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('$vencidos', style: Theme.of(context).textTheme.headlineMedium),
+                  Text('para revisar · ${lista.length} cartões', style: Theme.of(context).textTheme.bodySmall),
+                ])),
+                OutlinedButton.icon(onPressed: () => abrirCartao(context, itemId: widget.itemId),
+                  icon: const Icon(Icons.add), label: const Text('Novo')),
+              ]),
+              const SizedBox(height: 12),
+              FilledButton.icon(onPressed: vencidos == 0 ? null : () => revisar(false),
+                icon: const Icon(Icons.school_outlined), label: Text('Revisar hoje ($vencidos)')),
+              if (lista.length > vencidos)
+                TextButton(onPressed: () => revisar(true), child: const Text('Revisar também os futuros')),
+            ]))),
           const SizedBox(height: 8),
           TextField(decoration: const InputDecoration(hintText: 'Buscar cartões',
             prefixIcon: Icon(Icons.search)), onChanged: (v) => setState(() => busca = v.toLowerCase().trim())),
           const SizedBox(height: 8),
+          ExpansionTile(title: const Text('Filtros de cartões'), tilePadding: EdgeInsets.zero,
+            initiallyExpanded: fonte.isNotEmpty || topico.isNotEmpty || somenteHoje,
+            maintainState: true, children: [
           if (widget.itemId == null) DropdownButtonFormField<String>(
             isExpanded: true, initialValue: fonte, decoration: const InputDecoration(labelText: 'Fonte'),
             items: [const DropdownMenuItem(value: '', child: Text('Todas')),
@@ -197,6 +206,7 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
             onChanged: (v) => setState(() => topico = v ?? '')),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Somente para revisar hoje'),
             value: somenteHoje, onChanged: (v) => setState(() => somenteHoje = v)),
+            ]),
           if (visiveis.isEmpty)
             const Padding(padding: EdgeInsets.all(24), child: Text('Nenhum cartão encontrado.')),
           ...visiveis.map((c) => Card(child: ListTile(
@@ -405,7 +415,8 @@ class _RevisaoScreenState extends ConsumerState<RevisaoScreen> with WidgetsBindi
             const SizedBox(height: 8),
             LinearProgressIndicator(value: index / widget.cartoes.length),
             const SizedBox(height: 24),
-            Card(child: InkWell(
+            Card(color: mostrou ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.primaryContainer,
+              child: InkWell(
               onTap: !mostrou && !ocupado ? () => setState(() => mostrou = true) : null,
               borderRadius: BorderRadius.circular(12),
               child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 260),
@@ -415,7 +426,7 @@ class _RevisaoScreenState extends ConsumerState<RevisaoScreen> with WidgetsBindi
                     Text('Frente', textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelMedium),
                     const SizedBox(height: 12),
                     Text(atual.cartao.frente, textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall),
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: mostrou ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onPrimaryContainer)),
                     if (mostrou) ...[
                       const Divider(height: 36),
                       Text('Resposta', textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelMedium),

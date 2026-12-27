@@ -175,13 +175,20 @@ explícita, sem WebView, autenticação, sincronização ou requisição de rede
 Cotidia. Se não houver app capaz de abrir o endereço, o usuário recebe aviso.
 Nenhuma alteração no banco ou no backup.
 
-### Visões da biblioteca (0.11.0)
+### Biblioteca Android e identidade visual (0.12.0)
 
-A biblioteca de itens e os arquivados têm quatro modos com os mesmos filtros:
-Estante (capas simbólicas locais), Lista, Tabela (título, tipo, estado e progresso
-ordenáveis) e Kanban (quatro colunas de estado com rolagem horizontal).
-No Kanban, o menu **Mover para…** modifica o estado usando as mesmas regras de
-progressão da edição; concluir um item com progresso incompleto pede confirmação.
-A escolha de visualização é salva localmente, separada para itens ativos e
-arquivados. Não há busca obrigatória de capas na internet nem alteração de
-esquema SQLite ou JSON. Coleções e arrastar entre colunas ainda não estão incluídos.
+Lista (padrão) e Estante têm busca e filtros por tipo e estado. A preferência
+é salva separadamente para itens ativos e arquivados; preferências antigas
+Tabela/Kanban voltam automaticamente para Lista. Para alterar o estado, use
+a edição do item. O banco SQLite e o formato JSON Web permanecem compatíveis.
+
+No detalhe do item, **Alterar capa** permite escolher JPG, PNG ou WebP locais
+(até 12 MB), redimensionados para no máximo 480 × 640 pixels. As imagens são
+armazenadas na pasta privada do aplicativo por ID do item, com alternativa
+simbólica quando ausentes. Não há serviço de imagens na internet. Capas
+personalizadas não são incluídas no JSON; desinstalar o app as remove.
+Um backup completo com imagens fica para uma próxima etapa.
+
+O tema claro/escuro segue o sistema, com hierarquia tipográfica mais compacta,
+superfícies próprias, cartões e progressos consistentes. Menu Mais opções
+centraliza importação/exportação, arquivados e informações.

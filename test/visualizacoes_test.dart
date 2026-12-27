@@ -17,26 +17,19 @@ ItemLocal item(String id, String titulo, StatusItem estado, {int? posicao}) => I
 void main(){
   final a=item('a','Alfa',StatusItem.estudando,posicao:10);
   final b=item('b','Beta',StatusItem.queroEstudar,posicao:90);
-  test('ordenação não modifica a lista original e grupos preservam os itens',(){
-    final lista=[b,a];
-    expect(ordenarBiblioteca(lista,ColunaBiblioteca.titulo).map((i)=>i.id),['a','b']);
-    expect(ordenarBiblioteca(lista,ColunaBiblioteca.progresso,crescente:false).map((i)=>i.id),['b','a']);
-    expect(lista.first.id,'b');
-    final grupos=agruparKanban(lista);
-    expect(grupos.length,4);
-    expect(grupos[StatusItem.estudando]?.single.id,'a');
-    expect(grupos[StatusItem.queroEstudar]?.single.id,'b');
-  });
-  test('preferência persiste por página',()async{
+  test('preferência persiste e modos antigos voltam à lista',()async{
     final temp=await Directory.systemTemp.createTemp('cotidia-views');
     addTearDown(()=>temp.delete(recursive:true));
     final p=PreferenciaVisualizacao(diretorio:()async=>temp);
+    expect(VisaoBiblioteca.values.length,2);
     expect(await p.ler(false),VisaoBiblioteca.lista);
-    await p.salvar(false,VisaoBiblioteca.kanban);
+    for (final antigo in ['kanban','tabela']) {
+      await File('${temp.path}/biblioteca-visao.txt').writeAsString(antigo);
+      expect(await p.ler(false),VisaoBiblioteca.lista);
+    }
     await p.salvar(false,VisaoBiblioteca.estante);
-    await p.salvar(true,VisaoBiblioteca.tabela);
     expect(await p.ler(false),VisaoBiblioteca.estante);
-    expect(await p.ler(true),VisaoBiblioteca.tabela);
+    expect(await p.ler(true),VisaoBiblioteca.lista);
   });
   test('mover item preserva dados e usa a regra de conclusão',()async{
     final db=AppDatabase(NativeDatabase.memory());
@@ -56,7 +49,7 @@ void main(){
     expect(depois.url,antes.url);
     expect(depois.metaSemanal,4);
   });
-  testWidgets('quatro visões funcionam em tela estreita', (tester)async{
+  testWidgets('duas visões funcionam em tela estreita', (tester)async{
     tester.view.physicalSize=const Size(320,640);
     tester.view.devicePixelRatio=1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -69,8 +62,6 @@ void main(){
       final w=switch(v){
         VisaoBiblioteca.lista=>ListaBiblioteca(itens:lista,onAbrir:(id)=>abriu=id),
         VisaoBiblioteca.estante=>EstanteBiblioteca(itens:lista,onAbrir:(id)=>abriu=id),
-        VisaoBiblioteca.tabela=>TabelaBiblioteca(itens:lista,onAbrir:(id)=>abriu=id),
-        VisaoBiblioteca.kanban=>KanbanBiblioteca(itens:lista,onAbrir:(id)=>abriu=id,onMover:(_,_){}),
       };
       await tester.pumpWidget(MaterialApp(theme:temaCotidia(Brightness.dark),
         home:Scaffold(body:w)));
@@ -81,14 +72,13 @@ void main(){
       expect(tester.takeException(),isNull);
     }
   });
-  testWidgets('Kanban oferece mudança de estado por menu', (tester)async{
-    StatusItem? novo;
-    await tester.pumpWidget(MaterialApp(home:Scaffold(body:KanbanBiblioteca(itens:[b],
-      onAbrir:(_){},onMover:(i,s)=>novo=s))));
-    await tester.tap(find.byTooltip('Mover para…'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Mover para: Em andamento'));
-    await tester.pumpAndSettle();
-    expect(novo,StatusItem.estudando);
+  testWidgets('seletor oferece apenas Lista e Estante', (tester) async {
+    VisaoBiblioteca? escolhida;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SeletorVisaoBiblioteca(
+      visao: VisaoBiblioteca.lista, onMudar: (v) => escolhida = v))));
+    await tester.tap(find.byTooltip('Estante'));
+    expect(escolhida, VisaoBiblioteca.estante);
+    expect(find.byTooltip('Lista'), findsOneWidget);
+    expect(find.byTooltip('Kanban'), findsNothing);
   });
 }
