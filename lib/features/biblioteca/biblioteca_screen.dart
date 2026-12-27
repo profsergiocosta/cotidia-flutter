@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import 'regras_item.dart';
+import 'link_item.dart';
 import '../../core/ui/identidade.dart';
 import '../estudo/cronometro_widget.dart';
 import '../habitos/habitos_widget.dart';
@@ -265,6 +266,7 @@ class DetalheItem extends ConsumerWidget {
         ],
         const SizedBox(height: 20),
         if (i.id != idPraticaRevisao) BotoesCronometro(item: i),
+        AbrirLinkItem(url: i.url),
         if (i.id != idPraticaRevisao) OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => RegistrarSessao(itemId: id))), icon: const Icon(Icons.add),
           label: const Text('Registrar sessão')),

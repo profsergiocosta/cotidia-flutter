@@ -162,3 +162,15 @@ serviço em primeiro plano, nem alarme automático de fim de foco.
 - Ajustes de contraste do tema escuro e dos botões de início rápido.
   A ação Novo item fica na barra superior para não cobrir o calendário.
 - Nenhuma alteração no banco nem no formato do backup.
+
+### Links de estudo (0.10.0)
+
+O endereço existente de cada item (HTTP/HTTPS) aparece como botão no detalhe,
+no cronômetro expandido e como ícone na faixa de sessão ativa. A opção
+**Começar e abrir link** inicia a sessão antes de enviar o endereço ao Android.
+O Android abre um app associado ao domínio (se configurado) ou o navegador
+padrão; por exemplo, um link do Duolingo pode abrir o app instalado.
+O cronômetro local e sua notificação continuam ativos. Abertura é sempre
+explícita, sem WebView, autenticação, sincronização ou requisição de rede pelo
+Cotidia. Se não houver app capaz de abrir o endereço, o usuário recebe aviso.
+Nenhuma alteração no banco ou no backup.

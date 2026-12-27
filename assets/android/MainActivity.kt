@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -42,6 +43,30 @@ class MainActivity : FlutterActivity() {
             if (call.method == "consumeText") result.success(sharedTexts.pollFirst())
             else result.notImplemented()
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cotidia/links")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "open") {
+                    result.notImplemented()
+                } else {
+                    val raw = call.arguments as? String
+                    val uri = raw?.let { android.net.Uri.parse(it) }
+                    if (uri == null || !uri.isHierarchical ||
+                        (uri.scheme != "http" && uri.scheme != "https") ||
+                        uri.host.isNullOrBlank() || !uri.userInfo.isNullOrEmpty()) {
+                        result.error("invalid_url", "Endereço inválido.", null)
+                    } else {
+                        try {
+                            // Android seleciona o app associado ao link ou o navegador padrão.
+                            startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
+                            result.success(null)
+                        } catch (_: ActivityNotFoundException) {
+                            result.error("no_handler", "Nenhum aplicativo pode abrir o endereço.", null)
+                        } catch (_: SecurityException) {
+                            result.error("blocked_url", "O Android bloqueou a abertura.", null)
+                        }
+                    }
+                }
+            }
         createChannel()
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cotidia/cronometro")
         channel?.setMethodCallHandler { call, result ->

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import 'cronometro_repository.dart';
+import '../biblioteca/link_item.dart';
 import '../../core/ui/identidade.dart';
 import 'cronometro_notificacao_config.dart';
 
@@ -33,22 +34,31 @@ class BotoesCronometro extends ConsumerWidget {
     if (estado.isLoading || estado.hasError || estado.value != null) {
       return const SizedBox.shrink();
     }
-    Future<void> iniciar(bool foco) async {
+    final link = urlDeEstudo(item.url);
+    Future<void> iniciar(bool foco, {bool abrir = false}) async {
       try {
         await ref.read(cronometroRepositoryProvider).iniciar(item.id, foco: foco);
+        if (abrir && link != null && context.mounted) {
+          await abrirLinkItem(context, link);
+        }
       } catch (e) {
         if (context.mounted) {
           _erro(context, e);
         }
       }
     }
-    return Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [
-      Expanded(child: FilledButton.icon(onPressed: () => iniciar(false),
-        icon: const Icon(Icons.play_arrow), label: const Text('Começar'))),
-      const SizedBox(width: 8),
-      OutlinedButton.icon(onPressed: () => iniciar(true),
-        icon: const Icon(Icons.timer_outlined), label: const Text("Foco 25'")),
-    ]));
+    return Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: FilledButton.icon(onPressed: () => iniciar(false),
+            icon: const Icon(Icons.play_arrow), label: const Text('Começar'))),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(onPressed: () => iniciar(true),
+            icon: const Icon(Icons.timer_outlined), label: const Text("Foco 25'")),
+        ]),
+        if (link != null) OutlinedButton.icon(onPressed: () => iniciar(false, abrir: true),
+          icon: const Icon(Icons.play_circle_outline), label: const Text('Começar e abrir link')),
+      ]));
   }
 }
 
@@ -126,6 +136,7 @@ class _FaixaCronometroState extends ConsumerState<FaixaCronometro> {
                 Text(item?.titulo ?? 'Sessão de estudo',
                   overflow: TextOverflow.ellipsis, maxLines: 1),
               ]))),
+            AbrirLinkItem(url: item?.url, compacto: true),
             IconButton(tooltip: rodando ? 'Pausar' : 'Continuar',
               onPressed: ocupado ? null : () => _acao(() => rodando
                 ? repo.pausar(ativo.token) : repo.continuar(ativo.token)),
@@ -289,6 +300,7 @@ class _CronometroDetalheState extends ConsumerState<CronometroDetalhe> {
         Text(_tempo(s), textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.displayLarge),
         Text(rodando ? 'Estudando' : 'Pausado', textAlign: TextAlign.center),
+        AbrirLinkItem(url: item?.url),
         if (foco != null) ...[
           const SizedBox(height: 12),
           LinearProgressIndicator(value: (s / foco).clamp(0.0, 1.0).toDouble()),
