@@ -26,8 +26,10 @@ class _EditorCapaState extends State<_EditorCapa> {
     try {
       await acao();
     } catch (e) {
-      if (mounted) setState(() => erro = e is FormatException
-        ? e.message : 'Não foi possível usar a imagem. A capa anterior foi mantida.');
+      if (mounted) {
+        setState(() => erro = e is FormatException
+          ? e.message : 'Não foi possível usar a imagem. A capa anterior foi mantida.');
+      }
     } finally {
       if (mounted) setState(() => ocupado = false);
     }

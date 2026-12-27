@@ -1,6 +1,6 @@
 // Mantém a API Material do SDK durante a migração para material_ui.
-// ignore: deprecated_member_use
 import 'dart:typed_data';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'capas_locais.dart';
 import '../../features/biblioteca/regras_item.dart';
