@@ -274,7 +274,9 @@ class PortabilidadeRepository {
     extras['metas_recorte'] = metas;
     await _guardarExtras(extras);
     if (metaItens.isNotEmpty || colecoes.isNotEmpty || consultas.isNotEmpty || extras['meta'] != null ||
-        metas.isNotEmpty) r.avisos.add('Autores, metadados bibliográficos, tópicos dos itens, coleções, consultas e metas gerais/por recorte ainda sem tela própria são preservados para reexportação. A meta geral local não é alterada.');
+        metas.isNotEmpty) {
+      r.avisos.add('Autores, metadados bibliográficos, tópicos dos itens, coleções, consultas e metas gerais/por recorte ainda sem tela própria são preservados para reexportação. A meta geral local não é alterada.');
+    }
     r.avisos.add('Perfil, seguidores e visibilidade social não são importados.');
     return r;
   }
