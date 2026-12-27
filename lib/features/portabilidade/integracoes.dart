@@ -80,7 +80,9 @@ Objeto? _cartao(String frente, String verso, String exemplo, String referencia, 
   if (frente.isEmpty) return null;
   final topicos = tags.map((t) => t.trim()).where((t) => t.isNotEmpty).toSet();
   if (frente.length > 500 || verso.length > 5000 || exemplo.length > 5000 ||
-      referencia.length > 100 || topicos.length > 30 || topicos.any((t) => t.length > 80)) reduzido();
+      referencia.length > 100 || topicos.length > 30 || topicos.any((t) => t.length > 80)) {
+    reduzido();
+  }
   if (frente.length > 500) { verso = '$frente\n\n$verso'; frente = '${_cortar(frente, 499)}…'; }
   return {'frente':frente, 'verso':_cortar(verso,5000), 'exemplo':_cortar(exemplo,5000),
     'referencia':_cortar(referencia,100), 'topicos':topicos.take(30).map((t) => _cortar(t,80)).toList()};
@@ -108,7 +110,9 @@ ImportacaoExterna importarAnki(List<int> bytes) {
   }
   final linhas = lerTabular(texto,sep);
   if (!colunas.containsKey('tags') && sep == '\t' && linhas.isNotEmpty &&
-      linhas.take(20).every((l) => l.length == 3)) colunas['tags'] = 2;
+      linhas.take(20).every((l) => l.length == 3)) {
+    colunas['tags'] = 2;
+  }
   final cartoes = <Objeto>[];
   var ignorados = 0, reduzidos = 0;
   for (final l in linhas) {
