@@ -95,11 +95,27 @@ class Cronometros extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Itens, Sessoes, Cartoes, Cronometros])
+@DataClassName('TopicoCartaoLocal')
+class CartaoTopicos extends Table {
+  TextColumn get cartaoId => text().references(Cartoes, #id, onDelete: KeyAction.cascade)();
+  TextColumn get nome => text()();
+  @override
+  Set<Column> get primaryKey => {cartaoId, nome};
+}
+
+@DataClassName('RodadaRevisaoLocal')
+class RodadasRevisao extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get criadaEm => dateTime()();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [Itens, Sessoes, Cartoes, Cronometros, CartaoTopicos, RodadasRevisao])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -112,6 +128,10 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.createTable(cronometros);
+      }
+      if (from < 3) {
+        await m.createTable(cartaoTopicos);
+        await m.createTable(rodadasRevisao);
       }
     },
     beforeOpen: (_) async => customStatement('PRAGMA foreign_keys = ON'),

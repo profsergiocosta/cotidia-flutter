@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../biblioteca/regras_item.dart';
 import 'habitos.dart';
+import '../cartoes/cartoes_repository.dart';
 
 class _Habito {
   _Habito(this.item, this.sessoes, DateTime hoje)
@@ -171,6 +172,8 @@ class HabitosHoje extends ConsumerWidget {
                     ]))),
                   if (h.semana.feitoHoje)
                     Chip(avatar: const Icon(Icons.check, size: 18), label: Text('${h.minutosHoje} min'))
+                  else if (h.item.id == idPraticaRevisao)
+                    FilledButton.tonal(onPressed: () => onAbrir(h.item.id), child: const Text('Revisar'))
                   else FilledButton.tonalIcon(onPressed: () => showDialog<void>(context: context,
                     builder: (_) => _FeitoDialog(habito: h)),
                     icon: const Icon(Icons.check), label: const Text('Feito')),

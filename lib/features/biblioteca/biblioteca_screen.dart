@@ -7,6 +7,8 @@ import '../../core/database/app_database.dart';
 import 'regras_item.dart';
 import '../estudo/cronometro_widget.dart';
 import '../habitos/habitos_widget.dart';
+import '../caderno/caderno_screen.dart';
+import '../cartoes/cartoes_repository.dart';
 
 void abrirEditor(BuildContext context, [ItemLocal? item]) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorItem(item: item)));
@@ -229,10 +231,12 @@ class DetalheItem extends ConsumerWidget {
           Text('${i.posicao ?? 0} de ${i.total} • ${(frac * 100).round()}%'),
         ],
         const SizedBox(height: 20),
-        BotoesCronometro(item: i),
-        OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+        if (i.id != idPraticaRevisao) BotoesCronometro(item: i),
+        if (i.id != idPraticaRevisao) OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => RegistrarSessao(itemId: id))), icon: const Icon(Icons.add),
           label: const Text('Registrar sessão')),
+        OutlinedButton.icon(onPressed: () => abrirCaderno(context, id),
+          icon: const Icon(Icons.menu_book_outlined), label: const Text('Caderno e cartões')),
         const SizedBox(height: 16),
         MetaHabitoItem(item: i),
         const SizedBox(height: 24),

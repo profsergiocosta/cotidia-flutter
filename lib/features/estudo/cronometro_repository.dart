@@ -29,6 +29,9 @@ class CronometroRepository {
   }
 
   Future<void> iniciar(String itemId, {bool foco = false}) => db.transaction(() async {
+    if (itemId == 'cotidia:revisao-cartoes') {
+      throw const FormatException('A revisão de cartões registra o próprio tempo.');
+    }
     if (await atual() != null) {
       throw const FormatException('Encerre o cronômetro atual antes de começar outro.');
     }

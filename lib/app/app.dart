@@ -8,6 +8,8 @@ import '../features/biblioteca/regras_item.dart';
 import '../features/progresso/ofensiva.dart';
 import '../features/estudo/cronometro_widget.dart';
 import '../features/habitos/habitos_widget.dart';
+import '../features/caderno/caderno_screen.dart';
+import '../features/cartoes/cartoes_repository.dart';
 import 'providers.dart';
 
 class CotidiaApp extends StatelessWidget {
@@ -41,7 +43,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(['Coti·dia', 'Biblioteca', 'Progresso'][index]),
+      title: Text(['Coti·dia', 'Biblioteca', 'Caderno', 'Progresso'][index]),
       actions: [
         if (index == 1) IconButton(
           tooltip: 'Arquivados',
@@ -51,8 +53,11 @@ class _HomeShellState extends State<HomeShell> {
       ],
     ),
     body: Column(children: [const FaixaCronometro(), Expanded(child: IndexedStack(index: index, children: [
-      InicioScreen(onBiblioteca: () => setState(() => index = 1)),
+      InicioScreen(onBiblioteca: () => setState(() => index = 1), onCaderno: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+        Scaffold(appBar: AppBar(title: const Text('Caderno')), body: const Column(children: [FaixaCronometro(),
+          Expanded(child: CadernoScreen(abaInicial: 1))]))))),
       const BibliotecaScreen(),
+      const CadernoScreen(),
       const ProgressoScreen(),
     ]))]),
     floatingActionButton: index == 1 ? FloatingActionButton.extended(
@@ -64,6 +69,7 @@ class _HomeShellState extends State<HomeShell> {
       destinations: const [
         NavigationDestination(icon: Icon(Icons.today_outlined), label: 'Início'),
         NavigationDestination(icon: Icon(Icons.local_library_outlined), label: 'Biblioteca'),
+        NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Caderno'),
         NavigationDestination(icon: Icon(Icons.insights_outlined), label: 'Progresso'),
       ],
     ),
@@ -71,8 +77,8 @@ class _HomeShellState extends State<HomeShell> {
 }
 
 class InicioScreen extends ConsumerWidget {
-  const InicioScreen({super.key, required this.onBiblioteca});
-  final VoidCallback onBiblioteca;
+  const InicioScreen({super.key, required this.onBiblioteca, required this.onCaderno});
+  final VoidCallback onBiblioteca, onCaderno;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = ref.watch(itensProvider(false));
@@ -80,13 +86,25 @@ class InicioScreen extends ConsumerWidget {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Não foi possível abrir a biblioteca: $e')),
       data: (lista) {
-        final emAndamento = lista.where((i) => i.status == 'estudando' && i.metaSemanal == null).take(5).toList();
+        final emAndamento = lista.where((i) => i.status == 'estudando' && i.metaSemanal == null && i.id != idPraticaRevisao).take(5).toList();
         return ListView(padding: const EdgeInsets.all(20), children: [
           Text('Estudo de todo dia.', style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 18),
           const ResumoSemanal(),
+          ref.watch(cartoesProvider).when(
+            loading: () => const SizedBox.shrink(),
+            error: (_, _) => const SizedBox.shrink(),
+            data: (lista) {
+              final hoje = ref.watch(diaAtualProvider).value ?? DateTime.now();
+              final n = lista.where((c) => venceHoje(c.cartao, hoje)).length;
+              return Card(child: ListTile(leading: const Icon(Icons.style_outlined),
+                title: Text(n == 0 ? 'Caderno' : '$n cartões para revisar hoje'),
+                trailing: const Icon(Icons.chevron_right), onTap: onCaderno));
+            }),
           const SizedBox(height: 24),
-          HabitosHoje(itens: lista, onAbrir: (id) => abrirDetalhe(context, id)),
+          HabitosHoje(itens: lista, onAbrir: (id) {
+            if (id == idPraticaRevisao) { onCaderno(); } else { abrirDetalhe(context, id); }
+          }),
           const SizedBox(height: 24),
           Text('Continuar', style: Theme.of(context).textTheme.titleLarge),
           if (emAndamento.isEmpty)

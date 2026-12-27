@@ -84,3 +84,17 @@ cronômetro também contam, uma vez por dia. Remover a meta mantém o histórico
 A força do hábito usa as regras do Cotidia Django (média exponencial,
 peso de 25%, semana corrente só entra quando cumprida). O painel Progresso
 resume as metas cumpridas, no ritmo e fora do ritmo.
+
+### Caderno e cartões (0.4.0)
+
+O Caderno possui Diário (notas das sessões com filtros por tipo e texto)
+e Cartões (frente, verso, exemplo, referência, fonte e tópicos).
+É possível criar cartões a partir das notas e no detalhe de um item.
+A revisão Leitner seleciona até 20 cartões vencidos ou novos por rodada.
+As respostas são persistidas imediatamente. Uma rodada encerrada com
+30 segundos ou mais registra o tempo ativo em uma única sessão diária
+da prática "Revisão de cartões", sem duplicar um cronômetro em andamento.
+Apenas o tempo de rodadas encerradas é registrado; matar o processo durante
+a rodada preserva as respostas já salvas, mas pode perder o tempo da rodada.
+Exportação/importação de cartões, edição de sessões e renderização Markdown
+ainda não estão incluídas. A migração de banco 2 → 3 preserva os dados existentes.

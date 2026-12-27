@@ -17,6 +17,9 @@ class EstudoRepository {
   // Atalho "Feito" cria uma sessão real, nunca um segundo marcador independente.
   Future<void> registrarHabitoHoje(String itemId, {required int minutos,
       required String diaEsperado}) => db.transaction(() async {
+    if (itemId == 'cotidia:revisao-cartoes') {
+      throw const FormatException('O tempo da revisão de cartões é registrado automaticamente.');
+    }
     final agora = clock();
     final dia = dataCivil(agora);
     if (dia != diaEsperado) {

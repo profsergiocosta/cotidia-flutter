@@ -74,6 +74,8 @@ void main() {
         await BibliotecaRepository(antiga).salvar(titulo: 'Livro antigo',
           tipo: TipoItem.livro, status: StatusItem.queroEstudar);
         await antiga.customStatement('DROP TABLE cronometros');
+        await antiga.customStatement('DROP TABLE cartao_topicos');
+        await antiga.customStatement('DROP TABLE rodadas_revisao');
         await antiga.customStatement('PRAGMA user_version = 1');
       } finally {
         await antiga.close();

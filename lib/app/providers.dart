@@ -4,6 +4,7 @@ import '../core/database/app_database.dart';
 import '../features/biblioteca/biblioteca_repository.dart';
 import '../features/estudo/estudo_repository.dart';
 import '../features/estudo/cronometro_repository.dart';
+import '../features/cartoes/cartoes_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
@@ -34,3 +35,8 @@ final diaAtualProvider = StreamProvider<DateTime>((ref) async* {
   yield DateTime.now();
   yield* Stream.periodic(const Duration(seconds: 30), (_) => DateTime.now());
 });
+
+final cartoesRepositoryProvider = Provider<CartoesRepository>((ref) =>
+    CartoesRepository(ref.watch(databaseProvider)));
+final cartoesProvider = StreamProvider<List<CartaoComTopicos>>((ref) =>
+    ref.watch(cartoesRepositoryProvider).observar());

@@ -1,0 +1,416 @@
+// Mantém a API Material do SDK durante a migração para material_ui.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+import '../../app/providers.dart';
+import '../../core/database/app_database.dart';
+import '../cartoes/cartoes_repository.dart';
+import '../estudo/cronometro_widget.dart';
+import 'diario.dart';
+
+void abrirCaderno(BuildContext context, String itemId) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+      Scaffold(appBar: AppBar(title: const Text('Caderno do item')),
+        body: Column(children: [const FaixaCronometro(),
+          Expanded(child: CadernoScreen(itemId: itemId == idPraticaRevisao ? null : itemId,
+            abaInicial: itemId == idPraticaRevisao ? 1 : 0))]))));
+
+void abrirCartao(BuildContext context, {CartaoComTopicos? cartao, String? itemId,
+    String frente = '', String verso = '', String referencia = ''}) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+      EditorCartao(cartao: cartao, itemId: itemId, frente: frente, verso: verso, referencia: referencia)));
+
+List<ItemLocal> _itens(WidgetRef ref) => [
+  ...ref.watch(itensProvider(false)).value ?? <ItemLocal>[],
+  ...ref.watch(itensProvider(true)).value ?? <ItemLocal>[],
+];
+
+void _erro(BuildContext context, Object e) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+      e is FormatException ? e.message : 'Não foi possível concluir a operação.')));
+
+class CadernoScreen extends StatelessWidget {
+  const CadernoScreen({super.key, this.itemId, this.abaInicial = 0});
+  final String? itemId;
+  final int abaInicial;
+  @override
+  Widget build(BuildContext context) => DefaultTabController(length: 2, initialIndex: abaInicial,
+    child: Column(children: [
+      const TabBar(tabs: [Tab(text: 'Diário'), Tab(text: 'Cartões')]),
+      Expanded(child: TabBarView(children: [DiarioScreen(itemId: itemId),
+        CartoesScreen(itemId: itemId)])),
+    ]));
+}
+
+class DiarioScreen extends ConsumerStatefulWidget {
+  const DiarioScreen({super.key, this.itemId});
+  final String? itemId;
+  @override
+  ConsumerState<DiarioScreen> createState() => _DiarioScreenState();
+}
+
+class _DiarioScreenState extends ConsumerState<DiarioScreen> {
+  TipoNota? filtro;
+  String busca = '';
+  @override
+  Widget build(BuildContext context) {
+    final itens = {for (final i in _itens(ref)) i.id: i.titulo};
+    return ref.watch(todasSessoesProvider).when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (_, _) => const Center(child: Text('Não foi possível carregar o diário.')),
+      data: (sessoes) {
+        final lista = sessoes.where((s) => s.nota.trim().isNotEmpty &&
+          !s.nota.startsWith(prefixoNotaRevisao) &&
+          (widget.itemId == null || s.itemId == widget.itemId)).toList()
+          ..sort((a, b) {
+            final d = b.data.compareTo(a.data);
+            return d == 0 ? b.criadaEm.compareTo(a.criadaEm) : d;
+          });
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          TextField(decoration: const InputDecoration(hintText: 'Buscar anotações',
+            prefixIcon: Icon(Icons.search)), onChanged: (v) => setState(() => busca = v.trim().toLowerCase())),
+          const SizedBox(height: 8),
+          Wrap(spacing: 6, children: [
+            ChoiceChip(label: const Text('Todas'), selected: filtro == null,
+              onSelected: (_) => setState(() => filtro = null)),
+            ...TipoNota.values.map((t) => ChoiceChip(label: Text(t.rotulo),
+              selected: filtro == t, onSelected: (_) => setState(() => filtro = t))),
+          ]),
+          const SizedBox(height: 8),
+          if (lista.isEmpty) const Padding(padding: EdgeInsets.all(20),
+            child: Text('As anotações das suas sessões de estudo aparecem aqui.')),
+          ...lista.map((s) {
+            final titulo = itens[s.itemId] ?? 'Item de estudo';
+            final blocos = blocosNota(s.nota).where((b) => (filtro == null || b.tipo == filtro) &&
+              (b.texto.toLowerCase().contains(busca) || titulo.toLowerCase().contains(busca))).toList();
+            if (blocos.isEmpty) return const SizedBox.shrink();
+            return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(titulo, style: Theme.of(context).textTheme.titleMedium),
+                Text('${s.data.split('-').reversed.join('/')} · ${s.minutos} min'),
+                ...blocos.map((b) => Padding(padding: const EdgeInsets.only(top: 12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(b.tipo.rotulo, style: Theme.of(context).textTheme.labelLarge),
+                    SelectableText(b.texto),
+                    Align(alignment: Alignment.centerRight, child: TextButton.icon(
+                      onPressed: () => abrirCartao(context, itemId: s.itemId,
+                        frente: b.tipo == TipoNota.duvida && b.texto.length <= 500 ? b.texto : '',
+                        verso: b.tipo == TipoNota.duvida && b.texto.length <= 500 ? '' : b.texto,
+                        referencia: s.posicao == null ? s.data : 'Posição ${s.posicao}'),
+                      icon: const Icon(Icons.add_card), label: const Text('Criar cartão'))),
+                  ]))),
+              ])));
+          }),
+        ]);
+      });
+  }
+}
+
+class CartoesScreen extends ConsumerStatefulWidget {
+  const CartoesScreen({super.key, this.itemId});
+  final String? itemId;
+  @override
+  ConsumerState<CartoesScreen> createState() => _CartoesScreenState();
+}
+
+class _CartoesScreenState extends ConsumerState<CartoesScreen> {
+  String busca = '';
+  String fonte = '';
+  String topico = '';
+  bool somenteHoje = false;
+  @override
+  Widget build(BuildContext context) {
+    final hoje = ref.watch(diaAtualProvider).value ?? DateTime.now();
+    final itens = _itens(ref);
+    final nomes = {for (final i in itens) i.id: i.titulo};
+    return ref.watch(cartoesProvider).when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (_, _) => const Center(child: Text('Não foi possível carregar os cartões.')),
+      data: (todos) {
+        final base = todos.where((c) => widget.itemId == null || c.cartao.itemId == widget.itemId).toList();
+        final topicos = base.expand((c) => c.topicos).toSet().toList()..sort();
+        final selecionado = topico == ':sem' || topicos.contains(topico) ? topico : '';
+        final lista = base.where((c) =>
+          (fonte.isEmpty || (fonte == ':sem' ? c.cartao.itemId == null : c.cartao.itemId == fonte)) &&
+          (selecionado.isEmpty || (selecionado == ':sem' ? c.topicos.isEmpty : c.topicos.contains(selecionado))) &&
+          [c.cartao.frente, c.cartao.verso, c.cartao.exemplo, ...c.topicos].any((t) => t.toLowerCase().contains(busca))).toList();
+        final vencidos = lista.where((c) => venceHoje(c.cartao, hoje)).length;
+        final visiveis = somenteHoje ? lista.where((c) => venceHoje(c.cartao, hoje)).toList() : lista;
+        void revisar(bool antecipar) {
+          final rodada = selecionarRodada(lista, hoje, todos: antecipar);
+          if (rodada.isNotEmpty) {
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => RevisaoScreen(cartoes: rodada)));
+          }
+        }
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          Row(children: [
+            Expanded(child: Text('${lista.length} cartões · $vencidos para revisar',
+              style: Theme.of(context).textTheme.titleMedium)),
+            FilledButton.icon(onPressed: () => abrirCartao(context, itemId: widget.itemId),
+              icon: const Icon(Icons.add), label: const Text('Novo')),
+          ]),
+          const SizedBox(height: 12),
+          FilledButton.icon(onPressed: vencidos == 0 ? null : () => revisar(false),
+            icon: const Icon(Icons.school_outlined), label: Text('Revisar hoje ($vencidos)')),
+          if (lista.length > vencidos)
+            TextButton(onPressed: () => revisar(true), child: const Text('Revisar também os futuros')),
+          const SizedBox(height: 8),
+          TextField(decoration: const InputDecoration(hintText: 'Buscar cartões',
+            prefixIcon: Icon(Icons.search)), onChanged: (v) => setState(() => busca = v.toLowerCase().trim())),
+          const SizedBox(height: 8),
+          if (widget.itemId == null) DropdownButtonFormField<String>(
+            isExpanded: true, initialValue: fonte, decoration: const InputDecoration(labelText: 'Fonte'),
+            items: [const DropdownMenuItem(value: '', child: Text('Todas')),
+              const DropdownMenuItem(value: ':sem', child: Text('Sem fonte')),
+              ...itens.map((i) => DropdownMenuItem(value: i.id, child: Text(i.titulo, overflow: TextOverflow.ellipsis)))],
+            onChanged: (v) => setState(() => fonte = v ?? '')),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(key: ValueKey(topicos.join('|')), isExpanded: true,
+            initialValue: selecionado,
+            decoration: const InputDecoration(labelText: 'Tópico'),
+            items: [const DropdownMenuItem(value: '', child: Text('Todos')),
+              const DropdownMenuItem(value: ':sem', child: Text('Sem tópico')),
+              ...topicos.where((t) => t != ':sem').map((t) => DropdownMenuItem(value: t,
+                child: Text(t, overflow: TextOverflow.ellipsis)))],
+            onChanged: (v) => setState(() => topico = v ?? '')),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Somente para revisar hoje'),
+            value: somenteHoje, onChanged: (v) => setState(() => somenteHoje = v)),
+          if (visiveis.isEmpty)
+            const Padding(padding: EdgeInsets.all(24), child: Text('Nenhum cartão encontrado.')),
+          ...visiveis.map((c) => Card(child: ListTile(
+            onTap: () => abrirCartao(context, cartao: c),
+            title: Text(c.cartao.frente, maxLines: 3, overflow: TextOverflow.ellipsis),
+            subtitle: Text([
+              if (c.cartao.itemId != null) nomes[c.cartao.itemId] ?? 'Fonte',
+              ...c.topicos, 'Caixa ${c.cartao.caixa}',
+              venceHoje(c.cartao, hoje) ? 'Revisar hoje' :
+                'Próxima: ${c.cartao.proximaRevisao!.split('-').reversed.join('/')}',
+            ].join(' · ')), trailing: const Icon(Icons.edit_outlined)))),
+        ]);
+      });
+  }
+}
+
+class EditorCartao extends ConsumerStatefulWidget {
+  const EditorCartao({super.key, this.cartao, this.itemId, this.frente = '',
+    this.verso = '', this.referencia = ''});
+  final CartaoComTopicos? cartao;
+  final String? itemId;
+  final String frente, verso, referencia;
+  @override
+  ConsumerState<EditorCartao> createState() => _EditorCartaoState();
+}
+
+class _EditorCartaoState extends ConsumerState<EditorCartao> {
+  late final frente = TextEditingController(text: widget.cartao?.cartao.frente ?? widget.frente);
+  late final verso = TextEditingController(text: widget.cartao?.cartao.verso ?? widget.verso);
+  late final exemplo = TextEditingController(text: widget.cartao?.cartao.exemplo ?? '');
+  late final referencia = TextEditingController(text: widget.cartao?.cartao.referencia ?? widget.referencia);
+  late final topicos = TextEditingController(text: widget.cartao?.topicos.join(', ') ?? '');
+  late String? itemId = widget.cartao?.cartao.itemId ?? widget.itemId;
+  bool salvando = false;
+  @override
+  void dispose() {
+    for (final c in [frente, verso, exemplo, referencia, topicos]) { c.dispose(); }
+    super.dispose();
+  }
+  Future<void> _salvar() async {
+    setState(() => salvando = true);
+    try {
+      await ref.read(cartoesRepositoryProvider).salvar(id: widget.cartao?.cartao.id,
+        frente: frente.text, verso: verso.text, exemplo: exemplo.text,
+        referencia: referencia.text, itemId: itemId, topicos: topicos.text.split(','));
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        _erro(context, e);
+        setState(() => salvando = false);
+      }
+    }
+  }
+  @override
+  Widget build(BuildContext context) {
+    final itens = _itens(ref);
+    return Scaffold(appBar: AppBar(title: Text(widget.cartao == null ? 'Novo cartão' : 'Editar cartão')),
+      body: ListView(padding: const EdgeInsets.all(20), children: [
+        TextField(controller: frente, maxLength: 500, minLines: 2, maxLines: 5,
+          decoration: const InputDecoration(labelText: 'Frente (pergunta ou conceito)')),
+        const SizedBox(height: 12),
+        TextField(controller: verso, maxLength: 5000, minLines: 3, maxLines: 10,
+          decoration: const InputDecoration(labelText: 'Verso (resposta)')),
+        const SizedBox(height: 12),
+        TextField(controller: exemplo, maxLength: 5000, minLines: 2, maxLines: 8,
+          decoration: const InputDecoration(labelText: 'Exemplo ou contexto')),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(isExpanded: true,
+          initialValue: itens.any((i) => i.id == itemId) ? itemId : '',
+          decoration: const InputDecoration(labelText: 'Item de origem'),
+          items: [const DropdownMenuItem(value: '', child: Text('Sem fonte')),
+            ...itens.map((i) => DropdownMenuItem(value: i.id, child: Text(i.titulo, overflow: TextOverflow.ellipsis)))],
+          onChanged: (v) => setState(() => itemId = v == '' ? null : v)),
+        const SizedBox(height: 12),
+        TextField(controller: referencia, maxLength: 100,
+          decoration: const InputDecoration(labelText: 'Referência (página, capítulo...)')),
+        const SizedBox(height: 12),
+        TextField(controller: topicos, decoration: const InputDecoration(
+          labelText: 'Tópicos', helperText: 'Separe por vírgulas')),
+        const SizedBox(height: 24),
+        FilledButton(onPressed: salvando ? null : _salvar, child: const Text('Salvar cartão')),
+        if (widget.cartao != null) TextButton(onPressed: salvando ? null : () async {
+          final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+            title: const Text('Excluir cartão?'),
+            content: const Text('O cartão e sua agenda de revisão serão removidos.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Excluir')),
+            ]));
+          if (ok == true && mounted) {
+            setState(() => salvando = true);
+            try {
+              await ref.read(cartoesRepositoryProvider).remover(widget.cartao!.cartao.id);
+              if (context.mounted) Navigator.pop(context);
+            } catch (e) {
+              if (context.mounted) {
+                _erro(context, e);
+                setState(() => salvando = false);
+              }
+            }
+          }
+        }, child: const Text('Excluir cartão')),
+      ]));
+  }
+}
+
+class RevisaoScreen extends ConsumerStatefulWidget {
+  const RevisaoScreen({super.key, required this.cartoes});
+  final List<CartaoComTopicos> cartoes;
+  @override
+  ConsumerState<RevisaoScreen> createState() => _RevisaoScreenState();
+}
+
+class _RevisaoScreenState extends ConsumerState<RevisaoScreen> with WidgetsBindingObserver {
+  final cronometro = Stopwatch();
+  final rodadaId = const Uuid().v4();
+  int index = 0, acertos = 0, minutos = 0;
+  bool mostrou = false, ocupado = false, finalizou = false;
+  bool contandoSeparado = true;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    contandoSeparado = ref.read(cronometroProvider).value?.trechoUtc == null;
+    if (contandoSeparado) cronometro.start();
+  }
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !finalizou && !ocupado && contandoSeparado) {
+      cronometro.start();
+    } else {
+      cronometro.stop();
+    }
+  }
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    cronometro.stop();
+    super.dispose();
+  }
+  Future<void> responder(bool sabia) async {
+    if (ocupado || finalizou) return;
+    cronometro.stop();
+    setState(() => ocupado = true);
+    try {
+      await ref.read(cartoesRepositoryProvider).responder(widget.cartoes[index].cartao.id,
+        sabia, quando: DateTime.now());
+      if (mounted) {
+        setState(() {
+          if (sabia) acertos++;
+          index++;
+          mostrou = false;
+          ocupado = false;
+        });
+        if (index == widget.cartoes.length) {
+          await finalizar();
+        } else if (contandoSeparado &&
+            WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+          cronometro.start();
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        _erro(context, e);
+        setState(() => ocupado = false);
+        if (contandoSeparado) cronometro.start();
+      }
+    }
+  }
+  Future<void> finalizar() async {
+    if (ocupado || finalizou) return;
+    cronometro.stop();
+    setState(() => ocupado = true);
+    try {
+      if (index > 0 && contandoSeparado) {
+        minutos = await ref.read(cartoesRepositoryProvider).registrarTempo(
+          rodadaId, cronometro.elapsed.inSeconds, quando: DateTime.now());
+      }
+      if (mounted) setState(() { finalizou = true; ocupado = false; });
+    } catch (e) {
+      if (mounted) {
+        _erro(context, e);
+        setState(() => ocupado = false);
+      }
+    }
+  }
+  @override
+  Widget build(BuildContext context) {
+    final atual = index < widget.cartoes.length ? widget.cartoes[index] : null;
+    return PopScope(canPop: finalizou,
+      onPopInvokedWithResult: (didPop, _) { if (!didPop) finalizar(); },
+      child: Scaffold(appBar: AppBar(title: const Text('Revisar cartões')),
+        body: ListView(padding: const EdgeInsets.all(20), children: [
+          if (finalizou || atual == null) ...[
+            const Icon(Icons.check_circle_outline, size: 64),
+            const SizedBox(height: 16),
+            Text('Rodada concluída', style: Theme.of(context).textTheme.headlineSmall,
+              textAlign: TextAlign.center),
+            Text('$index revisados · $acertos acertos', textAlign: TextAlign.center),
+            if (minutos > 0) Text('$minutos min registrados em Revisão de cartões', textAlign: TextAlign.center),
+            const SizedBox(height: 20),
+            FilledButton(onPressed: ocupado ? null : finalizou ? () => Navigator.pop(context) : finalizar,
+              child: Text(finalizou ? 'Voltar ao caderno' : 'Concluir')),
+          ] else ...[
+            Text('Cartão ${index + 1} de ${widget.cartoes.length}'),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(value: index / widget.cartoes.length),
+            const SizedBox(height: 24),
+            Card(child: Padding(padding: const EdgeInsets.all(24), child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(atual.cartao.frente, style: Theme.of(context).textTheme.headlineSmall),
+                if (mostrou) ...[
+                  const Divider(height: 32),
+                  SelectableText(atual.cartao.verso.isEmpty ? '(Sem resposta cadastrada)' : atual.cartao.verso),
+                  if (atual.cartao.exemplo.isNotEmpty) ...[
+                    const SizedBox(height: 12), Text(atual.cartao.exemplo, style: const TextStyle(fontStyle: FontStyle.italic)),
+                  ],
+                  if (atual.cartao.referencia.isNotEmpty) Text(atual.cartao.referencia),
+                ],
+              ]))),
+            const SizedBox(height: 16),
+            if (!mostrou)
+              FilledButton(onPressed: ocupado ? null : () => setState(() => mostrou = true),
+                child: const Text('Mostrar resposta'))
+            else Row(children: [
+              Expanded(child: OutlinedButton.icon(onPressed: ocupado ? null : () => responder(false),
+                icon: const Icon(Icons.close), label: const Text('Não sabia'))),
+              const SizedBox(width: 10),
+              Expanded(child: FilledButton.icon(onPressed: ocupado ? null : () => responder(true),
+                icon: const Icon(Icons.check), label: const Text('Sabia'))),
+            ]),
+            const SizedBox(height: 16),
+            TextButton(onPressed: ocupado ? null : finalizar, child: const Text('Encerrar rodada')),
+          ],
+        ])));
+  }
+}
