@@ -16,4 +16,4 @@ p.write_text(s)
 PY
 fi
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build

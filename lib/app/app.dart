@@ -1,3 +1,5 @@
+// Mantém a API Material do SDK durante a migração para material_ui.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +16,7 @@ class CotidiaApp extends StatelessWidget {
     title: 'Cotidia',
     locale: const Locale('pt', 'BR'),
     supportedLocales: const [Locale('pt', 'BR')],
+    // ignore: deprecated_member_use
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: ThemeData(useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF356C56)),
@@ -159,8 +162,10 @@ class ProgressoScreen extends ConsumerWidget {
             porDia.update(s.data, (n) => n + s.minutos, ifAbsent: () => s.minutos);
           }
           final dias = porDia.keys.toList()..sort((a, b) => b.compareTo(a));
-          if (dias.isEmpty) return const Padding(padding: EdgeInsets.all(12),
-              child: Text('Registre uma sessão para acompanhar seu estudo.'));
+          if (dias.isEmpty) {
+            return const Padding(padding: EdgeInsets.all(12),
+                child: Text('Registre uma sessão para acompanhar seu estudo.'));
+          }
           return Column(children: dias.take(30).map((d) =>
               ListTile(title: Text(d.split('-').reversed.join('/')),
                   trailing: Text('${porDia[d]} min'))).toList());

@@ -1,3 +1,5 @@
+// Mantém a API Material do SDK durante a migração para material_ui.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
@@ -45,10 +47,12 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
       data: (itens) {
         final lista = itens.where((i) => i.titulo.toLowerCase().contains(busca) &&
             (filtro == 'todos' || i.tipo == filtro)).toList();
-        if (lista.isEmpty) return Center(child: Padding(padding: const EdgeInsets.all(24),
-          child: Text(itens.isEmpty && !widget.arquivados
-              ? 'Sua biblioteca começa aqui. Adicione um livro, artigo, prática ou curso.'
-              : 'Nenhum item encontrado.', textAlign: TextAlign.center)));
+        if (lista.isEmpty) {
+          return Center(child: Padding(padding: const EdgeInsets.all(24),
+            child: Text(itens.isEmpty && !widget.arquivados
+                ? 'Sua biblioteca começa aqui. Adicione um livro, artigo, prática ou curso.'
+                : 'Nenhum item encontrado.', textAlign: TextAlign.center)));
+        }
         return ListView.separated(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
           itemCount: lista.length, separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (context, n) {
@@ -275,8 +279,10 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
           nota: nota.text, posicao: pos);
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(e is FormatException ? e.message : 'Não foi possível registrar.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(e is FormatException ? e.message : 'Não foi possível registrar.')));
+      }
     } finally {
       if (mounted) setState(() => salvando = false);
     }

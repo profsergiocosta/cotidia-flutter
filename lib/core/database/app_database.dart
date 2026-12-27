@@ -18,12 +18,20 @@ class Itens extends Table {
   TextColumn get url => text().withDefault(const Constant(''))();
   IntColumn get ano => integer().nullable()();
   TextColumn get notas => text().withDefault(const Constant(''))();
+  // A expressão é processada pelo gerador de código do Drift.
+  // ignore: recursive_getters
   IntColumn get avaliacao => integer().nullable().check(avaliacao.isBetweenValues(0, 5))();
+  // A expressão é processada pelo gerador de código do Drift.
+  // ignore: recursive_getters
   IntColumn get posicao => integer().nullable().check(posicao.isBiggerOrEqualValue(0))();
+  // A expressão é processada pelo gerador de código do Drift.
+  // ignore: recursive_getters
   IntColumn get total => integer().nullable().check(total.isBiggerThanValue(0))();
   TextColumn get medida => text().withDefault(const Constant(''))();
   TextColumn get iniciadoEm => text().nullable()();
   TextColumn get concluidoEm => text().nullable()();
+  // A expressão é processada pelo gerador de código do Drift.
+  // ignore: recursive_getters
   IntColumn get metaSemanal => integer().nullable().check(metaSemanal.isBetweenValues(1, 7))();
   TextColumn get terminarAte => text().nullable()();
   BoolColumn get arquivado => boolean().withDefault(const Constant(false))();
@@ -40,6 +48,8 @@ class Sessoes extends Table {
   TextColumn get id => text()();
   TextColumn get itemId => text().references(Itens, #id, onDelete: KeyAction.cascade)();
   TextColumn get data => text()();
+  // A expressão é processada pelo gerador de código do Drift.
+  // ignore: recursive_getters
   IntColumn get minutos => integer().check(minutos.isBetweenValues(1, 1440))();
   TextColumn get nota => text().withDefault(const Constant(''))();
   IntColumn get posicao => integer().nullable()();
@@ -58,6 +68,8 @@ class Cartoes extends Table {
   TextColumn get exemplo => text().withDefault(const Constant(''))();
   TextColumn get referencia => text().withDefault(const Constant(''))();
   TextColumn get chave => text().unique()();
+  // A expressão é processada pelo gerador de código do Drift.
+  // ignore: recursive_getters
   IntColumn get caixa => integer().withDefault(const Constant(0)).check(caixa.isBetweenValues(0, 6))();
   TextColumn get proximaRevisao => text().nullable()();
   DateTimeColumn get revisadoEm => dateTime().nullable()();
