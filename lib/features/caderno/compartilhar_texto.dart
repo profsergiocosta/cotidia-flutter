@@ -32,12 +32,14 @@ const limiteTextoCompartilhado = 50000;
 enum _DestinoTexto { cartao, anotacao }
 
 /// A escolha precede a edição; o usuário pode cancelar sem criar registros.
-Future<void> abrirTextoCompartilhado(BuildContext context, String texto) async {
+Future<void> abrirTextoCompartilhado(BuildContext context, String texto, {String? destinoPreferido}) async {
   final nota = rascunhoAnotacaoCompartilhada(texto);
   final trechos = texto.trim().runes.take(241).toList();
   final previa = String.fromCharCodes(trechos.take(240)) + (trechos.length > 240 ? '…' : '');
   final cabeCartao = texto.trim().length <= 5000;
-  final destino = await showModalBottomSheet<_DestinoTexto>(
+  final destino = destinoPreferido == 'anotacao' ? _DestinoTexto.anotacao :
+      destinoPreferido == 'cartao' && cabeCartao ? _DestinoTexto.cartao :
+      await showModalBottomSheet<_DestinoTexto>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
@@ -106,10 +108,11 @@ class _CompartilharTextoHostState extends State<CompartilharTextoHost> with Widg
     ocupado = true;
     try {
       while (mounted) {
-        final texto = await _canal.invokeMethod<String>('consumeText');
+        final recebido = await _canal.invokeMapMethod<String, String>('consumeText');
+        final texto = recebido?['texto'];
         if (texto == null || !mounted) break;
         try {
-          await abrirTextoCompartilhado(context, texto);
+          await abrirTextoCompartilhado(context, texto, destinoPreferido: recebido?['destino']);
         } on FormatException catch (e) {
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
         }

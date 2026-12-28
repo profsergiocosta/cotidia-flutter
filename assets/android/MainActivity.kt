@@ -1,6 +1,7 @@
 package org.lambdageo.cotidia
 
 import android.Manifest
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -29,7 +31,7 @@ class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var requestedOpen = false
     private var shareChannel: MethodChannel? = null
-    private val sharedTexts = java.util.ArrayDeque<String>()
+    private val sharedTexts = java.util.ArrayDeque<Map<String, String>>()
     private var lastData: Map<*, *>? = null
 
     private val manager: NotificationManager
@@ -120,9 +122,12 @@ class MainActivity : FlutterActivity() {
             val text = try { incoming.getCharSequenceExtra(key)?.toString() }
                 catch (_: RuntimeException) { null }
             if (!text.isNullOrBlank() && sharedTexts.size < 10) {
-                sharedTexts.addLast(if (text.length > 50000) text.take(50001) else text)
+                val destino = try { incoming.getStringExtra(shareDestinationExtra) ?: "" }
+                    catch (_: RuntimeException) { "" }
+                sharedTexts.addLast(mapOf("texto" to text.take(50001), "destino" to destino))
             }
             incoming.removeExtra(key)
+            incoming.removeExtra(shareDestinationExtra)
         }
     }
 
@@ -221,4 +226,47 @@ class MainActivity : FlutterActivity() {
             showTimer(requestPermission = false)
         }
     }
+}
+
+
+private const val shareDestinationExtra = "cotidia_share_destination"
+
+/** Cada receptor tem seu próprio rótulo no menu Android e encaminha somente texto. */
+abstract class CotidiaShareActivity : Activity() {
+    protected abstract val destination: String
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        try {
+            val key = when (intent.action) {
+                Intent.ACTION_SEND -> Intent.EXTRA_TEXT
+                Intent.ACTION_PROCESS_TEXT -> Intent.EXTRA_PROCESS_TEXT
+                else -> null
+            }
+            val text = if (key != null && intent.type == "text/plain")
+                intent.getCharSequenceExtra(key)?.toString() else null
+            if (!text.isNullOrBlank()) {
+                val open = Intent(this, MainActivity::class.java)
+                    .setAction(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, text.take(50001))
+                    .putExtra(shareDestinationExtra, destination)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                startActivity(open)
+            }
+        } catch (_: RuntimeException) {
+            // Ignora intents inválidos; nenhum conteúdo é salvo.
+        } finally {
+            finish()
+        }
+    }
+}
+
+class ShareCardActivity : CotidiaShareActivity() {
+    override val destination = "cartao"
+}
+
+class ShareNoteActivity : CotidiaShareActivity() {
+    override val destination = "anotacao"
 }

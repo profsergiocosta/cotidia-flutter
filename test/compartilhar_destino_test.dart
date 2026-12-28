@@ -9,7 +9,7 @@ import 'package:cotidia/features/caderno/caderno_screen.dart';
 import 'package:cotidia/features/caderno/compartilhar_texto.dart';
 import 'package:cotidia/features/colecoes/colecoes_repository.dart';
 
-Future<void> abrirEscolha(WidgetTester tester, String texto) async {
+Future<void> abrirEscolha(WidgetTester tester, String texto, {String? destino}) async {
   await tester.binding.setSurfaceSize(const Size(420, 1000));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(ProviderScope(
@@ -19,7 +19,7 @@ Future<void> abrirEscolha(WidgetTester tester, String texto) async {
       colecoesProvider.overrideWith((ref) => Stream.value(<ColecaoLocal>[])),
     ],
     child: MaterialApp(home: Scaffold(body: Builder(builder: (context) =>
-      TextButton(onPressed: () => abrirTextoCompartilhado(context, texto),
+      TextButton(onPressed: () => abrirTextoCompartilhado(context, texto, destinoPreferido: destino),
         child: const Text('Receber texto'))))),
   ));
   await tester.tap(find.text('Receber texto'));
@@ -71,5 +71,25 @@ void main() {
     expect(find.byType(EditorCartao), findsNothing);
     expect(find.byType(EditorAnotacao), findsNothing);
     expect(find.text('Receber texto'), findsOneWidget);
+  });
+
+  testWidgets('destino Android cartão abre diretamente o editor', (tester) async {
+    await abrirEscolha(tester, 'Texto direto', destino: 'cartao');
+    expect(find.text('Salvar no Cotidia'), findsNothing);
+    expect(tester.widget<EditorCartao>(find.byType(EditorCartao)).frente, 'Texto direto');
+  });
+
+  testWidgets('destino Android anotação abre diretamente o editor', (tester) async {
+    const fonte = '# Ideia\n\n**Texto**';
+    await abrirEscolha(tester, fonte, destino: 'anotacao');
+    expect(find.text('Salvar no Cotidia'), findsNothing);
+    expect(tester.widget<EditorAnotacao>(find.byType(EditorAnotacao)).textoInicial, fonte);
+  });
+
+  testWidgets('cartão direto acima do limite oferece anotação como alternativa', (tester) async {
+    await abrirEscolha(tester, List.filled(5001, 'x').join(), destino: 'cartao');
+    expect(find.text('Salvar no Cotidia'), findsOneWidget);
+    expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Novo cartão')).enabled, isFalse);
+    expect(find.text('Nova anotação'), findsOneWidget);
   });
 }

@@ -260,3 +260,8 @@ O resumo semanal indica metas atingidas, ainda possíveis e não atingíveis nes
 ### Compartilhamento para o caderno (0.21.0)
 
 Ao compartilhar ou selecionar um texto pelo Android e escolher Cotidia, selecione **Novo cartão** ou **Nova anotação**. O rascunho é editável, com vínculo opcional a item e coleção; nada é salvo sem confirmação. Cartões aceitam até 5.000 caracteres e anotações até 50.000, sem truncar silenciosamente. Textos maiores que o limite do cartão podem ser guardados como anotação.
+
+
+### Destinos Android separados (0.22.0)
+
+O menu nativo oferece **Cotidia — Cartão** e **Cotidia — Anotação**, tanto para compartilhamento de texto quanto para a ação de texto selecionado, quando suportada pelo aplicativo de origem. Cada opção abre diretamente o editor correspondente, sem salvar automaticamente. O Android pode agrupar os destinos do mesmo app. Caso o trecho exceda o limite de um cartão, o seletor permite escolher uma anotação.
