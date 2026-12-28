@@ -9,6 +9,8 @@ import 'regras_item.dart';
 import 'link_item.dart';
 import 'visualizacoes.dart';
 import 'editar_capa.dart';
+import 'prazo_widget.dart';
+import '../../core/ui/capas_locais.dart';
 import '../../core/ui/identidade.dart';
 import '../estudo/cronometro_widget.dart';
 import '../habitos/habitos_widget.dart';
@@ -341,7 +343,25 @@ class DetalheItem extends ConsumerWidget {
           onPressed: () async {
             await ref.read(bibliotecaProvider).arquivar(id, !i.arquivado);
             if (context.mounted) Navigator.pop(context);
-          })
+          }),
+        if (i.id != idPraticaRevisao) PopupMenuButton<String>(tooltip:'Mais opções',
+          itemBuilder:(_)=>const [PopupMenuItem(value:'excluir',child:Text('Excluir item'))],
+          onSelected:(_)async{
+            final repo=ref.read(bibliotecaProvider);
+            final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+              title:const Text('Excluir item definitivamente?'),
+              content:const Text('Serão apagados o item, as sessões, as anotações e seus vínculos. Os cartões permanecem no Caderno, sem vínculo. Para guardar o histórico, prefira arquivar.'),
+              actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
+                FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Excluir'))]));
+            if(ok!=true||!context.mounted) return;
+            try{
+              await repo.excluir(id);
+              try{await CapasLocais.instancia.remover(id);}catch(_){ /* A exclusão do banco já foi concluída. */ }
+              if(context.mounted) Navigator.pop(context);
+            }catch(e){
+              if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e is FormatException?e.message:'Não foi possível excluir o item.')));
+            }
+          }),
       ]),
       body: Column(children: [const FaixaCronometro(), Expanded(child: ListView(padding: const EdgeInsets.all(20), children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -385,6 +405,7 @@ class DetalheItem extends ConsumerWidget {
           icon: const Icon(Icons.create_new_folder_outlined), label: const Text('Adicionar à coleção')),
         const SizedBox(height: 16),
         MetaHabitoItem(item: i),
+        PrazoItem(item: i),
         const SizedBox(height: 12),
         CalendarioConstancia(itemId: id, dias: 183),
         const SizedBox(height: 24),
@@ -400,26 +421,39 @@ class DetalheItem extends ConsumerWidget {
             Column(children: lista.map((s) => ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('${s.data.split('-').reversed.join('/')} · ${s.minutos} min'),
-              subtitle: s.nota.isEmpty ? null : Text(s.nota))).toList()),
+              subtitle: s.nota.isEmpty ? null : Text(s.nota),
+              trailing: const Icon(Icons.edit_outlined,size:18),
+              onTap:()=>abrirSessao(context,s))).toList()),
         ),
       ]))]));
     },
   );
 }
 
+void abrirSessao(BuildContext context,SessaoLocal sessao)=>Navigator.of(context).push(MaterialPageRoute<void>(
+  builder:(_)=>RegistrarSessao(itemId:sessao.itemId,sessao:sessao)));
+
 class RegistrarSessao extends ConsumerStatefulWidget {
-  const RegistrarSessao({super.key, required this.itemId});
+  const RegistrarSessao({super.key, required this.itemId,this.sessao});
   final String itemId;
+  final SessaoLocal? sessao;
   @override
   ConsumerState<RegistrarSessao> createState() => _RegistrarSessaoState();
 }
 
 class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
-  final minutos = TextEditingController(text: '25');
-  final nota = TextEditingController();
-  final posicao = TextEditingController();
-  DateTime dia = DateTime.now();
+  late final TextEditingController minutos,nota,posicao;
+  late DateTime dia;
   bool salvando = false;
+  @override
+  void initState(){
+    super.initState();
+    final s=widget.sessao;
+    minutos=TextEditingController(text:s?.minutos.toString()??'25');
+    nota=TextEditingController(text:s?.nota);
+    posicao=TextEditingController(text:s?.posicao?.toString());
+    dia=DateTime.tryParse(s?.data??'')??DateTime.now();
+  }
   @override
   void dispose() { minutos.dispose(); nota.dispose(); posicao.dispose(); super.dispose(); }
 
@@ -432,8 +466,12 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
     }
     setState(() => salvando = true);
     try {
-      await ref.read(estudoProvider).registrar(widget.itemId, minutos: min, data: dia,
-          nota: nota.text, posicao: pos);
+      final repo=ref.read(estudoProvider);
+      if(widget.sessao==null){
+        await repo.registrar(widget.itemId,minutos:min,data:dia,nota:nota.text,posicao:pos);
+      }else{
+        await repo.editar(widget.sessao!.id,minutos:min,data:dia,nota:nota.text,posicao:pos);
+      }
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -444,8 +482,20 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
       if (mounted) setState(() => salvando = false);
     }
   }
+  Future<void> excluir()async{
+    final repo=ref.read(estudoProvider);
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Excluir sessão?'),content:const Text('O tempo será retirado das estatísticas. O progresso atual do item não será alterado.'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Excluir'))]));
+    if(ok!=true||!mounted) return;
+    setState(()=>salvando=true);
+    try{await repo.remover(widget.sessao!.id);if(mounted) Navigator.pop(context);}catch(e){
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e is FormatException?e.message:'Não foi possível excluir.')));
+    }finally{if(mounted)setState(()=>salvando=false);}
+  }
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Registrar sessão')),
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(widget.sessao==null?'Registrar sessão':'Editar sessão')),
     body: ListView(padding: const EdgeInsets.all(20), children: [
       ListTile(contentPadding: EdgeInsets.zero, title: const Text('Data'),
         subtitle: Text(dataCivil(dia).split('-').reversed.join('/')),
@@ -465,6 +515,37 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
       TextField(controller: nota, minLines: 3, maxLines: 8, maxLength: 2000,
         decoration: const InputDecoration(labelText: 'Nota da sessão')),
       const SizedBox(height: 20),
+      if(widget.sessao!=null) const Padding(padding:EdgeInsets.only(bottom:12),child:Text('Editar o histórico não altera o progresso atual do item.')),
       FilledButton(onPressed: salvando ? null : salvar, child: const Text('Salvar sessão')),
+      if(widget.sessao!=null) TextButton(onPressed:salvando?null:excluir,child:const Text('Excluir sessão')),
     ]));
+}
+
+class HistoricoSessoesScreen extends ConsumerWidget{
+  const HistoricoSessoesScreen({super.key,this.dia});
+  final String? dia;
+  @override
+  Widget build(BuildContext context,WidgetRef ref){
+    final ativos=ref.watch(itensProvider(false)).value??[];
+    final arquivados=ref.watch(itensProvider(true)).value??[];
+    final titulos={for(final i in [...ativos,...arquivados])i.id:i.titulo};
+    return Scaffold(appBar:AppBar(title:Text(dia==null?'Sessões':dia!.split('-').reversed.join('/'))),
+      body:Column(children:[const FaixaCronometro(),Expanded(child:ref.watch(todasSessoesProvider).when(
+        loading:()=>const Center(child:CircularProgressIndicator()),
+        error:(_,_)=>const Center(child:Text('Não foi possível carregar as sessões.')),
+        data:(sessoes){
+          final lista=sessoes.where((s)=>dia==null||s.data==dia).toList()..sort((a,b){
+            final d=b.data.compareTo(a.data);return d==0?b.criadaEm.compareTo(a.criadaEm):d;
+          });
+          if(lista.isEmpty) return const Center(child:Text('Nenhuma sessão registrada.'));
+          return ListView.separated(itemCount:lista.length,padding:const EdgeInsets.all(12),
+            separatorBuilder:(_,_)=>const Divider(height:1),itemBuilder:(context,n){
+              final s=lista[n];
+              return ListTile(title:Text(titulos[s.itemId]??'Item',maxLines:2,overflow:TextOverflow.ellipsis),
+                subtitle:Text('${s.data.split('-').reversed.join('/')} · ${s.minutos} min${s.nota.isEmpty?'':'\n${s.nota}'}',maxLines:3,overflow:TextOverflow.ellipsis),
+                trailing:const Icon(Icons.edit_outlined),onTap:()=>abrirSessao(context,s));
+            });
+        },
+      ))]));
+  }
 }

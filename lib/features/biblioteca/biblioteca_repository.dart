@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/database/app_database.dart';
@@ -117,4 +118,37 @@ class BibliotecaRepository {
     await (db.update(db.itens)..where((t) => t.id.equals(id))).write(
       ItensCompanion(arquivado: Value(value), atualizadoEm: Value(clock().toUtc())));
   }
+
+  Future<void> definirPrazo(String id,DateTime? data)async{
+    final n=await (db.update(db.itens)..where((t)=>t.id.equals(id))).write(ItensCompanion(
+      terminarAte:Value(data==null?null:dataCivil(data)),atualizadoEm:Value(clock().toUtc())));
+    if(n!=1) throw const FormatException('Item não encontrado.');
+  }
+
+  /// Exclui o item, suas sessões e vínculos. Cartões ficam soltos (FK SET NULL).
+  Future<void> excluir(String id)=>db.transaction(()async{
+    if(id=='cotidia:revisao-cartoes') throw const FormatException('A prática automática de revisão não pode ser excluída.');
+    final timer=await db.select(db.cronometros).getSingleOrNull();
+    if(timer?.itemId==id) throw const FormatException('Encerre o cronômetro antes de excluir.');
+    final r=await db.select(db.dadosWeb).getSingleOrNull();
+    if(r!=null){
+      final extras=jsonDecode(r.json) as Map<String,dynamic>;
+      for(final chave in ['itens','registros','producao_estados']){
+        final m=extras[chave];
+        if(m is Map<String,dynamic>) m.remove(id);
+      }
+      final cs=extras['colecoes'];
+      if(cs is List){
+        for(final c in cs.whereType<Map<String,dynamic>>()){
+          final es=c['entradas'];
+          if(es is List) c['entradas']=es.where((e)=>e is Map&&e['item']!=id).toList();
+        }
+      }
+      final consultas=extras['consultas'];
+      if(consultas is List) extras['consultas']=consultas.where((c)=>c is Map&&c['de']!=id&&c['para']!=id).toList();
+      await (db.update(db.dadosWeb)..where((t)=>t.id.equals(r.id))).write(DadosWebCompanion(json:Value(jsonEncode(extras))));
+    }
+    final n=await (db.delete(db.itens)..where((t)=>t.id.equals(id))).go();
+    if(n!=1) throw const FormatException('Item não encontrado.');
+  });
 }

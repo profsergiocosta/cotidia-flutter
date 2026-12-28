@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/biblioteca/biblioteca_screen.dart';
 import '../features/biblioteca/regras_item.dart';
 import '../features/progresso/ofensiva.dart';
+import '../features/progresso/metas_widget.dart';
+import '../features/progresso/metas_repository.dart';
 import '../features/progresso/constancia_widget.dart';
 import '../features/estudo/cronometro_widget.dart';
 import '../features/estudo/cronometro_notificacao.dart';
@@ -80,7 +82,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             configurarAutor(context, ref);
           } else if (opcao == 'sobre') {
             showAboutDialog(context: context, applicationName: 'Cotidia',
-              applicationVersion: '0.14.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
+              applicationVersion: '0.15.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
           }
         }, itemBuilder: (_) => [
           PopupMenuItem(value: 'aparencia', enabled: !carregandoTema,
@@ -205,17 +207,22 @@ class ResumoSemanal extends ConsumerWidget {
       final datasFeitas = semana.where((d) => d.compareTo(dataCivil(hoje)) <= 0 && (porDia[d] ?? 0) > 0).toSet();
       final feitos = datasFeitas.length;
       final minutos = datasFeitas.fold<int>(0, (sum, d) => sum + (porDia[d] ?? 0));
-      final seq = ofensiva(minutosPorDia: porDia, hoje: hoje);
+      final meta = ref.watch(metasProvider).value?.geral ?? const MetaSemanal();
+      final feito = meta.porMinutos ? minutos : feitos;
+      final cumprida = feito >= meta.valor;
+      final seq = ofensiva(minutosPorDia: porDia, hoje: hoje,meta:meta.valor,porMinutos:meta.porMinutos);
       return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(spacing: 8, runSpacing: 5, crossAxisAlignment: WrapCrossAlignment.center, children: [
             Text('Esta semana', style: Theme.of(context).textTheme.titleLarge),
-            if (feitos >= 4) SeloCotidia(texto: 'Meta cumprida', icone: Icons.check,
+            if (cumprida) SeloCotidia(texto: 'Meta cumprida', icone: Icons.check,
               cor: corEstadoCotidia(context, StatusItem.concluido)),
+            IconButton(tooltip:'Alterar meta semanal',icon:const Icon(Icons.edit_outlined,size:18),
+              onPressed:()=>editarMetaGeral(context,ref,meta)),
           ]),
           const SizedBox(height: 12),
-          SemanaQuadrinhos(hoje: hoje, feitos: datasFeitas, cumprida: feitos >= 4, minutos: porDia),
+          SemanaQuadrinhos(hoje: hoje, feitos: datasFeitas, cumprida: cumprida, minutos: porDia),
           const SizedBox(height: 14),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -224,8 +231,8 @@ class ResumoSemanal extends ConsumerWidget {
             ])),
             const SizedBox(width: 8),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(feitos >= 4 ? '$feitos dias' : '$feitos de 4', style: Theme.of(context).textTheme.headlineMedium),
-              Text(feitos >= 4 ? 'Meta: 4 dias' : 'dias da meta', style: Theme.of(context).textTheme.bodySmall),
+              Text('$feito/${meta.valor}', style: Theme.of(context).textTheme.headlineMedium),
+              Text(meta.porMinutos?'minutos da meta':'dias da meta', style: Theme.of(context).textTheme.bodySmall),
             ])),
           ]),
           const SizedBox(height: 12),
@@ -249,8 +256,11 @@ class ProgressoScreen extends ConsumerWidget {
       const CalendarioConstancia(),
       const SizedBox(height: 12),
       const ResumoHabitosWidget(),
+      const SizedBox(height: 12),
+      const MetasPainel(),
       const SizedBox(height: 18),
-      Text('Histórico', style: Theme.of(context).textTheme.titleLarge),
+      Row(children:[Expanded(child:Text('Histórico',style:Theme.of(context).textTheme.titleLarge)),
+        TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const HistoricoSessoesScreen())),child:const Text('Ver sessões'))]),
       ref.watch(todasSessoesProvider).when(
         loading: () => const LinearProgressIndicator(),
         error: (e, _) => const Text('Erro ao carregar sessões.'),
@@ -269,7 +279,8 @@ class ProgressoScreen extends ConsumerWidget {
               if (n > 0) const Divider(height: 1, indent: 48),
               ListTile(leading: const Icon(Icons.calendar_today_outlined, size: 18),
                 title: Text(d.split('-').reversed.join('/')),
-                trailing: Text('${porDia[d]} min', style: Theme.of(context).textTheme.labelLarge)),
+                trailing: Text('${porDia[d]} min', style: Theme.of(context).textTheme.labelLarge),
+                onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>HistoricoSessoesScreen(dia:d)))),
             ],
           ]));
         }),

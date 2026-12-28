@@ -219,3 +219,11 @@ Na Biblioteca, a aba Coleções permite criar, editar e excluir coleções, adic
 ### Minhas produções (0.14.0)
 
 Na Biblioteca, a aba Produções reúne obras próprias. Em Mais opções > Meu nome como autor, informe o nome completo; os autores preservados pelo JSON Web são comparados pelo nome completo, sem distinção de maiúsculas ou acentos. A sugestão exige confirmação, não altera status, notas, sessões ou progresso. Itens sem autores podem ser marcados manualmente no detalhe; também é possível criar uma nova produção. Etapas: a definir, planejada, em produção, em espera, concluída ou publicada; independentes do estado de estudo. A etapa de obras sugeridas começa a definir, porque o exportador Web não inclui essa informação. A tela Progresso distingue minutos da semana por marcação atual do item, não pela intenção original de cada sessão. O nome e as etapas são guardados na tabela DadosWeb e exportados em campos opcionais do backup Android v1; não há alteração de esquema nem dependência de servidor. A Web pode ignorar esses campos adicionais. O nome é opcional e pode ser apagado nas configurações.
+
+### Metas, prazos e histórico (0.15.0)
+- Meta geral de dias ou minutos semanais, editável no resumo. O valor Web já importado passa a ser usado na ofensiva; padrão quatro dias sem preferência.
+- Até cinco metas por tipo de item ou coleção, e metas anuais por tipo/ano. Metas anuais via campo opcional do JSON Android.
+- Prazo do item, dias restantes e ritmo diário aproximado (quando há total). Não muda o progresso.
+- Progresso > Histórico permite abrir sessões por data ou todas; também no detalhe do item. Editar/remover corrige as estatísticas, não reescreve o estado ou posição atual do item.
+- Exclusão definitiva do item com confirmação: sessões e vínculos são removidos, cartões ficam sem item; cronômetro ativo e prática automática de revisão protegidos. Preferir arquivar para manter histórico.
+- Sem migração do esquema. As metas usam os dados extras existentes.

@@ -5,6 +5,7 @@ import '../../core/database/app_database.dart';
 import '../biblioteca/regras_item.dart';
 import '../cartoes/cartoes_repository.dart';
 import '../producoes/producoes_repository.dart';
+import '../progresso/metas_repository.dart';
 
 const limiteArquivoWeb = 5 * 1024 * 1024;
 typedef Objeto = Map<String, dynamic>;
@@ -281,10 +282,18 @@ class PortabilidadeRepository {
       if (!metas.any((x) => x['tipo_item'] == m['tipo_item'] && x['colecao'] == m['colecao'])) metas.add(m);
     }
     extras['metas_recorte'] = metas;
+    if(nativo){
+      final anuais=_lista(extras['metas_anuais']);
+      for(final a in _lista(dados['_metas_anuais'])){
+        final meta=MetaAnualLocal.ler(a);
+        if(meta!=null&&!anuais.any((m)=>m['ano']==meta.ano&&m['tipo']==meta.tipo)) anuais.add(meta.toJson());
+      }
+      extras['metas_anuais']=anuais;
+    }
     await _guardarExtras(extras);
     if (metaItens.isNotEmpty || colecoes.isNotEmpty || consultas.isNotEmpty || extras['meta'] != null ||
         metas.isNotEmpty) {
-      r.avisos.add('Metadados bibliográficos, tópicos dos itens, consultas e metas gerais/por recorte são preservados para reexportação. Autores ficam disponíveis no detalhe e nas sugestões de produções. Coleções ficam disponíveis na Biblioteca. A meta geral local não é alterada.');
+      r.avisos.add('Metadados bibliográficos, tópicos dos itens, consultas e metas gerais/por recorte são preservados para reexportação. Autores ficam disponíveis no detalhe e nas sugestões de produções. Coleções ficam disponíveis na Biblioteca. Metas gerais importadas ficam disponíveis no Progresso; as já existentes são preservadas.');
     }
     r.avisos.add('Perfil, seguidores e visibilidade social não são importados.');
     return r;
@@ -311,6 +320,7 @@ class PortabilidadeRepository {
       'usuario':'','escopo':'tudo','perfil':null,'seguindo':[],
       if (extras['autor_local'] is String) '_autor_local':extras['autor_local'],
       'meta':extras['meta'],'metas_recorte':extras['metas_recorte'] ?? [],
+      '_metas_anuais':extras['metas_anuais']??[],
       'itens':itens.map((i) => {
         ..._obj(metaItens[i.id] ?? <String,dynamic>{}),
         'ref':refs[i.id],'_id_local':i.id,'tipo':i.tipo,'titulo':i.titulo,'ano':i.ano,'doi':i.doi,'isbn':i.isbn,

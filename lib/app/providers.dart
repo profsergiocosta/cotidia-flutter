@@ -8,6 +8,7 @@ import '../features/cartoes/cartoes_repository.dart';
 import '../features/portabilidade/portabilidade.dart';
 import '../features/colecoes/colecoes_repository.dart';
 import '../features/producoes/producoes_repository.dart';
+import '../features/progresso/metas_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
@@ -52,3 +53,6 @@ final colecoesProvider = StreamProvider<List<ColecaoLocal>>((ref) => ref.watch(c
 
 final producoesRepositoryProvider = Provider<ProducoesRepository>((ref) => ProducoesRepository(ref.watch(databaseProvider)));
 final dadosProducaoProvider = StreamProvider<DadosProducao>((ref) => ref.watch(producoesRepositoryProvider).observar());
+
+final metasRepositoryProvider=Provider<MetasRepository>((ref)=>MetasRepository(ref.watch(databaseProvider)));
+final metasProvider=StreamProvider<MetasLocais>((ref)=>ref.watch(metasRepositoryProvider).observar());
