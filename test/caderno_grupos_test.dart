@@ -1,0 +1,103 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:cotidia/app/providers.dart';
+import 'package:cotidia/core/database/app_database.dart';
+import 'package:cotidia/features/caderno/anotacoes_screen.dart';
+import 'package:cotidia/features/caderno/caderno_screen.dart';
+import 'package:cotidia/features/caderno/grupos_caderno.dart';
+import 'package:cotidia/features/cartoes/cartoes_repository.dart';
+import 'package:cotidia/features/colecoes/colecoes_repository.dart';
+
+final hoje = DateTime(2026, 12, 28);
+
+CartaoComTopicos cartao(String id, List<String> tags, {String? data}) =>
+  CartaoComTopicos(CartaoLocal(id:id, frente:'Pergunta $id', verso:'Resposta',
+    exemplo:'', referencia:'', chave:id, caixa:0, criadoEm:hoje, atualizadoEm:hoje,
+    itemId:null, colecaoId:null, proximaRevisao:data, revisadoEm:null), tags);
+
+AnotacaoLocal nota(String id, String tags) => AnotacaoLocal(
+  id:id, titulo:'Nota $id', texto:'Conteúdo', topicosJson:tags, fixada:false,
+  criadoEm:hoje, atualizadoEm:hoje, itemId:null, colecaoId:null);
+
+Future<void> montar(WidgetTester tester, Widget tela) async {
+  await tester.binding.setSurfaceSize(const Size(420, 1200));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(ProviderScope(overrides:[
+    itensProvider(false).overrideWith((ref)=>Stream.value(<ItemLocal>[])),
+    itensProvider(true).overrideWith((ref)=>Stream.value(<ItemLocal>[])),
+    colecoesProvider.overrideWith((ref)=>Stream.value(<ColecaoLocal>[])),
+    diaAtualProvider.overrideWith((ref)=>Stream.value(hoje)),
+    cronometroProvider.overrideWith((ref)=>Stream<CronometroLocal?>.value(null)),
+    cartoesProvider.overrideWith((ref)=>Stream.value([
+      cartao('A',['inglês','verbos']), cartao('B',['inglês'],data:'2027-01-01'),
+      cartao('C',[]),
+    ])),
+    anotacoesProvider.overrideWith((ref)=>Stream.value([
+      nota('A','["inglês","verbos"]'), nota('B','["inglês"]'), nota('C','[]'),
+    ])),
+  ],child:MaterialApp(home:Scaffold(body:tela))));
+  await tester.pumpAndSettle();
+}
+
+void main(){
+  test('grupos por múltiplas tags preservam registros e grupo sem tópico', (){
+    final registros=[['b','a','b'], ['b'], <String>[]];
+    final grupos=agruparCaderno<List<String>>(registros,(r)=>r,(c)=>c??'Sem tópico');
+    expect(grupos.map((g)=>g.chave), ['a','b',null]);
+    expect(grupos.map((g)=>g.registros.length), [1,2,1]);
+    expect(pertenceAoGrupo(registros.last,null), isTrue);
+    expect(pertenceAoGrupo(registros.first,null), isFalse);
+  });
+
+  testWidgets('cartões agrupados mostram contagem e revisam só vencidos do tópico',(tester)async{
+    await montar(tester,const CartoesScreen());
+    expect(find.text('para revisar · 3 cartões'),findsOneWidget);
+    final ingles=find.widgetWithText(GrupoCadernoLinha,'inglês');
+    expect(find.descendant(of:ingles,matching:find.text('2 cartões')),findsOneWidget);
+    expect(find.text('Sem tópico'),findsOneWidget);
+    await tester.tap(find.descendant(of:ingles,matching:find.text('Revisar 1')));
+    await tester.pumpAndSettle();
+    final rodada=tester.widget<RevisaoScreen>(find.byType(RevisaoScreen)).cartoes;
+    expect(rodada.map((c)=>c.cartao.id),['A']);
+  });
+
+  testWidgets('cartões permitem lista, agrupamento por fonte e abertura de tópico',(tester)async{
+    await montar(tester,const CartoesScreen());
+    await tester.tap(find.text('Fontes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sem fonte'),findsOneWidget);
+    await tester.tap(find.text('Lista'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pergunta C'),findsOneWidget);
+    await tester.tap(find.text('Tópicos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('inglês'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pergunta A'),findsOneWidget);
+    expect(find.text('Pergunta C'),findsNothing);
+    await tester.tap(find.text('Novo'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditorCartao>(find.byType(EditorCartao)).topicosIniciais,['inglês']);
+  });
+
+  testWidgets('anotações agrupam por tópico, abrem lista e sugerem tópico ao criar',(tester)async{
+    await montar(tester,const AnotacoesScreen());
+    final ingles=find.widgetWithText(GrupoCadernoLinha,'inglês');
+    expect(find.descendant(of:ingles,matching:find.text('2 anotações')),findsOneWidget);
+    await tester.tap(find.text('inglês'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nota A'),findsOneWidget);
+    expect(find.text('Nota B'),findsOneWidget);
+    expect(find.text('Nota C'),findsNothing);
+    await tester.tap(find.text('Nova'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditorAnotacao>(find.byType(EditorAnotacao)).topicosIniciais,['inglês']);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lista'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nota C'),findsOneWidget);
+  });
+}

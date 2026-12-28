@@ -11,6 +11,7 @@ import '../estudo/cronometro_widget.dart';
 import 'diario.dart';
 import 'anotacoes_screen.dart';
 import 'markdown_anotacao.dart';
+import 'grupos_caderno.dart';
 
 void abrirCaderno(BuildContext context, String itemId) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
@@ -20,9 +21,9 @@ void abrirCaderno(BuildContext context, String itemId) =>
             abaInicial: itemId == idPraticaRevisao ? 2 : 0))]))));
 
 void abrirCartao(BuildContext context, {CartaoComTopicos? cartao, String? itemId, String? colecaoId,
-    String frente = '', String verso = '', String referencia = ''}) =>
+    String frente = '', String verso = '', String referencia = '', List<String> topicos = const []}) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-      EditorCartao(cartao: cartao, itemId: itemId, colecaoId: colecaoId, frente: frente, verso: verso, referencia: referencia)));
+      EditorCartao(cartao: cartao, itemId: itemId, colecaoId: colecaoId, frente: frente, verso: verso, referencia: referencia, topicosIniciais:topicos)));
 
 List<ItemLocal> _itens(WidgetRef ref) => [
   ...ref.watch(itensProvider(false)).value ?? <ItemLocal>[],
@@ -144,6 +145,9 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
   String filtroColecao = '';
   String topico = '';
   bool somenteHoje = false;
+  ModoCaderno modo = ModoCaderno.topico;
+  bool grupoAberto = false;
+  String? chaveGrupo;
   @override
   Widget build(BuildContext context) {
     final hoje = ref.watch(diaAtualProvider).value ?? DateTime.now();
@@ -159,15 +163,21 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
         final base = todos.where((c) => (widget.itemId == null || c.cartao.itemId == widget.itemId) && (widget.colecaoId==null||c.cartao.colecaoId==widget.colecaoId)).toList();
         final topicos = base.expand((c) => c.topicos).toSet().toList()..sort();
         final selecionado = topico == ':sem' || topicos.contains(topico) ? topico : '';
+        Iterable<String> chaves(CartaoComTopicos c) => modo == ModoCaderno.fonte
+          ? [if(c.cartao.itemId!=null) c.cartao.itemId!] : c.topicos;
+        String rotulo(String? chave) => modo == ModoCaderno.fonte
+          ? (chave==null?'Sem fonte':nomes[chave]??'Fonte indisponível') : (chave??'Sem tópico');
         final lista = base.where((c) =>
+          (!grupoAberto || pertenceAoGrupo(chaves(c),chaveGrupo)) &&
           (colecao.isEmpty||(colecao==':sem'?c.cartao.colecaoId==null:c.cartao.colecaoId==colecao)) &&
           (fonte.isEmpty || (fonte == ':sem' ? c.cartao.itemId == null : c.cartao.itemId == fonte)) &&
           (selecionado.isEmpty || (selecionado == ':sem' ? c.topicos.isEmpty : c.topicos.contains(selecionado))) &&
           [c.cartao.frente, c.cartao.verso, c.cartao.exemplo, ...c.topicos].any((t) => t.toLowerCase().contains(busca))).toList();
         final vencidos = lista.where((c) => venceHoje(c.cartao, hoje)).length;
         final visiveis = somenteHoje ? lista.where((c) => venceHoje(c.cartao, hoje)).toList() : lista;
-        void revisar(bool antecipar) {
-          final rodada = selecionarRodada(lista, hoje, todos: antecipar);
+        final grupos = agruparCaderno<CartaoComTopicos>(visiveis,chaves,rotulo);
+        void revisar(bool antecipar, {List<CartaoComTopicos>? grupo}) {
+          final rodada = selecionarRodada(grupo??lista, hoje, todos: antecipar);
           if (rodada.isNotEmpty) {
             Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => RevisaoScreen(cartoes: rodada)));
@@ -181,7 +191,8 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
                   Text('$vencidos', style: Theme.of(context).textTheme.headlineMedium),
                   Text('para revisar · ${lista.length} cartões', style: Theme.of(context).textTheme.bodySmall),
                 ])),
-                OutlinedButton.icon(onPressed: () => abrirCartao(context, itemId: widget.itemId,colecaoId:widget.colecaoId),
+                OutlinedButton.icon(onPressed: () => abrirCartao(context, itemId: widget.itemId??(grupoAberto&&modo==ModoCaderno.fonte?chaveGrupo:null),colecaoId:widget.colecaoId,
+                    topicos: [if(grupoAberto&&modo==ModoCaderno.topico&&chaveGrupo!=null) chaveGrupo!]),
                   icon: const Icon(Icons.add), label: const Text('Novo')),
               ]),
               const SizedBox(height: 12),
@@ -221,9 +232,26 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
           SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Somente para revisar hoje'),
             value: somenteHoje, onChanged: (v) => setState(() => somenteHoje = v)),
             ]),
+          SeletorModoCaderno(modo:modo,comFonte:true,onChanged:(v)=>setState((){modo=v;grupoAberto=false;chaveGrupo=null;})),
+          if(grupoAberto) Row(children:[
+            IconButton(tooltip:'Voltar aos grupos',onPressed:()=>setState(()=>grupoAberto=false),icon:const Icon(Icons.arrow_back)),
+            Expanded(child:Text(rotulo(chaveGrupo),style:Theme.of(context).textTheme.titleLarge)),
+          ]),
+          const SizedBox(height:8),
           if (visiveis.isEmpty)
             const Padding(padding: EdgeInsets.all(24), child: Text('Nenhum cartão encontrado.')),
-          ...visiveis.map((c) => Card(child: ListTile(
+          if(!grupoAberto&&modo!=ModoCaderno.lista&&grupos.isNotEmpty)
+            Card(child:Column(children:[
+              for(final (i,g) in grupos.indexed) ...[
+                if(i>0) const Divider(height:1),
+                GrupoCadernoLinha(titulo:g.titulo,contagem:'${g.registros.length} ${g.registros.length==1?'cartão':'cartões'}',
+                  icone:modo==ModoCaderno.fonte?Icons.book_outlined:Icons.label_outline,
+                  onTap:()=>setState((){grupoAberto=true;chaveGrupo=g.chave;}),
+                  acao:OutlinedButton(onPressed:g.registros.any((c)=>venceHoje(c.cartao,hoje))?()=>revisar(false,grupo:g.registros):null,
+                    child:Text('Revisar ${g.registros.where((c)=>venceHoje(c.cartao,hoje)).length}'))),
+              ],
+            ]))
+          else ...visiveis.map((c) => Card(child: ListTile(
             onTap: () => abrirCartao(context, cartao: c),
             title: Text(resumoMarkdown(c.cartao.frente), maxLines: 3, overflow: TextOverflow.ellipsis),
             subtitle: Text([
@@ -240,10 +268,11 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
 
 class EditorCartao extends ConsumerStatefulWidget {
   const EditorCartao({super.key, this.cartao, this.itemId,this.colecaoId, this.frente = '',
-    this.verso = '', this.referencia = ''});
+    this.verso = '', this.referencia = '', this.topicosIniciais=const []});
   final CartaoComTopicos? cartao;
   final String? itemId,colecaoId;
   final String frente, verso, referencia;
+  final List<String> topicosIniciais;
   @override
   ConsumerState<EditorCartao> createState() => _EditorCartaoState();
 }
@@ -253,7 +282,7 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
   late final verso = TextEditingController(text: widget.cartao?.cartao.verso ?? widget.verso);
   late final exemplo = TextEditingController(text: widget.cartao?.cartao.exemplo ?? '');
   late final referencia = TextEditingController(text: widget.cartao?.cartao.referencia ?? widget.referencia);
-  late final topicos = TextEditingController(text: widget.cartao?.topicos.join(', ') ?? '');
+  late final topicos = TextEditingController(text: (widget.cartao?.topicos??widget.topicosIniciais).join(', '));
   late String? itemId = widget.cartao?.cartao.itemId ?? widget.itemId;
   late String? colecaoId=widget.cartao?.cartao.colecaoId??widget.colecaoId;
   bool salvando = false;

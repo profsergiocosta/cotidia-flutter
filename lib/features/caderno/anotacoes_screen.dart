@@ -13,6 +13,7 @@ import '../biblioteca/regras_item.dart';
 import 'anotacoes_repository.dart';
 import 'markdown_anotacao.dart';
 import 'caderno_screen.dart';
+import 'grupos_caderno.dart';
 
 void _erroNota(BuildContext context,Object e)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(
   content:Text(e is FormatException?e.message:'Não foi possível concluir a operação.')));
@@ -26,8 +27,8 @@ Future<void> _exportarNotas(BuildContext context,Iterable<AnotacaoLocal> notas)a
   }catch(e){if(context.mounted) _erroNota(context,e);}
 }
 
-void abrirAnotacao(BuildContext context,{AnotacaoLocal? nota,String? itemId,String? colecaoId,String titulo='',String texto=''})=>
-  Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>EditorAnotacao(nota:nota,itemId:itemId,colecaoId:colecaoId,tituloInicial:titulo,textoInicial:texto)));
+void abrirAnotacao(BuildContext context,{AnotacaoLocal? nota,String? itemId,String? colecaoId,String titulo='',String texto='',List<String> topicos=const []})=>
+  Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>EditorAnotacao(nota:nota,itemId:itemId,colecaoId:colecaoId,tituloInicial:titulo,textoInicial:texto,topicosIniciais:topicos)));
 
 class AnotacoesScreen extends ConsumerStatefulWidget {
   const AnotacoesScreen({super.key,this.itemId,this.colecaoId});
@@ -37,6 +38,9 @@ class AnotacoesScreen extends ConsumerStatefulWidget {
 }
 class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
   String busca='',colecao='';
+  ModoCaderno modo=ModoCaderno.topico;
+  bool grupoAberto=false;
+  String? chaveGrupo;
   Future<void> importarMarkdown()async{
     try{
       final escolha=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['md','markdown','txt'],withData:false);
@@ -66,14 +70,17 @@ class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
       data:(notas){
         final lista=notas.where((n)=>(widget.itemId==null||n.itemId==widget.itemId)&&
           (widget.colecaoId==null||n.colecaoId==widget.colecaoId)&&
+          (!grupoAberto||pertenceAoGrupo(topicosAnotacao(n),chaveGrupo))&&
           (filtro.isEmpty||(filtro==':sem'?n.colecaoId==null:n.colecaoId==filtro))&&
           [n.titulo,n.texto,...topicosAnotacao(n)].any((v)=>v.toLowerCase().contains(busca))).toList();
+        final grupos=agruparCaderno<AnotacaoLocal>(lista,topicosAnotacao,(chave)=>chave??'Sem tópico');
         return ListView(padding:const EdgeInsets.all(16),children:[
           Row(children:[
             Expanded(child:Text('${lista.length} ${lista.length==1?'anotação':'anotações'}',style:Theme.of(context).textTheme.titleMedium)),
             IconButton(tooltip:'Exportar anotações filtradas',icon:const Icon(Icons.download_outlined),
               onPressed:lista.isEmpty?null:()=>_exportarNotas(context,lista)),
-            FilledButton.icon(onPressed:()=>abrirAnotacao(context,itemId:widget.itemId,colecaoId:widget.colecaoId),
+            FilledButton.icon(onPressed:()=>abrirAnotacao(context,itemId:widget.itemId,colecaoId:widget.colecaoId,
+              topicos:[if(grupoAberto&&chaveGrupo!=null) chaveGrupo!]),
               icon:const Icon(Icons.add),label:const Text('Nova')),
           ]),
           const SizedBox(height:10),
@@ -88,9 +95,23 @@ class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
               onChanged:(v)=>setState(()=>colecao=v??'')),
           ],
           const SizedBox(height:10),
+          SeletorModoCaderno(modo:modo,onChanged:(v)=>setState((){modo=v;grupoAberto=false;chaveGrupo=null;})),
+          if(grupoAberto) Row(children:[
+            IconButton(tooltip:'Voltar aos grupos',onPressed:()=>setState(()=>grupoAberto=false),icon:const Icon(Icons.arrow_back)),
+            Expanded(child:Text(chaveGrupo??'Sem tópico',style:Theme.of(context).textTheme.titleLarge)),
+          ]),
+          const SizedBox(height:8),
           if(lista.isEmpty) const EstadoVazio(icone:Icons.note_alt_outlined,titulo:'Anotações livres',
             mensagem:'Guarde ideias, reflexões e listas, com ou sem vínculo a uma coleção ou item.'),
-          for(final n in lista) Card(child:ListTile(
+          if(!grupoAberto&&modo==ModoCaderno.topico&&grupos.isNotEmpty)
+            Card(child:Column(children:[
+              for(final (i,g) in grupos.indexed) ...[
+                if(i>0) const Divider(height:1),
+                GrupoCadernoLinha(titulo:g.titulo,contagem:'${g.registros.length} ${g.registros.length==1?'anotação':'anotações'}',
+                  onTap:()=>setState((){grupoAberto=true;chaveGrupo=g.chave;})),
+              ],
+            ]))
+          else for(final n in lista) Card(child:ListTile(
             leading:Icon(n.fixada?Icons.push_pin:Icons.description_outlined),
             title:Text(n.titulo,maxLines:2,overflow:TextOverflow.ellipsis),
             subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -105,17 +126,18 @@ class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
 }
 
 class EditorAnotacao extends ConsumerStatefulWidget{
-  const EditorAnotacao({super.key,this.nota,this.itemId,this.colecaoId,this.tituloInicial='',this.textoInicial=''});
+  const EditorAnotacao({super.key,this.nota,this.itemId,this.colecaoId,this.tituloInicial='',this.textoInicial='',this.topicosIniciais=const []});
   final AnotacaoLocal? nota;
   final String? itemId,colecaoId;
   final String tituloInicial,textoInicial;
+  final List<String> topicosIniciais;
   @override
   ConsumerState<EditorAnotacao> createState()=>_EditorAnotacaoState();
 }
 class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
   late final titulo=TextEditingController(text:widget.nota?.titulo??widget.tituloInicial);
   late final texto=TextEditingController(text:widget.nota?.texto??widget.textoInicial);
-  late final topicos=TextEditingController(text:widget.nota==null?'':topicosAnotacao(widget.nota!).join(', '));
+  late final topicos=TextEditingController(text:(widget.nota==null?widget.topicosIniciais:topicosAnotacao(widget.nota!)).join(', '));
   late String? itemId=widget.nota?.itemId??widget.itemId,colecaoId=widget.nota?.colecaoId??widget.colecaoId;
   late bool fixada=widget.nota?.fixada??false;
   bool ocupado=false,previa=false;
@@ -152,7 +174,7 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
       return;
     }
     final refTexto=titulo.text.trim();
-    abrirCartao(context,itemId:itemId,colecaoId:colecaoId,verso:trecho,
+    abrirCartao(context,itemId:itemId,colecaoId:colecaoId,verso:trecho,topicos:topicos.text.split(','),
       referencia:refTexto.length<=100?refTexto:refTexto.substring(0,100));
   }
 

@@ -265,3 +265,8 @@ Ao compartilhar ou selecionar um texto pelo Android e escolher Cotidia, selecion
 ### Destinos Android separados (0.22.0)
 
 O menu nativo oferece **Cotidia — Cartão** e **Cotidia — Anotação**, tanto para compartilhamento de texto quanto para a ação de texto selecionado, quando suportada pelo aplicativo de origem. Cada opção abre diretamente o editor correspondente, sem salvar automaticamente. O Android pode agrupar os destinos do mesmo app. Caso o trecho exceda o limite de um cartão, o seletor permite escolher uma anotação.
+
+
+### Caderno agrupado (0.23.0)
+
+Cartões abrem por tópico, com contagem e revisão dos vencidos de cada grupo (até 20 por rodada, como antes). Também podem ser agrupados por fonte ou exibidos em lista. Anotações abrem por tópico e permitem alternar para lista. Toque no grupo para consultar seus registros; novos registros criados ali recebem o tópico (ou fonte) automaticamente. Um registro com vários tópicos aparece em cada grupo, mas conta apenas uma vez no total geral, sem duplicar dados. A categoria Sem tópico mantém acessíveis os registros ainda não classificados. Busca, filtros e backup continuam compatíveis; nenhuma alteração no esquema do banco.
