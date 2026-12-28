@@ -93,6 +93,9 @@ void main() {
         await antiga.customStatement('DROP TABLE cartao_topicos');
         await antiga.customStatement('DROP TABLE rodadas_revisao');
         await antiga.customStatement('DROP TABLE dados_web');
+        // Reconstrói também as diferenças da versão 5 para simular v1 de verdade.
+        await antiga.customStatement('DROP TABLE anotacoes');
+        await antiga.customStatement('ALTER TABLE cartoes DROP COLUMN colecao_id');
         await antiga.customStatement('PRAGMA user_version = 1');
       } finally {
         await antiga.close();
