@@ -16,11 +16,12 @@ import '../features/cartoes/cartoes_repository.dart';
 import '../features/portabilidade/portabilidade_screen.dart';
 import 'providers.dart';
 import '../core/ui/identidade.dart';
+import '../core/ui/aparencia.dart';
 
-class CotidiaApp extends StatelessWidget {
+class CotidiaApp extends ConsumerWidget {
   const CotidiaApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
     debugShowCheckedModeBanner: false,
     title: 'Cotidia',
     locale: const Locale('pt', 'BR'),
@@ -29,20 +30,39 @@ class CotidiaApp extends StatelessWidget {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: temaCotidia(Brightness.light),
     darkTheme: temaCotidia(Brightness.dark),
+    themeMode: ref.watch(temaProvider).value ?? ThemeMode.system,
     home: const CompartilharTextoHost(child: NotificacaoCronometroHost(child: HomeShell())),
   );
 }
 
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   int index = 0;
+
+  Future<void> _escolherTema() async {
+    final atual = ref.read(temaProvider);
+    if (atual.isLoading) return;
+    final escolha = await escolherAparencia(context, atual.value ?? ThemeMode.system);
+    if (!mounted || escolha == null) return;
+    try {
+      await ref.read(temaProvider.notifier).mudar(escolha);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Tema alterado nesta sessão. Não foi possível salvar a preferência.')));
+      }
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final carregandoTema = ref.watch(temaProvider).isLoading;
+    return Scaffold(
     appBar: AppBar(
       title: index == 0 ? const MarcaCotidia() : Text(['Cotidia', 'Biblioteca', 'Caderno', 'Progresso'][index]),
       actions: [
@@ -53,14 +73,18 @@ class _HomeShellState extends State<HomeShell> {
             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PortabilidadeScreen()));
           } else if (opcao == 'arquivados') {
             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ScaffoldWithArchived()));
+          } else if (opcao == 'aparencia') {
+            _escolherTema();
           } else if (opcao == 'sobre') {
             showAboutDialog(context: context, applicationName: 'Cotidia',
-              applicationVersion: '0.12.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
+              applicationVersion: '0.12.1', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
           }
-        }, itemBuilder: (_) => const [
-          PopupMenuItem(value: 'dados', child: ListTile(leading: Icon(Icons.import_export), title: Text('Importar e exportar'))),
-          PopupMenuItem(value: 'arquivados', child: ListTile(leading: Icon(Icons.archive_outlined), title: Text('Arquivados'))),
-          PopupMenuItem(value: 'sobre', child: ListTile(leading: Icon(Icons.info_outline), title: Text('Sobre o Cotidia'))),
+        }, itemBuilder: (_) => [
+          PopupMenuItem(value: 'aparencia', enabled: !carregandoTema,
+            child: const ListTile(leading: Icon(Icons.brightness_6_outlined), title: Text('Aparência'))),
+          const PopupMenuItem(value: 'dados', child: ListTile(leading: Icon(Icons.import_export), title: Text('Importar e exportar'))),
+          const PopupMenuItem(value: 'arquivados', child: ListTile(leading: Icon(Icons.archive_outlined), title: Text('Arquivados'))),
+          const PopupMenuItem(value: 'sobre', child: ListTile(leading: Icon(Icons.info_outline), title: Text('Sobre o Cotidia'))),
         ]),
       ],
     ),
@@ -83,6 +107,7 @@ class _HomeShellState extends State<HomeShell> {
       ],
     ),
   );
+  }
 }
 
 class InicioScreen extends ConsumerWidget {

@@ -1,21 +1,28 @@
 # Coti·dia — Estudo de todo dia
 
-Aplicativo Android pessoal de aprendizagem. Flutter, Dart, Drift/SQLite e Riverpod.
-Sem conta, servidor, feed social, anúncios ou serviços de terceiros necessários à operação.
+Cotidia é um projeto pessoal de [Sérgio Costa](https://github.com/profsergiocosta),
+voltado à aprendizagem contínua, à organização dos estudos e à formação de hábitos.
+É um software livre, licenciado sob a GNU AGPL-3.0.
 
-Reimplementação do [Cotidia original](https://github.com/LambdaGeo/cotidia), da LambdaGeo,
-preservando o propósito e as regras de negócio pessoais. Licença GNU AGPL-3.0.
-O projeto Django permanece separado.
+Esta é a versão Android offline, desenvolvida em Flutter, Dart, Drift/SQLite e Riverpod.
+Não exige conta, servidor, anúncios ou serviços de terceiros para funcionar.
+A [versão web original](https://github.com/profsergiocosta/cotidia), desenvolvida em Django,
+permanece em um repositório separado.
 
-## Estado atual (0.1.0 — fundação)
+## Funcionalidades atuais
 
-- Cadastro e edição de itens, notas em texto, tipos e status, pesquisa, filtros, arquivamento.
-- Identificadores DOI e ISBN, progresso e datas automáticas.
-- Registro manual de sessões com atualização transacional do item.
-- Início e Progresso: dias da semana, meta padrão de 4 dias, minutos e ofensiva semanal.
-- Tabelas Drift iniciais (itens, sessões, cartões); regra Leitner independente de interface.
-- Testes de domínio e integração do banco, preparados para execução.
-- Ainda **não** há importação JSON, exportação/backup, edição de sessões, cronômetro, cartões na UI, autores/tópicos/coleções ou notificações. Não usar esta versão preliminar como único armazenamento de dados importantes.
+- Biblioteca de livros, artigos, cursos e práticas, com busca, filtros, progresso, Lista e Estante.
+- Capas personalizadas armazenadas no aparelho.
+- Cronômetro, foco de 25 minutos, notificações e registro de sessões.
+- Hábitos, metas semanais, ofensiva e calendário de constância.
+- Caderno de anotações, cartões e revisão espaçada Leitner.
+- Importação e exportação JSON compatíveis com a Web; intercâmbio de cartões com Anki e Notion, exportação Markdown.
+- Compartilhamento de texto de outros aplicativos para criação de cartões.
+- Links de estudo que podem abrir aplicativos externos associados.
+- Temas claro, escuro e sistema, com preferência local.
+
+O aplicativo está em desenvolvimento. Antes de desinstalar ou atualizar, exporte
+seus estudos em JSON e preserve as imagens originais das capas, que não entram no backup.
 
 ## Executar
 
@@ -37,8 +44,9 @@ gera o projeto Android e o APK para validar o código.
 
 O aplicativo, quando instalado, não precisa de Internet; as ferramentas de desenvolvimento
 precisam de rede para obter dependências. Banco em diretório privado da aplicação.
-O manifesto gerado desativa Android Auto Backup; a exportação manual ainda é pendente.
-Desinstalar pode apagar dados. Não há criptografia adicional do SQLite.
+O manifesto gerado desativa Android Auto Backup; a exportação manual JSON está disponível
+em Mais opções > Importar e exportar. Desinstalar pode apagar dados. Não há criptografia
+adicional do SQLite.
 
 ## Estrutura
 
@@ -51,14 +59,18 @@ Desinstalar pode apagar dados. Não há criptografia adicional do SQLite.
 - test: testes de regras e banco
 - docs: plano de migração e decisões
 
-Próxima etapa: contratos/fixtures JSON do Django, portabilidade, catálogo local normalizado
-(autores, veículos, tópicos), coleções e cronômetro. A UI é inicial e não replica toda a web.
+O aplicativo prioriza a experiência móvel e não replica todas as funcionalidades da Web.
 Ver [plano de migração](docs/plano-migracao.md).
 
 ## Validação
 
-O código inicial foi produzido em ambiente sem Flutter/Dart SDK; analyze, geração Drift,
-testes e build APK ainda não foram executados. O workflow CI foi preparado para fazê-lo.
+O [GitHub Actions](https://github.com/profsergiocosta/cotidia-flutter/actions) executa a geração Drift,
+a análise estática, os testes e a compilação do APK. A assinatura de teste permanente utiliza os
+segredos COTIDIA_TEST_KEYSTORE e COTIDIA_TEST_PASSWORD, quando configurados pelo mantenedor.
+As versões de teste devem ser validadas também em um aparelho Android.
+
+Os itens abaixo registram a evolução das funcionalidades por versão; limitações mencionadas
+nas versões antigas podem ter sido resolvidas em versões posteriores.
 
 ### Cronômetro (0.2.0)
 
@@ -192,3 +204,8 @@ Um backup completo com imagens fica para uma próxima etapa.
 O tema claro/escuro segue o sistema, com hierarquia tipográfica mais compacta,
 superfícies próprias, cartões e progressos consistentes. Menu Mais opções
 centraliza importação/exportação, arquivados e informações.
+
+### Aparência (0.12.1)
+
+Em **Mais opções > Aparência**, selecione Claro, Escuro ou Seguir o sistema (padrão).
+A escolha é aplicada imediatamente, persistida no armazenamento privado e não modifica os dados de estudo ou o JSON Web.
