@@ -40,8 +40,10 @@ String resumoMarkdown(String fonte){
 }
 
 class MarkdownAnotacao extends StatelessWidget {
-  const MarkdownAnotacao({super.key,required this.fonte,this.contextMenuBuilder});
+  const MarkdownAnotacao({super.key,required this.fonte,this.contextMenuBuilder,this.selecionavel=true,this.estiloTexto});
   final String fonte;
+  final bool selecionavel;
+  final TextStyle? estiloTexto;
   final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   @override
@@ -50,11 +52,11 @@ class MarkdownAnotacao extends StatelessWidget {
     final esquema=tema.colorScheme;
     return MarkdownBody(
       data:fonte,
-      selectable:true,
+      selectable:selecionavel,
       contextMenuBuilder:contextMenuBuilder??((ctx,estado)=>AdaptiveTextSelectionToolbar.editableText(editableTextState:estado)),
       extensionSet:md.ExtensionSet.gitHubFlavored,
       styleSheet:MarkdownStyleSheet.fromTheme(tema).copyWith(
-        p:tema.textTheme.bodyLarge?.copyWith(height:1.55,color:esquema.onSurface),
+        p:estiloTexto??tema.textTheme.bodyLarge?.copyWith(height:1.55,color:esquema.onSurface),
         h1:tema.textTheme.headlineSmall,
         h2:tema.textTheme.titleLarge,
         h3:tema.textTheme.titleMedium,

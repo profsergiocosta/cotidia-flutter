@@ -10,6 +10,7 @@ import '../cartoes/cartoes_repository.dart';
 import '../estudo/cronometro_widget.dart';
 import 'diario.dart';
 import 'anotacoes_screen.dart';
+import 'markdown_anotacao.dart';
 
 void abrirCaderno(BuildContext context, String itemId) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
@@ -224,7 +225,7 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
             const Padding(padding: EdgeInsets.all(24), child: Text('Nenhum cartão encontrado.')),
           ...visiveis.map((c) => Card(child: ListTile(
             onTap: () => abrirCartao(context, cartao: c),
-            title: Text(c.cartao.frente, maxLines: 3, overflow: TextOverflow.ellipsis),
+            title: Text(resumoMarkdown(c.cartao.frente), maxLines: 3, overflow: TextOverflow.ellipsis),
             subtitle: Text([
               if (c.cartao.itemId != null) nomes[c.cartao.itemId] ?? 'Fonte',
               if(nomesColecao[c.cartao.colecaoId]!=null) nomesColecao[c.cartao.colecaoId]!,
@@ -256,6 +257,7 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
   late String? itemId = widget.cartao?.cartao.itemId ?? widget.itemId;
   late String? colecaoId=widget.cartao?.cartao.colecaoId??widget.colecaoId;
   bool salvando = false;
+  late bool previa=widget.cartao!=null;
   @override
   void dispose() {
     for (final c in [frente, verso, exemplo, referencia, topicos]) { c.dispose(); }
@@ -282,14 +284,35 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
     final cs=ref.watch(colecoesProvider).value??[];
     return Scaffold(appBar: AppBar(title: Text(widget.cartao == null ? 'Novo cartão' : 'Editar cartão')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
-        TextField(controller: frente, maxLength: 500, minLines: 2, maxLines: 5,
-          decoration: const InputDecoration(labelText: 'Frente (pergunta ou conceito)')),
-        const SizedBox(height: 12),
-        TextField(controller: verso, maxLength: 5000, minLines: 3, maxLines: 10,
-          decoration: const InputDecoration(labelText: 'Verso (resposta)')),
-        const SizedBox(height: 12),
-        TextField(controller: exemplo, maxLength: 5000, minLines: 2, maxLines: 8,
-          decoration: const InputDecoration(labelText: 'Exemplo ou contexto')),
+        Row(children:[
+          Expanded(child:Text('Conteúdo Markdown',style:Theme.of(context).textTheme.titleMedium)),
+          TextButton.icon(onPressed:()=>setState(()=>previa=!previa),
+            icon:Icon(previa?Icons.edit_outlined:Icons.visibility_outlined),
+            label:Text(previa?'Editar texto':'Visualizar')),
+        ]),
+        if(previa) Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(
+          crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+            Text('Frente',style:Theme.of(context).textTheme.labelMedium),
+            MarkdownAnotacao(fonte:frente.text.isEmpty?'(Sem frente)':frente.text),
+            const Divider(height:24),
+            Text('Verso',style:Theme.of(context).textTheme.labelMedium),
+            MarkdownAnotacao(fonte:verso.text.isEmpty?'(Sem resposta cadastrada)':verso.text),
+            if(exemplo.text.isNotEmpty) ...[
+              const Divider(height:24),Text('Exemplo',style:Theme.of(context).textTheme.labelMedium),
+              MarkdownAnotacao(fonte:exemplo.text),
+            ],
+          ])))
+        else ...[
+          TextField(controller: frente, maxLength: 500, minLines: 2, maxLines: 5,
+            decoration: const InputDecoration(labelText: 'Frente (pergunta ou conceito)')),
+          const SizedBox(height: 12),
+          TextField(controller: verso, maxLength: 5000, minLines: 3, maxLines: 10,
+            decoration: const InputDecoration(labelText: 'Verso (resposta)')),
+          const SizedBox(height: 12),
+          TextField(controller: exemplo, maxLength: 5000, minLines: 2, maxLines: 8,
+            decoration: const InputDecoration(labelText: 'Exemplo ou contexto')),
+          const Text('Use Markdown: **negrito**, *itálico*, listas e código.'),
+        ],
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(isExpanded: true,
           initialValue: itens.any((i) => i.id == itemId) ? itemId : '',
@@ -437,7 +460,7 @@ class _RevisaoScreenState extends ConsumerState<RevisaoScreen> with WidgetsBindi
             const SizedBox(height: 8),
             LinearProgressIndicator(value: index / widget.cartoes.length),
             const SizedBox(height: 24),
-            Card(color: mostrou ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.primaryContainer,
+            Card(color: Theme.of(context).colorScheme.surface,
               child: InkWell(
               onTap: !mostrou && !ocupado ? () => setState(() => mostrou = true) : null,
               borderRadius: BorderRadius.circular(12),
@@ -447,17 +470,16 @@ class _RevisaoScreenState extends ConsumerState<RevisaoScreen> with WidgetsBindi
                   crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Text('Frente', textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelMedium),
                     const SizedBox(height: 12),
-                    Text(atual.cartao.frente, textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: mostrou ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onPrimaryContainer)),
+                    MarkdownAnotacao(fonte:atual.cartao.frente,selecionavel:mostrou,
+                      estiloTexto:Theme.of(context).textTheme.headlineSmall),
                     if (mostrou) ...[
                       const Divider(height: 36),
                       Text('Resposta', textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelMedium),
                       const SizedBox(height: 12),
-                      SelectableText(atual.cartao.verso.isEmpty ? '(Sem resposta cadastrada)' : atual.cartao.verso,
-                        textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+                      MarkdownAnotacao(fonte:atual.cartao.verso.isEmpty ? '(Sem resposta cadastrada)' : atual.cartao.verso,
+                        estiloTexto:Theme.of(context).textTheme.titleLarge),
                       if (atual.cartao.exemplo.isNotEmpty) ...[
-                        const SizedBox(height: 12), Text(atual.cartao.exemplo, textAlign: TextAlign.center,
-                          style: const TextStyle(fontStyle: FontStyle.italic)),
+                        const SizedBox(height: 12), MarkdownAnotacao(fonte:atual.cartao.exemplo,estiloTexto:Theme.of(context).textTheme.bodyLarge?.copyWith(fontStyle:FontStyle.italic)),
                       ],
                       if (atual.cartao.referencia.isNotEmpty) ...[
                         const SizedBox(height: 8), Text(atual.cartao.referencia, textAlign: TextAlign.center),

@@ -250,3 +250,8 @@ Em Importação e exportação > Notion e Obsidian, importe um arquivo `.md` ou 
 ### Leitura e edição Markdown (0.19.0)
 
 Anotações existentes abrem em modo leitura; Editar permite alterar o texto original, com botão de prévia e barra de formatação (títulos, negrito, itálico, listas, checklists, citações, código e links). O renderizador local usa GitHub Flavored Markdown: títulos, ênfase, listas, tabelas, código e links. A lista mostra um resumo textual do Markdown. É possível selecionar texto e criar cartão. Apenas links HTTP/HTTPS são abertos explicitamente pelo usuário; imagens e anexos permanecem como referências, sem download ou leitura automática de arquivos. O banco e os formatos de backup continuam inalterados.
+
+
+### Hábitos e cartões (0.20.0)
+
+O resumo semanal indica metas atingidas, ainda possíveis e não atingíveis nesta semana. Toque para ver cada hábito com dias realizados, restantes até a meta e disponíveis até domingo. Considera hábitos ativos, sem itens arquivados ou concluídos, como na tela Início. Os cartões exibem Markdown na frente, verso e exemplo, tanto na prévia do editor quanto na revisão. A lista exibe resumo textual. O conteúdo original, os dados e as regras de revisão permanecem intactos; imagens externas não são carregadas automaticamente.

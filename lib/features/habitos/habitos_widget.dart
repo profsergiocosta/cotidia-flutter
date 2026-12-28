@@ -65,7 +65,7 @@ class MetaHabitoItem extends ConsumerWidget {
             final semana = SemanaHabito(datas: datas, meta: meta, hoje: hoje);
             final forca = forcaDoHabito(datas: datas, meta: meta, hoje: hoje);
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${semana.feitos} de $meta dias · ${semana.cumprida ? 'Meta cumprida' : semana.noRitmo ? 'No ritmo' : 'Meta não alcançável nesta semana'}'),
+              Text('${semana.feitos} de $meta dias · ${semana.situacao}'),
               const SizedBox(height: 8),
               SemanaHabitoWidget(semana: semana),
               const SizedBox(height: 12),
@@ -252,28 +252,80 @@ class _FeitoDialogState extends ConsumerState<_FeitoDialog> {
     ]);
 }
 
+typedef HabitoResumo = ({String titulo, SemanaHabito semana});
+
 class ResumoHabitosWidget extends ConsumerWidget {
   const ResumoHabitosWidget({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final itens = ref.watch(itensProvider(false)).value;
-    final sessoes = ref.watch(todasSessoesProvider).value;
-    final hoje = ref.watch(diaAtualProvider).value ?? DateTime.now();
-    if (itens == null || sessoes == null) {
-      return const SizedBox.shrink();
-    }
-    final habitos = itens.where((i) => i.metaSemanal != null && !i.arquivado);
-    final semanas = habitos.map((i) => SemanaHabito(
-      datas: sessoes.where((s) => s.itemId == i.id).map((s) => s.data).toSet(),
-      meta: i.metaSemanal!, hoje: hoje)).toList();
-    if (semanas.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final cumpridos = semanas.where((s) => s.cumprida).length;
-    final noRitmo = semanas.where((s) => s.noRitmo).length;
-    return Card(child: ListTile(
-      leading: const Icon(Icons.checklist_rounded),
-      title: Text('Hábitos: $cumpridos de ${semanas.length} metas cumpridas'),
-      subtitle: Text('${noRitmo - cumpridos} ainda no ritmo · ${semanas.length - noRitmo} fora do ritmo')));
+    final itens=ref.watch(itensProvider(false)).value;
+    final sessoes=ref.watch(todasSessoesProvider).value;
+    final hoje=ref.watch(diaAtualProvider).value??DateTime.now();
+    if(itens==null||sessoes==null) return const SizedBox.shrink();
+    final habitos=itens.where((i)=>i.metaSemanal!=null&&!i.arquivado&&i.status!='concluido');
+    final semanas=<HabitoResumo>[
+      for(final i in habitos) (titulo:i.titulo,semana:SemanaHabito(
+        datas:sessoes.where((s)=>s.itemId==i.id).map((s)=>s.data).toSet(),meta:i.metaSemanal!,hoje:hoje)),
+    ];
+    if(semanas.isEmpty) return const SizedBox.shrink();
+    return ResumoHabitosCard(habitos:semanas);
+  }
+}
+
+class ResumoHabitosCard extends StatelessWidget {
+  const ResumoHabitosCard({super.key,required this.habitos});
+  final List<HabitoResumo> habitos;
+
+  void _detalhes(BuildContext context){
+    final grupos=[
+      ('Metas atingidas',habitos.where((h)=>h.semana.cumprida).toList()),
+      ('Ainda possíveis de cumprir',habitos.where((h)=>!h.semana.cumprida&&h.semana.noRitmo).toList()),
+      ('Não atingíveis nesta semana',habitos.where((h)=>!h.semana.noRitmo).toList()),
+    ];
+    showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,showDragHandle:true,
+      builder:(ctx)=>FractionallySizedBox(heightFactor:.85,child:ListView(padding:const EdgeInsets.all(20),children:[
+        Text('Hábitos desta semana',style:Theme.of(ctx).textTheme.headlineSmall),
+        const Text('A semana vai de segunda a domingo. Cada dia com uma sessão registrada conta uma vez.'),
+        const SizedBox(height:16),
+        for(final (rotulo,lista) in grupos) ...[
+          Text('$rotulo (${lista.length})',style:Theme.of(ctx).textTheme.titleMedium),
+          const SizedBox(height:6),
+          if(lista.isEmpty) const Padding(padding:EdgeInsets.only(bottom:12),child:Text('Nenhum hábito nesta situação.')),
+          for(final h in lista) Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(
+            crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(h.titulo,style:Theme.of(ctx).textTheme.titleMedium),
+              Text('${h.semana.feitos} de ${h.semana.meta} dias · ${h.semana.cumprida?'Meta atingida':'Faltam ${h.semana.faltam} ${h.semana.faltam==1?'dia':'dias'}'}'),
+              if(!h.semana.cumprida) Text('${h.semana.diasDisponiveis} ${h.semana.diasDisponiveis==1?'dia disponível':'dias disponíveis'} até domingo'),
+              const SizedBox(height:8),SemanaHabitoWidget(semana:h.semana),
+            ]))),
+          const SizedBox(height:12),
+        ],
+      ])));
+  }
+  @override
+  Widget build(BuildContext context){
+    final total=habitos.length;
+    if(total==0) return const SizedBox.shrink();
+    final atingidas=habitos.where((h)=>h.semana.cumprida).length;
+    final possiveis=habitos.where((h)=>!h.semana.cumprida&&h.semana.noRitmo).length;
+    Widget linha(IconData icone,String rotulo,int n,Color cor)=>Padding(
+      padding:const EdgeInsets.symmetric(vertical:3),child:Row(children:[
+        Icon(icone,size:20,color:cor),const SizedBox(width:10),Expanded(child:Text(rotulo)),
+        Text('$n',style:Theme.of(context).textTheme.titleSmall),
+      ]));
+    final tema=Theme.of(context);
+    return Card(child:InkWell(borderRadius:BorderRadius.circular(16),onTap:()=>_detalhes(context),
+      child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Row(children:[Expanded(child:Text('Hábitos desta semana',style:tema.textTheme.titleLarge)),
+          const Icon(Icons.chevron_right)]),
+        const SizedBox(height:8),
+        Text('$atingidas de $total metas atingidas',style:tema.textTheme.titleMedium),
+        const SizedBox(height:8),LinearProgressIndicator(value:atingidas/total),
+        const SizedBox(height:12),
+        linha(Icons.check_circle_outline,'Atingidas',atingidas,tema.colorScheme.secondary),
+        linha(Icons.schedule,'Ainda possíveis de cumprir',possiveis,tema.colorScheme.primary),
+        linha(Icons.event_busy_outlined,'Não atingíveis nesta semana',total-atingidas-possiveis,tema.colorScheme.onSurfaceVariant),
+        const SizedBox(height:6),Text('Toque para ver os hábitos',style:tema.textTheme.bodySmall),
+      ]))));
   }
 }

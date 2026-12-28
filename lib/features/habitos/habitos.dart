@@ -23,8 +23,11 @@ class SemanaHabito {
   int get feitos => dias.where((d) => d.feito).length;
   bool get cumprida => feitos >= meta;
   bool get feitoHoje => dias[hoje.weekday - 1].feito;
-  bool get noRitmo => feitos + dias.where((d) => !d.feito &&
-      dataCivil(d.data).compareTo(dataCivil(hoje)) >= 0).length >= meta;
+  int get faltam => math.max(0,meta-feitos);
+  int get diasDisponiveis => dias.where((d) => !d.feito &&
+      dataCivil(d.data).compareTo(dataCivil(hoje)) >= 0).length;
+  bool get noRitmo => faltam <= diasDisponiveis;
+  String get situacao => cumprida?'Meta atingida':noRitmo?'Ainda possível de cumprir':'Não atingível nesta semana';
 }
 
 class ForcaHabito {
