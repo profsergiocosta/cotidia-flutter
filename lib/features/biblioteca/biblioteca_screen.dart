@@ -16,6 +16,7 @@ import '../progresso/constancia_widget.dart';
 import '../caderno/caderno_screen.dart';
 import '../cartoes/cartoes_repository.dart';
 import '../colecoes/colecoes_screen.dart';
+import '../producoes/producoes_screen.dart';
 
 void abrirEditor(BuildContext context, [ItemLocal? item]) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorItem(item: item)));
@@ -30,15 +31,18 @@ class ScaffoldWithArchived extends StatelessWidget {
       body: const Column(children: [FaixaCronometro(), Expanded(child: BibliotecaScreen(arquivados: true))]));
 }
 
-/// A navegação principal mantém apenas duas abas, sem duplicar os controles de busca.
+/// Biblioteca, coleções e produções compartilham a mesma base de itens.
 class BibliotecaComColecoes extends StatelessWidget {
   const BibliotecaComColecoes({super.key});
   @override
-  Widget build(BuildContext context) => DefaultTabController(length:2,child:Column(children:[
-    const TabBar(tabs:[Tab(text:'Itens'),Tab(text:'Coleções')]),
+  Widget build(BuildContext context) => DefaultTabController(length:3,child:Column(children:[
+    const TabBar(tabs:[Tab(text:'Itens'),Tab(text:'Coleções'),Tab(text:'Produções')]),
     Expanded(child:TabBarView(children:[
       const BibliotecaScreen(),
       ColecoesScreen(onAbrirItem:(id)=>abrirDetalhe(context,id)),
+      ProducoesScreen(onAbrirItem: (id) => abrirDetalhe(context,id),
+        onNovo: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => const EditorItem(novaProducao: true)))),
     ])),
   ]));
 }
@@ -196,8 +200,9 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
 }
 
 class EditorItem extends ConsumerStatefulWidget {
-  const EditorItem({super.key, this.item});
+  const EditorItem({super.key, this.item, this.novaProducao = false});
   final ItemLocal? item;
+  final bool novaProducao;
   @override
   ConsumerState<EditorItem> createState() => _EditorItemState();
 }
@@ -209,6 +214,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
   late StatusItem status;
   late String medida;
   bool salvando = false;
+  late bool novaProducao;
   static const medidas = {'': 'Conforme o tipo', 'percentual': 'Porcentagem',
     'posicoes': 'Posições Kindle', 'paginas': 'Páginas', 'capitulos': 'Capítulos',
     'aulas': 'Aulas', 'minutos': 'Minutos', 'secoes': 'Seções', 'unidades': 'Unidades'};
@@ -216,6 +222,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
   void initState() {
     super.initState();
     final i = widget.item;
+    novaProducao = widget.novaProducao;
     titulo = TextEditingController(text: i?.titulo);
     notas = TextEditingController(text: i?.notas);
     doi = TextEditingController(text: i?.doi);
@@ -241,7 +248,8 @@ class _EditorItemState extends ConsumerState<EditorItem> {
       await ref.read(bibliotecaProvider).salvar(id: widget.item?.id, titulo: titulo.text,
         tipo: tipo, status: status, notas: notas.text, doi: doi.text, isbn: isbn.text,
         url: url.text, posicao: int.tryParse(posicao.text.trim()),
-        total: int.tryParse(total.text.trim()), medida: medida);
+        total: int.tryParse(total.text.trim()), medida: medida,
+        producao: widget.item == null ? novaProducao : null);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
@@ -262,7 +270,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.item == null ? 'Novo item' : 'Editar item')),
+    appBar: AppBar(title: Text(widget.item == null ? (widget.novaProducao ? 'Nova produção' : 'Novo item') : 'Editar item')),
     body: SafeArea(child: Form(key: form, child: ListView(
       padding: const EdgeInsets.all(20), children: [
         TextFormField(controller: titulo, decoration: const InputDecoration(labelText: 'Título'),
@@ -277,6 +285,9 @@ class _EditorItemState extends ConsumerState<EditorItem> {
           decoration: const InputDecoration(labelText: 'Status'),
           items: StatusItem.values.map((v) => DropdownMenuItem(value: v, child: Text(v.rotulo))).toList(),
           onChanged: (v) => setState(() => status = v ?? status)),
+        if (widget.item == null) SwitchListTile(contentPadding: EdgeInsets.zero,
+          title: const Text('Minha produção'), value: novaProducao,
+          onChanged: (v) => setState(() => novaProducao = v)),
         const SizedBox(height: 18),
         Text('Progresso', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 10),
@@ -349,6 +360,7 @@ class DetalheItem extends ConsumerWidget {
         Align(alignment: Alignment.centerLeft, child: TextButton.icon(
           onPressed: () => abrirEditorCapa(context, id: i.id, tipo: i.tipo, titulo: i.titulo),
           icon: const Icon(Icons.image_outlined, size: 18), label: const Text('Alterar capa'))),
+        ControleProducao(item: i),
         if (frac != null) ...[
           const SizedBox(height: 16),
           Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(

@@ -30,6 +30,7 @@ class BibliotecaRepository {
     int? posicao,
     int? total,
     String medida = '',
+    bool? producao,
   }) async {
     titulo = titulo.trim();
     if (titulo.isEmpty || titulo.length > 500) {
@@ -63,6 +64,7 @@ class BibliotecaRepository {
         isbn: Value(isbnLimpo), url: Value(url), posicao: Value(progresso.posicao),
         total: Value(progresso.total), medida: Value(medida),
         iniciadoEm: Value(progresso.iniciadoEm), concluidoEm: Value(progresso.concluidoEm),
+        producao: producao == null ? const Value.absent() : Value(producao),
         criadoEm: existing == null ? Value(agora.toUtc()) : const Value.absent(),
         atualizadoEm: Value(agora.toUtc()),
       );

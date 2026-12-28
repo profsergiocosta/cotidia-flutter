@@ -14,6 +14,7 @@ permanece em um repositório separado.
 - Biblioteca de livros, artigos, cursos e práticas, com busca, filtros, progresso, Lista e Estante.
 - Capas personalizadas armazenadas no aparelho.
 - Coleções com seções, prazos, notas de contexto e progresso.
+- Minhas produções, com sugestões por autoria e etapas independentes do estudo.
 - Cronômetro, foco de 25 minutos, notificações e registro de sessões.
 - Hábitos, metas semanais, ofensiva e calendário de constância.
 - Caderno de anotações, cartões e revisão espaçada Leitner.
@@ -214,3 +215,7 @@ A escolha é aplicada imediatamente, persistida no armazenamento privado e não 
 ### Coleções (0.13.0)
 
 Na Biblioteca, a aba Coleções permite criar, editar e excluir coleções, adicionar ou remover materiais, organizar seções com data opcional e alterar notas e ordem dentro da seção. Excluir uma coleção não exclui os itens da biblioteca. O progresso exclui práticas e arquivados, como na Web. Coleções importadas anteriormente aparecem automaticamente: o repositório usa a tabela Drift DadosWeb existente e atualiza a mesma representação, inclusive para o backup JSON Web v1. Não há migração de esquema. Metas por coleção, filtros de progresso e exportação específica ainda não têm interface própria.
+
+### Minhas produções (0.14.0)
+
+Na Biblioteca, a aba Produções reúne obras próprias. Em Mais opções > Meu nome como autor, informe o nome completo; os autores preservados pelo JSON Web são comparados pelo nome completo, sem distinção de maiúsculas ou acentos. A sugestão exige confirmação, não altera status, notas, sessões ou progresso. Itens sem autores podem ser marcados manualmente no detalhe; também é possível criar uma nova produção. Etapas: a definir, planejada, em produção, em espera, concluída ou publicada; independentes do estado de estudo. A etapa de obras sugeridas começa a definir, porque o exportador Web não inclui essa informação. A tela Progresso distingue minutos da semana por marcação atual do item, não pela intenção original de cada sessão. O nome e as etapas são guardados na tabela DadosWeb e exportados em campos opcionais do backup Android v1; não há alteração de esquema nem dependência de servidor. A Web pode ignorar esses campos adicionais. O nome é opcional e pode ser apagado nas configurações.

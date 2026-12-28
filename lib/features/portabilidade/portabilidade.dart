@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/database/app_database.dart';
 import '../biblioteca/regras_item.dart';
 import '../cartoes/cartoes_repository.dart';
+import '../producoes/producoes_repository.dart';
 
 const limiteArquivoWeb = 5 * 1024 * 1024;
 typedef Objeto = Map<String, dynamic>;
@@ -118,6 +119,10 @@ class PortabilidadeRepository {
     final extras = await _extras();
     final metaItens = _obj(extras['itens'] ?? <String, dynamic>{});
     final metaRegs = _obj(extras['registros'] ?? <String, dynamic>{});
+    final etapas = _obj(extras['producao_estados'] ?? <String,dynamic>{});
+    if (nativo && extras['autor_local'] == null && dados['_autor_local'] is String) {
+      extras['autor_local'] = _str(dados,'_autor_local',max:200).trim();
+    }
     final refs = <String, String>{};
     final registros = <String, Objeto>{};
     for (final reg in _lista(dados['registros'])) {
@@ -175,6 +180,9 @@ class PortabilidadeRepository {
           metaSemanal: Value(_int(reg,'meta_semanal',1,7)), terminarAte: Value(_dia(reg['terminar_ate'])),
           arquivado: Value(reg['arquivado'] == true || statusOriginal == 'abandonado'),
           producao: Value(reg['producao'] == true), criadoEm: criado, atualizadoEm: atualizado));
+        if (reg['producao'] == true && nativo) {
+          etapas[id] = EtapaProducao.ler(reg['_etapa_producao']).name;
+        }
         r.itens++;
         existentes.add((await (db.select(db.itens)..where((t) => t.id.equals(id))).getSingle()));
       } else {
@@ -265,6 +273,7 @@ class PortabilidadeRepository {
       if (!consultas.any((x) => jsonEncode(x) == jsonEncode(novo))) { consultas.add(novo); r.consultas++; }
     }
     extras['itens'] = metaItens; extras['registros'] = metaRegs;
+    extras['producao_estados'] = etapas;
     extras['colecoes'] = colecoes; extras['consultas'] = consultas;
     if (extras['meta'] == null && dados['meta'] is Map<String,dynamic>) extras['meta'] = dados['meta'];
     final metas = _lista(extras['metas_recorte']);
@@ -275,7 +284,7 @@ class PortabilidadeRepository {
     await _guardarExtras(extras);
     if (metaItens.isNotEmpty || colecoes.isNotEmpty || consultas.isNotEmpty || extras['meta'] != null ||
         metas.isNotEmpty) {
-      r.avisos.add('Autores, metadados bibliográficos, tópicos dos itens, consultas e metas gerais/por recorte ainda sem tela própria são preservados para reexportação. Coleções ficam disponíveis na Biblioteca. A meta geral local não é alterada.');
+      r.avisos.add('Metadados bibliográficos, tópicos dos itens, consultas e metas gerais/por recorte são preservados para reexportação. Autores ficam disponíveis no detalhe e nas sugestões de produções. Coleções ficam disponíveis na Biblioteca. A meta geral local não é alterada.');
     }
     r.avisos.add('Perfil, seguidores e visibilidade social não são importados.');
     return r;
@@ -300,6 +309,7 @@ class PortabilidadeRepository {
     final dados = <String,dynamic>{
       'formato':'academic-tracker','versao':1,'_cotidia_offline':1,'exportado_em':clock().toUtc().toIso8601String(),
       'usuario':'','escopo':'tudo','perfil':null,'seguindo':[],
+      if (extras['autor_local'] is String) '_autor_local':extras['autor_local'],
       'meta':extras['meta'],'metas_recorte':extras['metas_recorte'] ?? [],
       'itens':itens.map((i) => {
         ..._obj(metaItens[i.id] ?? <String,dynamic>{}),
@@ -312,6 +322,7 @@ class PortabilidadeRepository {
         'visibilidade':'privado','posicao':i.posicao,'total':i.total,'medida':i.medida,
         'iniciado_em':i.iniciadoEm,'concluido_em':i.concluidoEm,'arquivado':i.arquivado,
         'meta_semanal':i.metaSemanal,'terminar_ate':i.terminarAte,'producao':i.producao,
+        if (i.producao) '_etapa_producao':DadosProducao(extras).etapa(i).name,
         'criado_em':i.criadoEm.toUtc().toIso8601String(),'atualizado_em':i.atualizadoEm.toUtc().toIso8601String(),
       }).toList(),
       'sessoes':sessoes.map((s) => {

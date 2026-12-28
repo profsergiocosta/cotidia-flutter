@@ -14,6 +14,7 @@ import '../features/caderno/caderno_screen.dart';
 import '../features/caderno/compartilhar_texto.dart';
 import '../features/cartoes/cartoes_repository.dart';
 import '../features/portabilidade/portabilidade_screen.dart';
+import '../features/producoes/producoes_screen.dart';
 import 'providers.dart';
 import '../core/ui/identidade.dart';
 import '../core/ui/aparencia.dart';
@@ -75,13 +76,16 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ScaffoldWithArchived()));
           } else if (opcao == 'aparencia') {
             _escolherTema();
+          } else if (opcao == 'autor') {
+            configurarAutor(context, ref);
           } else if (opcao == 'sobre') {
             showAboutDialog(context: context, applicationName: 'Cotidia',
-              applicationVersion: '0.13.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
+              applicationVersion: '0.14.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
           }
         }, itemBuilder: (_) => [
           PopupMenuItem(value: 'aparencia', enabled: !carregandoTema,
             child: const ListTile(leading: Icon(Icons.brightness_6_outlined), title: Text('Aparência'))),
+          const PopupMenuItem(value: 'autor', child: ListTile(leading: Icon(Icons.person_outline), title: Text('Meu nome como autor'))),
           const PopupMenuItem(value: 'dados', child: ListTile(leading: Icon(Icons.import_export), title: Text('Importar e exportar'))),
           const PopupMenuItem(value: 'arquivados', child: ListTile(leading: Icon(Icons.archive_outlined), title: Text('Arquivados'))),
           const PopupMenuItem(value: 'sobre', child: ListTile(leading: Icon(Icons.info_outline), title: Text('Sobre o Cotidia'))),
@@ -239,6 +243,8 @@ class ProgressoScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => ListView(
     padding: const EdgeInsets.all(20), children: [
       const ResumoSemanal(),
+      const SizedBox(height: 12),
+      const TempoProducaoSemanal(),
       const SizedBox(height: 12),
       const CalendarioConstancia(),
       const SizedBox(height: 12),
