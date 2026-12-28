@@ -10,6 +10,9 @@ import '../../app/providers.dart';
 import '../biblioteca/regras_item.dart';
 import 'portabilidade.dart';
 import 'integracoes.dart';
+import 'backup_completo.dart';
+import '../../core/ui/capas_locais.dart';
+import '../../core/ui/aparencia.dart';
 
 class PortabilidadeScreen extends ConsumerStatefulWidget {
   const PortabilidadeScreen({super.key});
@@ -30,6 +33,49 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
       if (mounted) setState(() => ocupado = false);
     }
   }
+
+  BackupRepository get _backup => BackupRepository(ref.read(portabilidadeProvider),CapasLocais.instancia);
+
+  Future<void> _exportarZip()=>_acao(()async{
+    final tema=ref.read(temaProvider).value??ThemeMode.system;
+    final bytes=await _backup.exportar(tema.name);
+    if(!mounted) return;
+    final caminho=await FilePicker.platform.saveFile(dialogTitle:'Salvar backup completo',
+      fileName:'cotidia-completo-${dataCivil(DateTime.now())}.zip',bytes:bytes);
+    if(caminho!=null&&mounted) setState(()=>resultado='Backup completo ZIP exportado. Guarde-o fora do aparelho.');
+  });
+
+  Future<void> _restaurarZip()=>_acao(()async{
+    final escolha=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['zip'],withData:false);
+    if(escolha==null||!mounted) return;
+    final f=escolha.files.single;
+    if(f.path==null||f.size>limiteZip) throw const FormatException('ZIP inacessível ou maior que 128 MB.');
+    final arquivo=File(f.path!);
+    if(await arquivo.length()>limiteZip) throw const FormatException('ZIP maior que 128 MB.');
+    final dados=lerZip(await arquivo.readAsBytes());
+    if(!mounted) return;
+    final repo=_backup;
+    final previa=await repo.previa(dados);
+    if(!mounted) return;
+    var aplicarTema=false;
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(
+      title:const Text('Restaurar backup completo'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(f.name),const SizedBox(height:12),Text(previa.descricao),
+        Text('${previa.colecoes} coleções novas · ${dados.capas.length} capas no arquivo'),
+        const SizedBox(height:12),const Text('Registros e capas existentes serão preservados. Nenhum dado será apagado.'),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,value:aplicarTema,onChanged:(v)=>set(()=>aplicarTema=v??false),title:const Text('Restaurar também a aparência')),
+      ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Restaurar'))])));
+    if(ok!=true||!mounted) return;
+    final r=await repo.restaurar(dados);
+    var aviso='';
+    if(aplicarTema&&mounted){
+      try{await ref.read(temaProvider.notifier).mudar(ThemeMode.values.byName(dados.aparencia));}
+      catch(_){aviso='\nNão foi possível salvar a aparência; os dados foram restaurados.';}
+    }
+    if(mounted) setState(()=>resultado='Restauração concluída.\n${r.resumo.descricao}\n${r.capasNovas} capas restauradas · ${r.capasPreservadas} preservadas$aviso');
+  });
 
   Future<void> _exportar() => _acao(() async {
     final texto = await ref.read(portabilidadeProvider).exportar();
@@ -113,7 +159,14 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     body: ListView(padding: const EdgeInsets.all(20), children: [
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Backup dos estudos', style: Theme.of(context).textTheme.titleLarge),
+          Text('Backup completo', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height:6),
+          const Text('ZIP com todos os registros, anotações, agenda de revisão, coleções, metas, capas e preferência de aparência. Recomendado antes de trocar de aparelho.'),
+          const SizedBox(height:16),
+          FilledButton.icon(onPressed:ocupado?null:_exportarZip,icon:const Icon(Icons.download_outlined),label:const Text('Criar backup ZIP')),
+          OutlinedButton.icon(onPressed:ocupado?null:_restaurarZip,icon:const Icon(Icons.restore),label:const Text('Restaurar ZIP')),
+          const Divider(height:28),
+          Text('Intercâmbio JSON',style:Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 6),
           const Text('JSON compatível com Cotidia Web. Funciona offline; as capas personalizadas não entram no arquivo.'),
           const SizedBox(height: 16),
@@ -158,6 +211,6 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
       const SizedBox(height: 8),
       const Text('Inclui biblioteca, registros, sessões, anotações, hábitos, cartões e agenda de revisão. Metadados, coleções e consultas importados da Web são preservados para reexportação. Dados sociais e cronômetro ativo não entram no arquivo.'),
       const SizedBox(height: 8),
-      const Text('Guarde o JSON em local seguro antes de desinstalar ou atualizar o aplicativo.'),
+      const Text('Guarde o ZIP em local seguro, fora do aparelho, antes de desinstalar ou trocar de celular. O arquivo não é criptografado; não compartilhe dados pessoais sem necessidade.'),
     ]));
 }

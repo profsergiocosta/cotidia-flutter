@@ -20,6 +20,16 @@ class CapasLocais {
     return File(p.join(dir.path, 'capas', '$nome.png'));
   }
 
+  Future<bool> existe(String id) async => (await _arquivo(id)).exists();
+
+  // Não silencie falhas de leitura ao criar um backup completo.
+  Future<Uint8List?> lerParaBackup(String id) async {
+    final f=await _arquivo(id);
+    if(!await f.exists()) return null;
+    if(await f.length()>maxBytes) throw const FormatException('Uma capa excede o limite permitido.');
+    return f.readAsBytes();
+  }
+
   Future<Uint8List?> ler(String id) async {
     try {
       final f = await _arquivo(id);

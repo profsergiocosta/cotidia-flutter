@@ -60,7 +60,7 @@ class _EditorCapaState extends State<_EditorCapa> {
         const SizedBox(height: 12),
         Text(widget.titulo, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis),
         const SizedBox(height: 8),
-        const Text('A imagem fica neste aparelho e não é incluída no backup JSON.', textAlign: TextAlign.center),
+        const Text('A imagem fica neste aparelho. O backup completo ZIP inclui as capas; o JSON não.', textAlign: TextAlign.center),
         const SizedBox(height: 14),
         FilledButton.icon(onPressed: ocupado ? null : _escolher,
           icon: const Icon(Icons.photo_library_outlined), label: const Text('Escolher imagem')),

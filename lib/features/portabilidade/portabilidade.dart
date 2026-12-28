@@ -9,6 +9,7 @@ import '../progresso/metas_repository.dart';
 import '../caderno/anotacoes_repository.dart';
 
 const limiteArquivoWeb = 5 * 1024 * 1024;
+const limiteJsonBackup = 50 * 1024 * 1024;
 typedef Objeto = Map<String, dynamic>;
 
 Objeto _obj(dynamic v) {
@@ -58,13 +59,13 @@ String _escolha(String valor, Iterable<String> opcoes, String padrao) {
   if (!opcoes.contains(valor)) throw FormatException('Valor desconhecido: $valor');
   return valor;
 }
-Objeto lerArquivoWeb(List<int> bytes) {
-  if (bytes.length > limiteArquivoWeb) throw const FormatException('O arquivo excede 5 MB.');
+Objeto lerArquivoWeb(List<int> bytes, {bool backup = false}) {
+  if (bytes.length > (backup ? limiteJsonBackup : limiteArquivoWeb)) throw const FormatException('O arquivo JSON excede o limite permitido.');
   final dados = _obj(jsonDecode(utf8.decode(bytes)));
   if (dados['formato'] != 'academic-tracker' || dados['versao'] != 1) {
     throw const FormatException('Selecione uma exportação JSON do Cotidia Web (versão 1).');
   }
-  for (final k in ['itens','registros','sessoes','cartoes','colecoes','consultas','metas_recorte','_anotacoes']) {
+  for (final k in ['itens','registros','sessoes','cartoes','colecoes','consultas','metas_recorte','_anotacoes','_rodadas_revisao']) {
     _lista(dados[k]);
   }
   return dados;
@@ -73,6 +74,7 @@ Objeto lerArquivoWeb(List<int> bytes) {
 class ResumoImportacao {
   int itens = 0, sessoes = 0, cartoes = 0, existentes = 0, colecoes = 0, consultas = 0, anotacoes = 0;
   final avisos = <String>[];
+  final mapaItens = <String,String>{};
   String get descricao => '$itens itens novos · $sessoes sessões novas · $cartoes cartões novos\n'
       '$anotacoes anotações livres novas · $existentes registros já existentes preservados';
 }
@@ -94,9 +96,9 @@ class PortabilidadeRepository {
       DadosWebCompanion.insert(id: const Value(1), json: jsonEncode(extras)));
   }
 
-  Future<ResumoImportacao> importar(Objeto dados, {bool previa = false}) async {
+  Future<ResumoImportacao> importar(Objeto dados, {bool previa = false, bool backup = false}) async {
     // Validação também para consumidores fora da interface.
-    lerArquivoWeb(utf8.encode(jsonEncode(dados)));
+    lerArquivoWeb(utf8.encode(jsonEncode(dados)),backup:backup);
     try {
       return await db.transaction(() async {
         final resumo = await _aplicar(dados);
@@ -162,6 +164,7 @@ class PortabilidadeRepository {
       final id = e?.id ?? origemId ?? const Uuid().v4();
       if (refs.containsValue(id)) throw FormatException('Itens duplicados no arquivo: "$titulo".');
       refs[ref] = id;
+      r.mapaItens[ref] = id;
       final statusOriginal = _str(reg, 'status', max: 30);
       final status = _escolha(statusOriginal == 'abandonado' ? 'pausado' : statusOriginal,
         StatusItem.values.map((s) => s.codigo), 'quero_estudar');
@@ -230,7 +233,8 @@ class PortabilidadeRepository {
       final chave = chaveCartao(frente);
       final item = c['item'] == null ? null : vinculo(c['item']);
       if (!chavesCartoes.add(chave)) { r.existentes++; continue; }
-      final id = const Uuid().v4();
+      final id = localId(c) ?? const Uuid().v4();
+      if (await (db.select(db.cartoes)..where((t)=>t.id.equals(id))).getSingleOrNull()!=null) { r.existentes++; continue; }
       final proxima = _dia(c['proxima_revisao']);
       await db.into(db.cartoes).insert(CartoesCompanion.insert(id:id, frente:frente,
         verso:Value(_str(c,'verso',max:5000)), exemplo:Value(_str(c,'exemplo',max:5000)),
@@ -321,6 +325,13 @@ class PortabilidadeRepository {
       }
       extras['metas_anuais']=anuais;
     }
+    if(nativo){
+      for(final rodada in _lista(dados['_rodadas_revisao'])){
+        final id=localId(rodada);
+        if(id==null) throw const FormatException('Rodada de revisão sem ID.');
+        await db.into(db.rodadasRevisao).insert(RodadasRevisaoCompanion.insert(id:id,criadaEm:_momento(rodada['criada_em'])??agora),mode:InsertMode.insertOrIgnore);
+      }
+    }
     await _guardarExtras(extras);
     if (metaItens.isNotEmpty || colecoes.isNotEmpty || consultas.isNotEmpty || extras['meta'] != null ||
         metas.isNotEmpty) {
@@ -330,7 +341,7 @@ class PortabilidadeRepository {
     return r;
   }
 
-  Future<String> exportar() => db.transaction(() async {
+  Future<String> exportar({bool backup = false}) => db.transaction(() async {
     final extras = await _extras();
     final metaItens = _obj(extras['itens'] ?? <String,dynamic>{});
     final metaRegs = _obj(extras['registros'] ?? <String,dynamic>{});
@@ -340,6 +351,7 @@ class PortabilidadeRepository {
     final cartoes = await db.select(db.cartoes).get();
     final topicos = await db.select(db.cartaoTopicos).get();
     final anotacoes = await db.select(db.anotacoes).get();
+    final rodadas = backup ? await db.select(db.rodadasRevisao).get() : <RodadaRevisaoLocal>[];
     final nomePorColecao = <String,String>{for(final c in _lista(extras['colecoes']))
       (c['_id_colecao'] is String ? c['_id_colecao'] as String : 'nome:${c['nome']}'):c['nome'].toString()};
     final colecoes = _lista(extras['colecoes']).map((c) => <String,dynamic>{
@@ -375,11 +387,12 @@ class PortabilidadeRepository {
         'criada_em':s.criadaEm.toUtc().toIso8601String(),
       }).toList(),
       'colecoes':colecoes,'consultas':consultas,
+      if(backup) '_rodadas_revisao':rodadas.map((r)=>{'_id_local':r.id,'criada_em':r.criadaEm.toUtc().toIso8601String()}).toList(),
       '_anotacoes':anotacoes.map((n)=>{'_id_local':n.id,'titulo':n.titulo,'texto':n.texto,
         'item':refs[n.itemId],'colecao':nomePorColecao[n.colecaoId],'topicos':topicosAnotacao(n),'fixada':n.fixada,
         'criado_em':n.criadoEm.toUtc().toIso8601String(),'atualizado_em':n.atualizadoEm.toUtc().toIso8601String()}).toList(),
       'cartoes':cartoes.map((c) => {
-        'frente':c.frente,'verso':c.verso,'exemplo':c.exemplo,'referencia':c.referencia,
+        if(backup) '_id_local':c.id,'frente':c.frente,'verso':c.verso,'exemplo':c.exemplo,'referencia':c.referencia,
         'item':refs[c.itemId],if(nomePorColecao.containsKey(c.colecaoId)) '_colecao':nomePorColecao[c.colecaoId], 'topicos':topicos.where((t)=>t.cartaoId==c.id).map((t)=>t.nome).toList(),
         if(c.proximaRevisao!=null) 'caixa':c.caixa,
         if(c.proximaRevisao!=null) 'proxima_revisao':c.proximaRevisao,
@@ -389,7 +402,7 @@ class PortabilidadeRepository {
       }).toList(),
     };
     final texto = const JsonEncoder.withIndent('  ').convert(dados);
-    lerArquivoWeb(utf8.encode(texto)); // Mesmo limite da aplicação Web.
+    lerArquivoWeb(utf8.encode(texto),backup:backup); // Mesmo limite da aplicação Web.
     return texto;
   });
 }

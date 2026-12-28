@@ -218,7 +218,7 @@ String exportarBibtex(Objeto dados,{String? colecao}) {
     .expand((c)=>_objetos(c,'entradas').map((e)=>e['item'])).toSet();
   String veiculo(dynamic v)=>v is Map? (v['nome']??'').toString(): (v??'').toString();
   String latex(String v)=>v.replaceAllMapped(RegExp(r'[\\{}%&#_$~^]'),(m){
-    const mapa={r'\':r'\textbackslash{}','{':r'\{','}':r'\}','%':r'\%','&':r'\&','#':r'\#','_':r'\_','$':r'\$', '~':r'\textasciitilde{}','^':r'\textasciicircum{}'};
+    const mapa={r'\':r'\textbackslash{}','{':r'\{','}':r'\}','%':r'\%','&':r'\&','#':r'\#','_':r'\_',r'$':r'\$', '~':r'\textasciitilde{}','^':r'\textasciicircum{}'};
     return mapa[m[0]]!;
   }).replaceAll(RegExp(r'\s+'),' ').trim();
   final b=StringBuffer('% Cotidia · bibliografia\n\n');
@@ -253,12 +253,13 @@ String exportarSessoesCsv(Objeto dados){
   final itens={for(final i in _objetos(dados,'itens')) i['ref']:i};
   // Prefixo evita executar fórmulas quando um CSV é aberto em planilha.
   String seguro(String v)=>RegExp(r'^\s*[=+\-@]').hasMatch(v)?"'$v":v;
-  return ['Data,Início UTC,Minutos,Item,Tipo,Posição,Nota',
+  final linhas=['Data,Início UTC,Minutos,Item,Tipo,Posição,Nota',
     for(final s in _objetos(dados,'sessoes')) _csv([
       _campo(s,'data'),_campo(s,'inicio'),_campo(s,'minutos'),
       seguro(_campo(itens[s['item']]??{},'titulo')),_campo(itens[s['item']]??{},'tipo'),
       _campo(s,'posicao'),seguro(_campo(s,'nota')),
-    ])].join('\r\n')+'\r\n';
+    ])];
+  return '${linhas.join('\r\n')}\r\n';
 }
 
 /// iCalendar: sessões sem horário real viram eventos de dia inteiro.
@@ -266,7 +267,7 @@ String exportarSessoesIcs(Objeto dados){
   final itens={for(final i in _objetos(dados,'itens')) i['ref']:i};
   String esc(String v)=>v.replaceAll(r'\',r'\\').replaceAll('\r\n','\n').replaceAll('\r','\n')
     .replaceAll('\n',r'\n').replaceAll(';',r'\;').replaceAll(',',r'\,');
-  String instante(DateTime d)=>d.toUtc().toIso8601String().split('.').first.replaceAll('-','').replaceAll(':','')+'Z';
+  String instante(DateTime d)=>'${d.toUtc().toIso8601String().split('.').first.replaceAll('-','').replaceAll(':','')}Z';
   String dia(DateTime d)=>'${d.year.toString().padLeft(4,'0')}${d.month.toString().padLeft(2,'0')}${d.day.toString().padLeft(2,'0')}';
   final carimbo=instante(DateTime.tryParse(_campo(dados,'exportado_em'))??DateTime.now());
   final linhas=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cotidia//Sessoes//PT','CALSCALE:GREGORIAN'];
@@ -293,5 +294,5 @@ String exportarSessoesIcs(Objeto dados){
     }
     return b.toString();
   }
-  return linhas.map(dobrar).join('\r\n')+'\r\n';
+  return '${linhas.map(dobrar).join('\r\n')}\r\n';
 }

@@ -104,15 +104,16 @@ class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
 }
 
 class EditorAnotacao extends ConsumerStatefulWidget{
-  const EditorAnotacao({super.key,this.nota,this.itemId,this.colecaoId});
+  const EditorAnotacao({super.key,this.nota,this.itemId,this.colecaoId,this.tituloInicial='',this.textoInicial=''});
   final AnotacaoLocal? nota;
   final String? itemId,colecaoId;
+  final String tituloInicial,textoInicial;
   @override
   ConsumerState<EditorAnotacao> createState()=>_EditorAnotacaoState();
 }
 class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
-  late final titulo=TextEditingController(text:widget.nota?.titulo??'');
-  late final texto=TextEditingController(text:widget.nota?.texto??'');
+  late final titulo=TextEditingController(text:widget.nota?.titulo??widget.tituloInicial);
+  late final texto=TextEditingController(text:widget.nota?.texto??widget.textoInicial);
   late final topicos=TextEditingController(text:widget.nota==null?'':topicosAnotacao(widget.nota!).join(', '));
   late String? itemId=widget.nota?.itemId??widget.itemId,colecaoId=widget.nota?.colecaoId??widget.colecaoId;
   late bool fixada=widget.nota?.fixada??false;
