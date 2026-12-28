@@ -195,10 +195,103 @@ String exportarMarkdown(Objeto dados) {
       b.writeln('### ${_campo(s,'data')} · ${_campo(s,'minutos')} min\n\n${_campo(s,'nota')}\n');
     }
   }
+  b.writeln('## Anotações livres\n');
+  for(final n in _objetos(dados,'_anotacoes')) {
+    b.writeln('### ${_campo(n,'titulo')}\n');
+    if(_campo(n,'colecao').isNotEmpty) b.writeln('Coleção: ${_campo(n,'colecao')}\n');
+    b.writeln('${_campo(n,'texto')}\n');
+  }
   b.writeln('## Cartões\n');
   for(final c in _objetos(dados,'cartoes')) {
     b.writeln('### ${_campo(c,'frente')}\n\n${_campo(c,'verso')}\n');
     for(final k in ['exemplo','referencia']) { if(_campo(c,k).isNotEmpty) b.writeln('${_campo(c,k)}\n'); }
   }
   return b.toString();
+}
+
+
+/// Bibliografia local em BibTeX, sem consultar serviço externo.
+String exportarBibtex(Objeto dados,{String? colecao}) {
+  final itens=_objetos(dados,'itens');
+  final colecoes=_objetos(dados,'colecoes');
+  final ids=colecao==null?null:colecoes.where((c)=>c['nome']==colecao)
+    .expand((c)=>_objetos(c,'entradas').map((e)=>e['item'])).toSet();
+  String veiculo(dynamic v)=>v is Map? (v['nome']??'').toString(): (v??'').toString();
+  String latex(String v)=>v.replaceAllMapped(RegExp(r'[\\{}%&#_$~^]'),(m){
+    const mapa={r'\':r'\textbackslash{}','{':r'\{','}':r'\}','%':r'\%','&':r'\&','#':r'\#','_':r'\_','$':r'\$', '~':r'\textasciitilde{}','^':r'\textasciicircum{}'};
+    return mapa[m[0]]!;
+  }).replaceAll(RegExp(r'\s+'),' ').trim();
+  final b=StringBuffer('% Cotidia · bibliografia\n\n');
+  var n=0;
+  for(final i in itens.where((i)=>(ids==null||ids.contains(i['ref']))&&i['tipo']!='pratica')){
+    final tipo=switch(i['tipo']){
+      'artigo'=>'article','livro'=>'book','capitulo'=>'incollection',
+      'tese'=>i['grau']=='mestrado'?'mastersthesis':'phdthesis',_=>'misc',
+    };
+    final autores=_objetos(i,'autores').map((a)=>[_campo(a,'sobrenome'),_campo(a,'nome')].where((v)=>v.isNotEmpty).join(', ')).where((a)=>a.isNotEmpty).join(' and ');
+    final onde=veiculo(i['onde']),editora=veiculo(i['editora']);
+    final campos=<String,String>{
+      'title':_campo(i,'titulo'),'author':autores,'year':_campo(i,'ano'),
+      if(tipo=='article') 'journal':onde,
+      if(tipo=='incollection') 'booktitle':_campo(i,'titulo_obra').isEmpty?onde:_campo(i,'titulo_obra'),
+      if(tipo=='book'||tipo=='incollection') 'publisher':editora.isEmpty?onde:editora,
+      if(tipo=='phdthesis'||tipo=='mastersthesis') 'school':onde,
+      if(tipo=='misc') 'howpublished':onde,
+      'volume':_campo(i,'volume'),'number':_campo(i,'numero'),'pages':_campo(i,'paginas'),
+      'edition':_campo(i,'edicao'),'doi':_campo(i,'doi'),'isbn':_campo(i,'isbn'),'url':_campo(i,'url'),
+    };
+    b.writeln('@$tipo{cotidia${++n},');
+    for(final e in campos.entries.where((e)=>e.value.trim().isNotEmpty)){
+      b.writeln('  ${e.key} = {${latex(e.value)}},');
+    }
+    b.writeln('}\n');
+  }
+  return b.toString();
+}
+
+String exportarSessoesCsv(Objeto dados){
+  final itens={for(final i in _objetos(dados,'itens')) i['ref']:i};
+  // Prefixo evita executar fórmulas quando um CSV é aberto em planilha.
+  String seguro(String v)=>RegExp(r'^\s*[=+\-@]').hasMatch(v)?"'$v":v;
+  return ['Data,Início UTC,Minutos,Item,Tipo,Posição,Nota',
+    for(final s in _objetos(dados,'sessoes')) _csv([
+      _campo(s,'data'),_campo(s,'inicio'),_campo(s,'minutos'),
+      seguro(_campo(itens[s['item']]??{},'titulo')),_campo(itens[s['item']]??{},'tipo'),
+      _campo(s,'posicao'),seguro(_campo(s,'nota')),
+    ])].join('\r\n')+'\r\n';
+}
+
+/// iCalendar: sessões sem horário real viram eventos de dia inteiro.
+String exportarSessoesIcs(Objeto dados){
+  final itens={for(final i in _objetos(dados,'itens')) i['ref']:i};
+  String esc(String v)=>v.replaceAll(r'\',r'\\').replaceAll('\r\n','\n').replaceAll('\r','\n')
+    .replaceAll('\n',r'\n').replaceAll(';',r'\;').replaceAll(',',r'\,');
+  String instante(DateTime d)=>d.toUtc().toIso8601String().split('.').first.replaceAll('-','').replaceAll(':','')+'Z';
+  String dia(DateTime d)=>'${d.year.toString().padLeft(4,'0')}${d.month.toString().padLeft(2,'0')}${d.day.toString().padLeft(2,'0')}';
+  final carimbo=instante(DateTime.tryParse(_campo(dados,'exportado_em'))??DateTime.now());
+  final linhas=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cotidia//Sessoes//PT','CALSCALE:GREGORIAN'];
+  var n=0;
+  for(final s in _objetos(dados,'sessoes')){
+    final data=DateTime.tryParse(_campo(s,'data')), min=int.tryParse(_campo(s,'minutos'));
+    if(data==null||min==null||min<=0) continue;
+    final inicio=DateTime.tryParse(_campo(s,'inicio'));
+    final i=itens[s['item']]??{};
+    final id=_campo(s,'_id_local');
+    linhas.addAll(['BEGIN:VEVENT','UID:${id.isEmpty?'sessao-${_campo(s,'data')}-${++n}':esc(id)}@cotidia.local','DTSTAMP:$carimbo',
+      if(inicio!=null) ...['DTSTART:${instante(inicio)}','DTEND:${instante(inicio.add(Duration(minutes:min)))}']
+      else ...['DTSTART;VALUE=DATE:${dia(data)}','DTEND;VALUE=DATE:${dia(DateTime(data.year,data.month,data.day+1))}','TRANSP:TRANSPARENT'],
+      'SUMMARY:${esc(_campo(i,'titulo'))}','DESCRIPTION:${esc('$min min\n${_campo(s,'nota')}')}','END:VEVENT']);
+  }
+  linhas.add('END:VCALENDAR');
+  // RFC 5545: quebras por octetos, sem dividir caracteres UTF-8.
+  String dobrar(String l){
+    final b=StringBuffer();var bytes=0;
+    for(final rune in l.runes){
+      final c=String.fromCharCode(rune),len=utf8.encode(c).length;
+      if(bytes+len>75){b.write('\r\n ');bytes=1;}
+      b.write(c);bytes+=len;
+    }
+    return b.toString();
+  }
+  return linhas.map(dobrar).join('\r\n')+'\r\n';
 }

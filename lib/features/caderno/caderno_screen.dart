@@ -9,18 +9,19 @@ import '../../core/ui/identidade.dart';
 import '../cartoes/cartoes_repository.dart';
 import '../estudo/cronometro_widget.dart';
 import 'diario.dart';
+import 'anotacoes_screen.dart';
 
 void abrirCaderno(BuildContext context, String itemId) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
       Scaffold(appBar: AppBar(title: const Text('Caderno do item')),
         body: Column(children: [const FaixaCronometro(),
           Expanded(child: CadernoScreen(itemId: itemId == idPraticaRevisao ? null : itemId,
-            abaInicial: itemId == idPraticaRevisao ? 1 : 0))]))));
+            abaInicial: itemId == idPraticaRevisao ? 2 : 0))]))));
 
-void abrirCartao(BuildContext context, {CartaoComTopicos? cartao, String? itemId,
+void abrirCartao(BuildContext context, {CartaoComTopicos? cartao, String? itemId, String? colecaoId,
     String frente = '', String verso = '', String referencia = ''}) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-      EditorCartao(cartao: cartao, itemId: itemId, frente: frente, verso: verso, referencia: referencia)));
+      EditorCartao(cartao: cartao, itemId: itemId, colecaoId: colecaoId, frente: frente, verso: verso, referencia: referencia)));
 
 List<ItemLocal> _itens(WidgetRef ref) => [
   ...ref.watch(itensProvider(false)).value ?? <ItemLocal>[],
@@ -32,21 +33,21 @@ void _erro(BuildContext context, Object e) =>
       e is FormatException ? e.message : 'Não foi possível concluir a operação.')));
 
 class CadernoScreen extends StatelessWidget {
-  const CadernoScreen({super.key, this.itemId, this.abaInicial = 0});
-  final String? itemId;
+  const CadernoScreen({super.key, this.itemId, this.colecaoId, this.abaInicial = 0});
+  final String? itemId,colecaoId;
   final int abaInicial;
   @override
-  Widget build(BuildContext context) => DefaultTabController(length: 2, initialIndex: abaInicial,
+  Widget build(BuildContext context) => DefaultTabController(length: 3, initialIndex: abaInicial,
     child: Column(children: [
-      const TabBar(tabs: [Tab(text: 'Diário'), Tab(text: 'Cartões')]),
-      Expanded(child: TabBarView(children: [DiarioScreen(itemId: itemId),
-        CartoesScreen(itemId: itemId)])),
+      const TabBar(tabs: [Tab(text: 'Diário'), Tab(text:'Anotações'), Tab(text: 'Cartões')]),
+      Expanded(child: TabBarView(children: [DiarioScreen(itemId: itemId,colecaoId:colecaoId),
+        AnotacoesScreen(itemId:itemId,colecaoId:colecaoId),CartoesScreen(itemId: itemId,colecaoId:colecaoId)])),
     ]));
 }
 
 class DiarioScreen extends ConsumerStatefulWidget {
-  const DiarioScreen({super.key, this.itemId});
-  final String? itemId;
+  const DiarioScreen({super.key, this.itemId,this.colecaoId});
+  final String? itemId,colecaoId;
   @override
   ConsumerState<DiarioScreen> createState() => _DiarioScreenState();
 }
@@ -57,13 +58,14 @@ class _DiarioScreenState extends ConsumerState<DiarioScreen> {
   @override
   Widget build(BuildContext context) {
     final itens = {for (final i in _itens(ref)) i.id: i.titulo};
+    final membros = widget.colecaoId==null?null:(ref.watch(colecoesProvider).value??[]).where((c)=>c.id==widget.colecaoId).expand((c)=>c.entradas.map((e)=>e.itemId)).toSet();
     return ref.watch(todasSessoesProvider).when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (_, _) => const Center(child: Text('Não foi possível carregar o diário.')),
       data: (sessoes) {
         final lista = sessoes.where((s) => s.nota.trim().isNotEmpty &&
           !s.nota.startsWith(prefixoNotaRevisao) &&
-          (widget.itemId == null || s.itemId == widget.itemId)).toList()
+          (widget.itemId == null || s.itemId == widget.itemId) && (membros==null||membros.contains(s.itemId))).toList()
           ..sort((a, b) {
             final d = b.data.compareTo(a.data);
             return d == 0 ? b.criadaEm.compareTo(a.criadaEm) : d;
@@ -108,14 +110,14 @@ class _DiarioScreenState extends ConsumerState<DiarioScreen> {
                                 _erro(context, const FormatException('Selecione um trecho de até 5.000 caracteres.'));
                                 return;
                               }
-                              abrirCartao(context, itemId: s.itemId,
+                              abrirCartao(context, itemId: s.itemId,colecaoId:widget.colecaoId,
                                 frente: b.tipo == TipoNota.duvida && texto.length <= 500 ? texto : '',
                                 verso: b.tipo == TipoNota.duvida && texto.length <= 500 ? '' : texto,
                                 referencia: s.posicao == null ? s.data : 'Posição ${s.posicao}');
                             }),
                         ])),
                     Align(alignment: Alignment.centerRight, child: TextButton.icon(
-                      onPressed: () => abrirCartao(context, itemId: s.itemId,
+                      onPressed: () => abrirCartao(context, itemId: s.itemId,colecaoId:widget.colecaoId,
                         frente: b.tipo == TipoNota.duvida && b.texto.length <= 500 ? b.texto : '',
                         verso: b.tipo == TipoNota.duvida && b.texto.length <= 500 ? '' : b.texto,
                         referencia: s.posicao == null ? s.data : 'Posição ${s.posicao}'),
@@ -129,8 +131,8 @@ class _DiarioScreenState extends ConsumerState<DiarioScreen> {
 }
 
 class CartoesScreen extends ConsumerStatefulWidget {
-  const CartoesScreen({super.key, this.itemId});
-  final String? itemId;
+  const CartoesScreen({super.key, this.itemId,this.colecaoId});
+  final String? itemId,colecaoId;
   @override
   ConsumerState<CartoesScreen> createState() => _CartoesScreenState();
 }
@@ -138,6 +140,7 @@ class CartoesScreen extends ConsumerStatefulWidget {
 class _CartoesScreenState extends ConsumerState<CartoesScreen> {
   String busca = '';
   String fonte = '';
+  String filtroColecao = '';
   String topico = '';
   bool somenteHoje = false;
   @override
@@ -145,14 +148,18 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
     final hoje = ref.watch(diaAtualProvider).value ?? DateTime.now();
     final itens = _itens(ref);
     final nomes = {for (final i in itens) i.id: i.titulo};
+    final cs=ref.watch(colecoesProvider).value??[];
+    final nomesColecao={for(final c in cs)c.id:c.nome};
+    final colecao=filtroColecao==':sem'||nomesColecao.containsKey(filtroColecao)?filtroColecao:'';
     return ref.watch(cartoesProvider).when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (_, _) => const Center(child: Text('Não foi possível carregar os cartões.')),
       data: (todos) {
-        final base = todos.where((c) => widget.itemId == null || c.cartao.itemId == widget.itemId).toList();
+        final base = todos.where((c) => (widget.itemId == null || c.cartao.itemId == widget.itemId) && (widget.colecaoId==null||c.cartao.colecaoId==widget.colecaoId)).toList();
         final topicos = base.expand((c) => c.topicos).toSet().toList()..sort();
         final selecionado = topico == ':sem' || topicos.contains(topico) ? topico : '';
         final lista = base.where((c) =>
+          (colecao.isEmpty||(colecao==':sem'?c.cartao.colecaoId==null:c.cartao.colecaoId==colecao)) &&
           (fonte.isEmpty || (fonte == ':sem' ? c.cartao.itemId == null : c.cartao.itemId == fonte)) &&
           (selecionado.isEmpty || (selecionado == ':sem' ? c.topicos.isEmpty : c.topicos.contains(selecionado))) &&
           [c.cartao.frente, c.cartao.verso, c.cartao.exemplo, ...c.topicos].any((t) => t.toLowerCase().contains(busca))).toList();
@@ -173,7 +180,7 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
                   Text('$vencidos', style: Theme.of(context).textTheme.headlineMedium),
                   Text('para revisar · ${lista.length} cartões', style: Theme.of(context).textTheme.bodySmall),
                 ])),
-                OutlinedButton.icon(onPressed: () => abrirCartao(context, itemId: widget.itemId),
+                OutlinedButton.icon(onPressed: () => abrirCartao(context, itemId: widget.itemId,colecaoId:widget.colecaoId),
                   icon: const Icon(Icons.add), label: const Text('Novo')),
               ]),
               const SizedBox(height: 12),
@@ -187,7 +194,7 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
             prefixIcon: Icon(Icons.search)), onChanged: (v) => setState(() => busca = v.toLowerCase().trim())),
           const SizedBox(height: 8),
           ExpansionTile(title: const Text('Filtros de cartões'), tilePadding: EdgeInsets.zero,
-            initiallyExpanded: fonte.isNotEmpty || topico.isNotEmpty || somenteHoje,
+            initiallyExpanded: fonte.isNotEmpty || topico.isNotEmpty || filtroColecao.isNotEmpty || somenteHoje,
             maintainState: true, children: [
           if (widget.itemId == null) DropdownButtonFormField<String>(
             isExpanded: true, initialValue: fonte, decoration: const InputDecoration(labelText: 'Fonte'),
@@ -195,6 +202,12 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
               const DropdownMenuItem(value: ':sem', child: Text('Sem fonte')),
               ...itens.map((i) => DropdownMenuItem(value: i.id, child: Text(i.titulo, overflow: TextOverflow.ellipsis)))],
             onChanged: (v) => setState(() => fonte = v ?? '')),
+          if(widget.colecaoId==null&&cs.isNotEmpty) DropdownButtonFormField<String>(
+            key:ValueKey(cs.map((c)=>c.id).join('|')),isExpanded:true,initialValue:colecao,
+            decoration:const InputDecoration(labelText:'Coleção'),
+            items:[const DropdownMenuItem(value:'',child:Text('Todas')),const DropdownMenuItem(value:':sem',child:Text('Sem coleção')),
+              for(final c in cs) DropdownMenuItem(value:c.id,child:Text(c.nome,overflow:TextOverflow.ellipsis))],
+            onChanged:(v)=>setState(()=>filtroColecao=v??'')),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(key: ValueKey(topicos.join('|')), isExpanded: true,
             initialValue: selecionado,
@@ -214,6 +227,7 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
             title: Text(c.cartao.frente, maxLines: 3, overflow: TextOverflow.ellipsis),
             subtitle: Text([
               if (c.cartao.itemId != null) nomes[c.cartao.itemId] ?? 'Fonte',
+              if(nomesColecao[c.cartao.colecaoId]!=null) nomesColecao[c.cartao.colecaoId]!,
               ...c.topicos, 'Caixa ${c.cartao.caixa}',
               venceHoje(c.cartao, hoje) ? 'Revisar hoje' :
                 'Próxima: ${c.cartao.proximaRevisao!.split('-').reversed.join('/')}',
@@ -224,10 +238,10 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
 }
 
 class EditorCartao extends ConsumerStatefulWidget {
-  const EditorCartao({super.key, this.cartao, this.itemId, this.frente = '',
+  const EditorCartao({super.key, this.cartao, this.itemId,this.colecaoId, this.frente = '',
     this.verso = '', this.referencia = ''});
   final CartaoComTopicos? cartao;
-  final String? itemId;
+  final String? itemId,colecaoId;
   final String frente, verso, referencia;
   @override
   ConsumerState<EditorCartao> createState() => _EditorCartaoState();
@@ -240,6 +254,7 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
   late final referencia = TextEditingController(text: widget.cartao?.cartao.referencia ?? widget.referencia);
   late final topicos = TextEditingController(text: widget.cartao?.topicos.join(', ') ?? '');
   late String? itemId = widget.cartao?.cartao.itemId ?? widget.itemId;
+  late String? colecaoId=widget.cartao?.cartao.colecaoId??widget.colecaoId;
   bool salvando = false;
   @override
   void dispose() {
@@ -251,7 +266,8 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
     try {
       await ref.read(cartoesRepositoryProvider).salvar(id: widget.cartao?.cartao.id,
         frente: frente.text, verso: verso.text, exemplo: exemplo.text,
-        referencia: referencia.text, itemId: itemId, topicos: topicos.text.split(','));
+        referencia: referencia.text, itemId: itemId, topicos: topicos.text.split(','),
+        colecaoId:colecaoId,alterarColecao:true);
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -263,6 +279,7 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
   @override
   Widget build(BuildContext context) {
     final itens = _itens(ref);
+    final cs=ref.watch(colecoesProvider).value??[];
     return Scaffold(appBar: AppBar(title: Text(widget.cartao == null ? 'Novo cartão' : 'Editar cartão')),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         TextField(controller: frente, maxLength: 500, minLines: 2, maxLines: 5,
@@ -281,6 +298,11 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
             ...itens.map((i) => DropdownMenuItem(value: i.id, child: Text(i.titulo, overflow: TextOverflow.ellipsis)))],
           onChanged: (v) => setState(() => itemId = v == '' ? null : v)),
         const SizedBox(height: 12),
+        DropdownButtonFormField<String>(key:ValueKey(cs.map((c)=>c.id).join('|')),isExpanded:true,
+          initialValue:cs.any((c)=>c.id==colecaoId)?colecaoId:'',decoration:const InputDecoration(labelText:'Coleção (opcional)'),
+          items:[const DropdownMenuItem(value:'',child:Text('Sem coleção')),for(final c in cs) DropdownMenuItem(value:c.id,child:Text(c.nome,overflow:TextOverflow.ellipsis))],
+          onChanged:(v)=>setState(()=>colecaoId=v==''?null:v)),
+        const SizedBox(height:12),
         TextField(controller: referencia, maxLength: 100,
           decoration: const InputDecoration(labelText: 'Referência (página, capítulo...)')),
         const SizedBox(height: 12),

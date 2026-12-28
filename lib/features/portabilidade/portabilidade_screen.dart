@@ -44,12 +44,30 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     final (texto, extensao) = switch (formato) {
       'Anki' => (exportarAnki(dados), 'txt'),
       'Notion' => (exportarNotion(dados), 'csv'),
+      'Sessões CSV' => (exportarSessoesCsv(dados),'csv'),
+      'Calendário' => (exportarSessoesIcs(dados),'ics'),
       _ => (exportarMarkdown(dados), 'md'),
     };
     final caminho = await FilePicker.platform.saveFile(dialogTitle: 'Exportar $formato',
       fileName: 'cotidia-${dataCivil(DateTime.now())}.$extensao',
       bytes: Uint8List.fromList(utf8.encode(texto)));
     if (caminho != null && mounted) setState(() => resultado = 'Arquivo $formato exportado.');
+  });
+
+  Future<void> _exportarBibliografia() => _acao(() async {
+    final dados=lerArquivoWeb(utf8.encode(await ref.read(portabilidadeProvider).exportar()));
+    if(!mounted) return;
+    final colecoes=(dados['colecoes'] as List? ?? []).whereType<Map<String,dynamic>>().toList();
+    var escolha='';
+    final recorte=await showDialog<String>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(
+      title:const Text('Exportar BibTeX'),content:DropdownButtonFormField<String>(isExpanded:true,initialValue:escolha,
+        items:[const DropdownMenuItem(value:'',child:Text('Toda a biblioteca')),for(final c in colecoes) DropdownMenuItem(value:c['nome'] as String,child:Text(c['nome'] as String,overflow:TextOverflow.ellipsis))],
+        onChanged:(v)=>set(()=>escolha=v??'')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,escolha),child:const Text('Exportar'))])));
+    if(recorte==null||!mounted) return;
+    final texto=exportarBibtex(dados,colecao:recorte.isEmpty?null:recorte);
+    final caminho=await FilePicker.platform.saveFile(dialogTitle:'Exportar BibTeX',fileName:'cotidia-bibliografia.bib',bytes:Uint8List.fromList(utf8.encode(texto)));
+    if(caminho!=null&&mounted) setState(()=>resultado='Bibliografia BibTeX exportada.');
   });
 
   Future<void> _importar([String formato = 'JSON']) => _acao(() async {
@@ -126,6 +144,12 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
         title: const Text('Caderno Markdown'), subtitle: const Text('Obsidian, Notion e outros editores'),
         trailing: const Icon(Icons.download_outlined),
         onTap: ocupado ? null : () => _exportarExterno('Markdown'))),
+      Card(child:ListTile(leading:const Icon(Icons.menu_book_outlined),title:const Text('Bibliografia BibTeX'),
+        subtitle:const Text('Biblioteca inteira ou uma coleção · Zotero, JabRef, LaTeX'),trailing:const Icon(Icons.download_outlined),onTap:ocupado?null:_exportarBibliografia)),
+      Card(child:ListTile(leading:const Icon(Icons.table_chart_outlined),title:const Text('Sessões CSV'),
+        subtitle:const Text('Planilhas e análise de dados'),trailing:const Icon(Icons.download_outlined),onTap:ocupado?null:()=>_exportarExterno('Sessões CSV'))),
+      Card(child:ListTile(leading:const Icon(Icons.calendar_month_outlined),title:const Text('Sessões iCalendar (.ics)'),
+        subtitle:const Text('Calendários; sessões sem horário aparecem no dia inteiro'),trailing:const Icon(Icons.download_outlined),onTap:ocupado?null:()=>_exportarExterno('Calendário'))),
       if (ocupado) const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator()),
       if (resultado != null) Padding(padding: const EdgeInsets.symmetric(vertical: 16),
         child: SelectableText(resultado!)),

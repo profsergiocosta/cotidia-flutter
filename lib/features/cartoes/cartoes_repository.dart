@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/database/app_database.dart';
 import '../biblioteca/regras_item.dart';
+import '../colecoes/colecoes_repository.dart';
 import 'leitner.dart';
 
 const idPraticaRevisao = 'cotidia:revisao-cartoes';
@@ -55,7 +56,10 @@ class CartoesRepository {
 
   Future<String> salvar({String? id, required String frente, String verso = '',
       String exemplo = '', String referencia = '', String? itemId,
-      List<String> topicos = const []}) => db.transaction(() async {
+      List<String> topicos = const [], String? colecaoId, bool alterarColecao = false}) => db.transaction(() async {
+    if(colecaoId!=null && !(await ColecoesRepository(db).listar()).any((c)=>c.id==colecaoId)) {
+      throw const FormatException('Coleção não encontrada.');
+    }
     frente = frente.trim();
     verso = verso.trim();
     exemplo = exemplo.trim();
@@ -80,6 +84,7 @@ class CartoesRepository {
     final dados = CartoesCompanion(
       id: Value(cid), frente: Value(frente), verso: Value(verso), exemplo: Value(exemplo),
       referencia: Value(referencia), itemId: Value(itemId), chave: Value(chave),
+      colecaoId: alterarColecao || colecaoId!=null ? Value(colecaoId) : const Value.absent(),
       criadoEm: id == null ? Value(agora) : const Value.absent(), atualizadoEm: Value(agora));
     if (id == null) {
       await db.into(db.cartoes).insert(dados);

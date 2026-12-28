@@ -106,10 +106,14 @@ class ColecoesRepository {
     return novoId;
   });
 
-  Future<void> excluir(String id) => _editar((extras, cs) {
+  Future<void> excluir(String id) => db.transaction(() async {
+    await _editar((extras, cs) {
     final c = _encontrar(cs,id);
     extras['metas_recorte'] = _lista(extras['metas_recorte']).where((m) => m['colecao'] != c['nome']).toList();
     cs.remove(c);
+    });
+    await (db.update(db.cartoes)..where((t)=>t.colecaoId.equals(id))).write(const CartoesCompanion(colecaoId:Value(null)));
+    await (db.update(db.anotacoes)..where((t)=>t.colecaoId.equals(id))).write(const AnotacoesCompanion(colecaoId:Value(null)));
   });
 
   Future<void> adicionar(String id, Iterable<String> ids) => db.transaction(() async {

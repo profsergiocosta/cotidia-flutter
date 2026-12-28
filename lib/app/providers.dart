@@ -9,6 +9,7 @@ import '../features/portabilidade/portabilidade.dart';
 import '../features/colecoes/colecoes_repository.dart';
 import '../features/producoes/producoes_repository.dart';
 import '../features/progresso/metas_repository.dart';
+import '../features/caderno/anotacoes_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
@@ -56,3 +57,6 @@ final dadosProducaoProvider = StreamProvider<DadosProducao>((ref) => ref.watch(p
 
 final metasRepositoryProvider=Provider<MetasRepository>((ref)=>MetasRepository(ref.watch(databaseProvider)));
 final metasProvider=StreamProvider<MetasLocais>((ref)=>ref.watch(metasRepositoryProvider).observar());
+
+final anotacoesRepositoryProvider=Provider<AnotacoesRepository>((ref)=>AnotacoesRepository(ref.watch(databaseProvider)));
+final anotacoesProvider=StreamProvider<List<AnotacaoLocal>>((ref)=>ref.watch(anotacoesRepositoryProvider).observar());

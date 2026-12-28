@@ -17,7 +17,7 @@ permanece em um repositório separado.
 - Minhas produções, com sugestões por autoria e etapas independentes do estudo.
 - Cronômetro, foco de 25 minutos, notificações e registro de sessões.
 - Hábitos, metas semanais, ofensiva e calendário de constância.
-- Caderno de anotações, cartões e revisão espaçada Leitner.
+- Caderno com diário, anotações livres em Markdown, cartões e revisão espaçada Leitner.
 - Importação e exportação JSON compatíveis com a Web; intercâmbio de cartões com Anki e Notion, exportação Markdown.
 - Compartilhamento de texto de outros aplicativos para criação de cartões.
 - Links de estudo que podem abrir aplicativos externos associados.
@@ -227,3 +227,11 @@ Na Biblioteca, a aba Produções reúne obras próprias. Em Mais opções > Meu 
 - Progresso > Histórico permite abrir sessões por data ou todas; também no detalhe do item. Editar/remover corrige as estatísticas, não reescreve o estado ou posição atual do item.
 - Exclusão definitiva do item com confirmação: sessões e vínculos são removidos, cartões ficam sem item; cronômetro ativo e prática automática de revisão protegidos. Preferir arquivar para manter histórico.
 - Sem migração do esquema. As metas usam os dados extras existentes.
+
+### Caderno aberto e formatos de intercâmbio (0.16.0)
+- Caderno: Diário, Anotações e Cartões. Anotações livres têm título, texto Markdown, tópicos, fixação, busca e associação opcional a item e coleção. Cartões também podem ser vinculados diretamente a uma coleção (um vínculo opcional por cartão/anotação). No detalhe da coleção acesse suas anotações e cartões.
+- Anotações: importar um arquivo Markdown/TXT UTF-8 como rascunho editável, exportar as notas do recorte exibido, criar cartão com o texto ou trecho selecionado. A prévia local mostra títulos, listas e checklists básicos, não é um renderizador Markdown completo.
+- JSON Android v1: campos adicionais opcionais para anotações livres e coleção de cartões; referências por nome da coleção e ID/ref de item. Importar não sobrescreve dados existentes. A Web ignora os campos extras, portanto guarde o backup Android original para restaurá-los.
+- BibTeX: bibliografia toda ou de uma coleção (exceto práticas), usando autores, DOI, ISBN e metadados já cadastrados. CSV das sessões com proteção básica contra fórmulas de planilha; iCalendar com duração e horário real quando disponível, eventos de dia inteiro quando ausente. Esses três formatos são exportação, não importação ou sincronização.
+- Migração 4 → 5: nova tabela de anotações e coluna opcional de coleção em cartões. Excluir uma coleção desvincula anotações e cartões; excluir um item desvincula anotações e cartões. Sem serviço externo.
+- Limite atual do JSON: 5 MB; backup completo com capas continua planejado.

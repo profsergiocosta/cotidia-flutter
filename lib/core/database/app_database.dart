@@ -62,6 +62,7 @@ class Sessoes extends Table {
 @DataClassName('CartaoLocal')
 class Cartoes extends Table {
   TextColumn get id => text()();
+  TextColumn get colecaoId => text().nullable()();
   TextColumn get itemId => text().nullable().references(Itens, #id, onDelete: KeyAction.setNull)();
   TextColumn get frente => text().withLength(min: 1, max: 1000)();
   TextColumn get verso => text().withDefault(const Constant(''))();
@@ -120,11 +121,27 @@ class DadosWeb extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Itens, Sessoes, Cartoes, Cronometros, CartaoTopicos, RodadasRevisao, DadosWeb])
+@DataClassName('AnotacaoLocal')
+class Anotacoes extends Table {
+  TextColumn get id => text()();
+  TextColumn get titulo => text().withLength(min:1,max:200)();
+  TextColumn get texto => text().withDefault(const Constant(''))();
+  TextColumn get itemId => text().nullable().references(Itens,#id,onDelete:KeyAction.setNull)();
+  // Coleções estão em DadosWeb; o repositório valida e desfaz vínculos ao excluir.
+  TextColumn get colecaoId => text().nullable()();
+  TextColumn get topicosJson => text().withDefault(const Constant('[]'))();
+  BoolColumn get fixada => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get criadoEm => dateTime()();
+  DateTimeColumn get atualizadoEm => dateTime()();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [Itens, Sessoes, Cartoes, Cronometros, CartaoTopicos, RodadasRevisao, DadosWeb, Anotacoes])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -144,6 +161,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 4) {
         await m.createTable(dadosWeb);
+      }
+      if (from < 5) {
+        await m.addColumn(cartoes,cartoes.colecaoId);
+        await m.createTable(anotacoes);
       }
     },
     beforeOpen: (_) async => customStatement('PRAGMA foreign_keys = ON'),

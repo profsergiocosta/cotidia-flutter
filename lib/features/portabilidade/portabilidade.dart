@@ -6,6 +6,7 @@ import '../biblioteca/regras_item.dart';
 import '../cartoes/cartoes_repository.dart';
 import '../producoes/producoes_repository.dart';
 import '../progresso/metas_repository.dart';
+import '../caderno/anotacoes_repository.dart';
 
 const limiteArquivoWeb = 5 * 1024 * 1024;
 typedef Objeto = Map<String, dynamic>;
@@ -63,17 +64,17 @@ Objeto lerArquivoWeb(List<int> bytes) {
   if (dados['formato'] != 'academic-tracker' || dados['versao'] != 1) {
     throw const FormatException('Selecione uma exportação JSON do Cotidia Web (versão 1).');
   }
-  for (final k in ['itens','registros','sessoes','cartoes','colecoes','consultas','metas_recorte']) {
+  for (final k in ['itens','registros','sessoes','cartoes','colecoes','consultas','metas_recorte','_anotacoes']) {
     _lista(dados[k]);
   }
   return dados;
 }
 
 class ResumoImportacao {
-  int itens = 0, sessoes = 0, cartoes = 0, existentes = 0, colecoes = 0, consultas = 0;
+  int itens = 0, sessoes = 0, cartoes = 0, existentes = 0, colecoes = 0, consultas = 0, anotacoes = 0;
   final avisos = <String>[];
   String get descricao => '$itens itens novos · $sessoes sessões novas · $cartoes cartões novos\n'
-      '$existentes registros ou sessões já existentes preservados';
+      '$anotacoes anotações livres novas · $existentes registros já existentes preservados';
 }
 class _Previa implements Exception {
   _Previa(this.resumo);
@@ -223,6 +224,7 @@ class PortabilidadeRepository {
       r.sessoes++;
     }
     final chavesCartoes = (await db.select(db.cartoes).get()).map((c) => c.chave).toSet();
+    final vinculosCartoes = <String,String>{};
     for (final c in _lista(dados['cartoes'])) {
       final frente = _str(c,'frente',max:500,obrigatorio:true).trim();
       final chave = chaveCartao(frente);
@@ -239,6 +241,7 @@ class PortabilidadeRepository {
       for (final t in _topicos(c['topicos'])) {
         await db.into(db.cartaoTopicos).insert(CartaoTopicosCompanion.insert(cartaoId:id,nome:t));
       }
+      if(nativo && c['_colecao']!=null) vinculosCartoes[id]=_str(c,'_colecao',max:200,obrigatorio:true);
       r.cartoes++;
     }
     // Coleções e seções usam o mesmo armazenamento editado pela interface local.
@@ -265,6 +268,34 @@ class PortabilidadeRepository {
           if (!es.any((x) => x['item'] == e['item'])) es.add(e);
         }
         alvo['secoes'] = ss; alvo['entradas'] = es;
+      }
+    }
+    String? colecaoId(dynamic nome) {
+      if(nome==null) return null;
+      if(nome is! String) throw const FormatException('Coleção inválida na anotação ou cartão.');
+      final matches=colecoes.where((c)=>c['nome'].toString().toLowerCase()==nome.toLowerCase());
+      if(matches.isEmpty) throw const FormatException('Coleção da anotação ou cartão não encontrada.');
+      final c=matches.first;
+      return c['_id_colecao'] is String?c['_id_colecao'] as String:'nome:${c['nome']}';
+    }
+    for(final v in vinculosCartoes.entries){
+      await (db.update(db.cartoes)..where((t)=>t.id.equals(v.key))).write(CartoesCompanion(colecaoId:Value(colecaoId(v.value))));
+    }
+    if(nativo){
+      final idsNotas=(await db.select(db.anotacoes).get()).map((n)=>n.id).toSet();
+      for(final n in _lista(dados['_anotacoes'])){
+        final id=localId(n);
+        if(id==null) throw const FormatException('Anotação sem identificador.');
+        if(!idsNotas.add(id)){r.existentes++;continue;}
+        final titulo=_str(n,'titulo',max:200,obrigatorio:true).trim();
+        final texto=_str(n,'texto',max:50000);
+        final tags=_topicos(n['topicos']);
+        if(tags.length>30) throw const FormatException('Muitos tópicos na anotação.');
+        await db.into(db.anotacoes).insert(AnotacoesCompanion.insert(id:id,titulo:titulo,texto:Value(texto),
+          itemId:Value(n['item']==null?null:vinculo(n['item'])),colecaoId:Value(colecaoId(n['colecao'])),
+          topicosJson:Value(jsonEncode(tags)),fixada:Value(n['fixada']==true),
+          criadoEm:_momento(n['criado_em'])??agora,atualizadoEm:_momento(n['atualizado_em'])??agora));
+        r.anotacoes++;
       }
     }
     final consultas = _lista(extras['consultas']);
@@ -308,6 +339,9 @@ class PortabilidadeRepository {
     final sessoes = await db.select(db.sessoes).get();
     final cartoes = await db.select(db.cartoes).get();
     final topicos = await db.select(db.cartaoTopicos).get();
+    final anotacoes = await db.select(db.anotacoes).get();
+    final nomePorColecao = <String,String>{for(final c in _lista(extras['colecoes']))
+      (c['_id_colecao'] is String ? c['_id_colecao'] as String : 'nome:${c['nome']}'):c['nome'].toString()};
     final colecoes = _lista(extras['colecoes']).map((c) => <String,dynamic>{
       ...c,'visibilidade':'privado','entradas':_lista(c['entradas'])
         .where((e) => refs.containsKey(e['item'])).map((e) => {...e,'item':refs[e['item']]}).toList(),
@@ -341,9 +375,12 @@ class PortabilidadeRepository {
         'criada_em':s.criadaEm.toUtc().toIso8601String(),
       }).toList(),
       'colecoes':colecoes,'consultas':consultas,
+      '_anotacoes':anotacoes.map((n)=>{'_id_local':n.id,'titulo':n.titulo,'texto':n.texto,
+        'item':refs[n.itemId],'colecao':nomePorColecao[n.colecaoId],'topicos':topicosAnotacao(n),'fixada':n.fixada,
+        'criado_em':n.criadoEm.toUtc().toIso8601String(),'atualizado_em':n.atualizadoEm.toUtc().toIso8601String()}).toList(),
       'cartoes':cartoes.map((c) => {
         'frente':c.frente,'verso':c.verso,'exemplo':c.exemplo,'referencia':c.referencia,
-        'item':refs[c.itemId],'topicos':topicos.where((t)=>t.cartaoId==c.id).map((t)=>t.nome).toList(),
+        'item':refs[c.itemId],if(nomePorColecao.containsKey(c.colecaoId)) '_colecao':nomePorColecao[c.colecaoId], 'topicos':topicos.where((t)=>t.cartaoId==c.id).map((t)=>t.nome).toList(),
         if(c.proximaRevisao!=null) 'caixa':c.caixa,
         if(c.proximaRevisao!=null) 'proxima_revisao':c.proximaRevisao,
         'revisado_em':c.revisadoEm?.toUtc().toIso8601String(),

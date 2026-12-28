@@ -7,6 +7,7 @@ import '../../core/ui/identidade.dart';
 import '../biblioteca/regras_item.dart';
 import '../estudo/cronometro_widget.dart';
 import 'colecoes_repository.dart';
+import '../caderno/caderno_screen.dart';
 
 Future<void> _executar(BuildContext context, Future<void> Function() acao) async {
   try {
@@ -234,12 +235,16 @@ class ColecaoDetalhe extends ConsumerWidget {
         final achou=lista.where((c)=>c.id==id).toList();
         if(achou.isEmpty) return Scaffold(appBar:AppBar(),body:const Center(child:Text('Coleção não encontrada.')));
         final c=achou.single;
+        final nNotas=(ref.watch(anotacoesProvider).value??[]).where((n)=>n.colecaoId==c.id).length;
+        final nCartoes=(ref.watch(cartoesProvider).value??[]).where((n)=>n.cartao.colecaoId==c.id).length;
+        void caderno(int aba)=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>Scaffold(
+          appBar:AppBar(title:Text(c.nome)),body:Column(children:[const FaixaCronometro(),Expanded(child:CadernoScreen(colecaoId:c.id,abaInicial:aba))]))));
         final visiveis=c.entradas.where((e)=>porId.containsKey(e.itemId)).toList();
         final nomes=c.secoes.map((s)=>s.nome.toLowerCase()).toSet();
         return Scaffold(appBar:AppBar(title:Text(c.nome),actions:[
           IconButton(tooltip:'Editar coleção',icon:const Icon(Icons.edit_outlined),onPressed:()=>_editarColecao(context,repo,c)),
           PopupMenuButton<String>(tooltip:'Mais opções da coleção',onSelected:(_)async{
-            if(await _confirmar(context,'Excluir coleção?','Os itens e seus registros de estudo permanecerão na biblioteca.')&&context.mounted){
+            if(await _confirmar(context,'Excluir coleção?','Itens, sessões, cartões e anotações permanecerão no aplicativo. Os vínculos com esta coleção serão removidos.')&&context.mounted){
               await _executar(context,()async{
                 await repo.excluir(c.id);
                 if(context.mounted) Navigator.pop(context);
@@ -250,6 +255,11 @@ class ColecaoDetalhe extends ConsumerWidget {
           padding:const EdgeInsets.all(16),children:[
             if(c.descricao.isNotEmpty) Text(c.descricao),
             Card(child:Padding(padding:const EdgeInsets.all(14),child:_ProgressoColecao(c:c,itens:itens))),
+            Card(child:Column(children:[
+              ListTile(leading:const Icon(Icons.note_alt_outlined),title:Text('Anotações ($nNotas)'),trailing:const Icon(Icons.chevron_right),onTap:()=>caderno(1)),
+              const Divider(height:1),
+              ListTile(leading:const Icon(Icons.style_outlined),title:Text('Cartões ($nCartoes)'),trailing:const Icon(Icons.chevron_right),onTap:()=>caderno(2)),
+            ])),
             const SizedBox(height:8),
             Wrap(spacing:8,runSpacing:6,children:[
               FilledButton.icon(onPressed:()=>_adicionarItens(context,repo,c,itens),icon:const Icon(Icons.add),label:const Text('Adicionar itens')),
