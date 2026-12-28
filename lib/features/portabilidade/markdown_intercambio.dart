@@ -25,7 +25,9 @@ String _limitarNome(String texto,int limite){
 
 List<String> _partes(String caminho){
   if(caminho.contains('\\')||caminho.startsWith('/')||caminho.contains('\u0000')||
-    RegExp(r'^[a-zA-Z]:').hasMatch(caminho)) throw const FormatException('Caminho inválido no ZIP.');
+    RegExp(r'^[a-zA-Z]:').hasMatch(caminho)) {
+    throw const FormatException('Caminho inválido no ZIP.');
+  }
   final partes=caminho.split('/');
   if(partes.any((p)=>p.isEmpty||p=='.'||p=='..')) throw const FormatException('Caminho inválido no ZIP.');
   return partes;
@@ -92,9 +94,11 @@ ImportacaoExterna importarAnotacoesMarkdown(Uint8List bytes,String nome,{bool or
       'colecao':colecao,'topicos':<String>[],'fixada':false});
     if(notas.length>_maxNotas) throw const FormatException('Limite de 20 mil anotações por importação.');
   }
-  if(notas.isEmpty) throw FormatException(zip
+  if(notas.isEmpty) {
+    throw FormatException(zip
     ?'Nenhuma anotação Markdown válida. Exporte o Notion como Markdown e CSV, com subpáginas. Se houver outro ZIP dentro, extraia-o primeiro.'
     :'A anotação está vazia, não é UTF-8 ou excede 50.000 caracteres.');
+  }
   final dados=<String,dynamic>{'formato':'academic-tracker','versao':1,'_cotidia_offline':1,
     'colecoes':colecoes.values.toList(),'_anotacoes':notas};
   lerArquivoWeb(utf8.encode(jsonEncode(dados)),backup:true);
