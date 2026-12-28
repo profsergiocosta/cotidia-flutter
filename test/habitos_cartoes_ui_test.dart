@@ -6,6 +6,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:cotidia/app/providers.dart';
 import 'package:cotidia/core/database/app_database.dart';
 import 'package:cotidia/features/caderno/caderno_screen.dart';
+import 'package:cotidia/features/colecoes/colecoes_repository.dart';
 import 'package:cotidia/features/cartoes/cartoes_repository.dart';
 import 'package:cotidia/features/habitos/habitos.dart';
 import 'package:cotidia/features/habitos/habitos_widget.dart';
