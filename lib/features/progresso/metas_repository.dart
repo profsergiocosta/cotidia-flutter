@@ -4,9 +4,9 @@ import '../../core/database/app_database.dart';
 import '../biblioteca/regras_item.dart';
 import 'ofensiva.dart';
 
-typedef _Obj = Map<String,dynamic>;
-_Obj _obj(dynamic v) => v is _Obj ? v : <String,dynamic>{};
-List<_Obj> _lista(dynamic v) => v is List ? v.whereType<_Obj>().toList() : [];
+typedef MapaMeta = Map<String,dynamic>;
+MapaMeta _obj(dynamic v) => v is MapaMeta ? v : <String,dynamic>{};
+List<MapaMeta> _lista(dynamic v) => v is List ? v.whereType<MapaMeta>().toList() : [];
 
 class MetaSemanal {
   const MetaSemanal({this.porMinutos = false, this.valor = 4});
@@ -14,7 +14,7 @@ class MetaSemanal {
   final int valor;
   bool get valida => valor >= 1 && valor <= (porMinutos ? 10080 : 7);
   String get rotulo => '$valor ${porMinutos ? 'min' : 'dias'}/semana';
-  _Obj toJson() => {'tipo':porMinutos?'minutos':'dias','valor':valor};
+  MapaMeta toJson() => {'tipo':porMinutos?'minutos':'dias','valor':valor};
   static MetaSemanal? ler(dynamic v) {
     final m = _obj(v);
     final valor = m['valor'];
@@ -34,7 +34,7 @@ class MetaRecorteLocal {
   /// t:tipo ou c:nome da coleção, o mesmo contrato do JSON Web.
   final String chave;
   final MetaSemanal meta;
-  _Obj toJson()=>{...meta.toJson(), if(chave.startsWith('t:')) 'tipo_item':chave.substring(2)
+  MapaMeta toJson()=>{...meta.toJson(), if(chave.startsWith('t:')) 'tipo_item':chave.substring(2)
     else 'colecao':chave.substring(2)};
   static MetaRecorteLocal? ler(dynamic v) {
     final m=_obj(v), meta=MetaSemanal.ler(v);
@@ -58,7 +58,7 @@ class MetaAnualLocal {
   int realizados(Iterable<ItemLocal> itens)=>itens.where((i)=>i.tipo!='pratica' &&
     i.status=='concluido' && (i.concluidoEm?.startsWith('$ano-')??false) &&
     (tipo.isEmpty||i.tipo==tipo)).length;
-  _Obj toJson()=>{'ano':ano,'tipo':tipo,'quantidade':quantidade};
+  MapaMeta toJson()=>{'ano':ano,'tipo':tipo,'quantidade':quantidade};
   static MetaAnualLocal? ler(dynamic v) {
     final m=_obj(v);
     final ano=m['ano'], tipo=m['tipo'], quantidade=m['quantidade'];
@@ -69,7 +69,7 @@ class MetaAnualLocal {
 }
 
 class MetasLocais {
-  MetasLocais(_Obj extras): geral=MetaSemanal.ler(extras['meta'])??const MetaSemanal(),
+  MetasLocais(MapaMeta extras): geral=MetaSemanal.ler(extras['meta'])??const MetaSemanal(),
     recortes=_lista(extras['metas_recorte']).map(MetaRecorteLocal.ler).whereType<MetaRecorteLocal>().toList(),
     anuais=_lista(extras['metas_anuais']).map(MetaAnualLocal.ler).whereType<MetaAnualLocal>().toList();
   final MetaSemanal geral;
@@ -80,9 +80,9 @@ class MetasLocais {
 class MetasRepository {
   MetasRepository(this.db);
   final AppDatabase db;
-  _Obj _decodificar(DadosWebLocal? r)=>r==null?{}:_obj(jsonDecode(r.json));
+  MapaMeta _decodificar(DadosWebLocal? r)=>r==null?{}:_obj(jsonDecode(r.json));
   Stream<MetasLocais> observar()=>db.select(db.dadosWeb).watchSingleOrNull().map((r)=>MetasLocais(_decodificar(r)));
-  Future<void> _editar(void Function(_Obj) f)=>db.transaction(()async{
+  Future<void> _editar(void Function(MapaMeta) f)=>db.transaction(()async{
     final extras=_decodificar(await db.select(db.dadosWeb).getSingleOrNull());
     f(extras);
     await db.into(db.dadosWeb).insertOnConflictUpdate(DadosWebCompanion.insert(id:const Value(1),json:jsonEncode(extras)));
