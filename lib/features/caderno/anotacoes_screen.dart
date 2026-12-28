@@ -11,6 +11,7 @@ import '../../core/database/app_database.dart';
 import '../../core/ui/identidade.dart';
 import '../biblioteca/regras_item.dart';
 import 'anotacoes_repository.dart';
+import 'markdown_anotacao.dart';
 import 'caderno_screen.dart';
 
 void _erroNota(BuildContext context,Object e)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -69,7 +70,7 @@ class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
           [n.titulo,n.texto,...topicosAnotacao(n)].any((v)=>v.toLowerCase().contains(busca))).toList();
         return ListView(padding:const EdgeInsets.all(16),children:[
           Row(children:[
-            Expanded(child:Text('${lista.length} anotações',style:Theme.of(context).textTheme.titleMedium)),
+            Expanded(child:Text('${lista.length} ${lista.length==1?'anotação':'anotações'}',style:Theme.of(context).textTheme.titleMedium)),
             IconButton(tooltip:'Exportar anotações filtradas',icon:const Icon(Icons.download_outlined),
               onPressed:lista.isEmpty?null:()=>_exportarNotas(context,lista)),
             FilledButton.icon(onPressed:()=>abrirAnotacao(context,itemId:widget.itemId,colecaoId:widget.colecaoId),
@@ -93,7 +94,7 @@ class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
             leading:Icon(n.fixada?Icons.push_pin:Icons.description_outlined),
             title:Text(n.titulo,maxLines:2,overflow:TextOverflow.ellipsis),
             subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              if(n.texto.isNotEmpty) Text(n.texto,maxLines:3,overflow:TextOverflow.ellipsis),
+              if(n.texto.isNotEmpty) Text(resumoMarkdown(n.texto),maxLines:3,overflow:TextOverflow.ellipsis),
               Text([if(nomes[n.colecaoId]!=null) nomes[n.colecaoId]!,if(titulos[n.itemId]!=null) titulos[n.itemId]!,
                 ...topicosAnotacao(n)].join(' · '),maxLines:2,overflow:TextOverflow.ellipsis),
             ]),
@@ -118,8 +119,10 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
   late String? itemId=widget.nota?.itemId??widget.itemId,colecaoId=widget.nota?.colecaoId??widget.colecaoId;
   late bool fixada=widget.nota?.fixada??false;
   bool ocupado=false,previa=false;
+  late bool lendo=widget.nota!=null;
+  final focoTexto=FocusNode();
   @override
-  void dispose(){titulo.dispose();texto.dispose();topicos.dispose();super.dispose();}
+  void dispose(){titulo.dispose();texto.dispose();topicos.dispose();focoTexto.dispose();super.dispose();}
   Future<void> salvar()async{
     final repo=ref.read(anotacoesRepositoryProvider);
     setState(()=>ocupado=true);
@@ -153,27 +156,74 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
       referencia:refTexto.length<=100?refTexto:refTexto.substring(0,100));
   }
 
-  // Prévia local e segura: títulos, listas e checklists. O Markdown original fica intacto.
-  Widget visualizar(){
-    final estilo=Theme.of(context).textTheme;
-    return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      for(final linha in texto.text.split('\n'))
-        if(linha.startsWith('# '))
-          Padding(padding:const EdgeInsets.symmetric(vertical:5),child:SelectableText(linha.substring(2),style:estilo.titleLarge))
-        else if(linha.startsWith('## ')||linha.startsWith('### '))
-          Padding(padding:const EdgeInsets.symmetric(vertical:4),child:SelectableText(linha.replaceFirst(RegExp(r'^#+ '),''),style:estilo.titleMedium))
-        else if(linha.startsWith('- [ ] ')||linha.toLowerCase().startsWith('- [x] '))
-          SelectableText('${linha.toLowerCase().startsWith('- [x] ')?'☑':'☐'} ${linha.substring(6)}')
-        else if(linha.startsWith('- '))
-          SelectableText('• ${linha.substring(2)}')
-        else if(linha.isEmpty) const SizedBox(height:8)
-        else SelectableText(linha),
+  Widget _menuSelecao(BuildContext context,EditableTextState estado)=>AdaptiveTextSelectionToolbar.buttonItems(
+    anchors:estado.contextMenuAnchors,buttonItems:[
+      ...estado.contextMenuButtonItems,
+      if(!estado.textEditingValue.selection.isCollapsed) ContextMenuButtonItem(label:'Criar cartão',onPressed:(){
+        final v=estado.textEditingValue;
+        final trecho=v.selection.textInside(v.text);
+        ContextMenuController.removeAny();
+        criarCartao(trecho);
+      }),
     ]);
+
+  Widget visualizar()=>MarkdownAnotacao(fonte:texto.text,contextMenuBuilder:_menuSelecao);
+
+  void formatar(String antes,String depois,{String exemplo='texto'}){
+    final selecao=texto.selection;
+    final inicio=selecao.isValid?selecao.start:texto.text.length;
+    final fim=selecao.isValid?selecao.end:inicio;
+    final escolhido=inicio==fim?exemplo:texto.text.substring(inicio,fim);
+    final insercao='$antes$escolhido$depois';
+    final novo=texto.text.replaceRange(inicio,fim,insercao);
+    if(novo.length>50000){
+      _erroNota(context,const FormatException('O texto excede 50.000 caracteres.'));
+      return;
+    }
+    texto.value=TextEditingValue(text:novo,selection:TextSelection(
+      baseOffset:inicio+antes.length,extentOffset:inicio+antes.length+escolhido.length));
+    focoTexto.requestFocus();
   }
+
+  Widget _barraMarkdown()=>SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+    IconButton(tooltip:'Título',icon:const Icon(Icons.title),onPressed:()=>formatar('\n## ','',exemplo:'Título')),
+    IconButton(tooltip:'Negrito',icon:const Icon(Icons.format_bold),onPressed:()=>formatar('**','**')),
+    IconButton(tooltip:'Itálico',icon:const Icon(Icons.format_italic),onPressed:()=>formatar('*','*')),
+    IconButton(tooltip:'Lista',icon:const Icon(Icons.format_list_bulleted),onPressed:()=>formatar('\n- ','',exemplo:'Item')),
+    IconButton(tooltip:'Lista numerada',icon:const Icon(Icons.format_list_numbered),onPressed:()=>formatar('\n1. ','',exemplo:'Item')),
+    IconButton(tooltip:'Checklist',icon:const Icon(Icons.check_box_outlined),onPressed:()=>formatar('\n- [ ] ','',exemplo:'Tarefa')),
+    IconButton(tooltip:'Citação',icon:const Icon(Icons.format_quote),onPressed:()=>formatar('\n> ','',exemplo:'Citação')),
+    IconButton(tooltip:'Código',icon:const Icon(Icons.code),onPressed:()=>formatar('\u0060','\u0060',exemplo:'código')),
+    IconButton(tooltip:'Link',icon:const Icon(Icons.link),onPressed:()=>formatar('[','](https://)',exemplo:'Link')),
+  ]));
+
   @override
   Widget build(BuildContext context){
     final itens=[...ref.watch(itensProvider(false)).value??<ItemLocal>[],...ref.watch(itensProvider(true)).value??<ItemLocal>[]];
     final cs=ref.watch(colecoesProvider).value??[];
+    if(lendo){
+      final tema=Theme.of(context);
+      final detalhes=[
+        if(fixada) 'Fixada',
+        for(final c in cs.where((c)=>c.id==colecaoId)) c.nome,
+        for(final i in itens.where((i)=>i.id==itemId)) i.titulo,
+        ...topicos.text.split(',').map((s)=>s.trim()).where((s)=>s.isNotEmpty),
+      ];
+      return Scaffold(appBar:AppBar(title:const Text('Anotação'),actions:[
+        TextButton.icon(onPressed:()=>setState(()=>lendo=false),icon:const Icon(Icons.edit_outlined),label:const Text('Editar')),
+      ]),body:ListView(padding:const EdgeInsets.all(20),children:[
+        Text(titulo.text,style:tema.textTheme.headlineMedium),
+        if(detalhes.isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),
+          child:Text(detalhes.join(' · '),style:tema.textTheme.bodySmall)),
+        const SizedBox(height:20),
+        if(texto.text.trim().isEmpty) Text('Sem conteúdo',style:tema.textTheme.bodyMedium)
+        else visualizar(),
+        const SizedBox(height:24),
+        Align(alignment:Alignment.centerLeft,child:OutlinedButton.icon(
+          onPressed:texto.text.trim().isEmpty?null:()=>criarCartao(texto.text),
+          icon:const Icon(Icons.add_card),label:const Text('Criar cartão'))),
+      ]));
+    }
     return Scaffold(appBar:AppBar(title:Text(widget.nota==null?'Nova anotação':'Editar anotação')),
       body:ListView(padding:const EdgeInsets.all(20),children:[
         TextField(controller:titulo,maxLength:200,decoration:const InputDecoration(labelText:'Título')),
@@ -182,27 +232,14 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
           TextButton(onPressed:()=>setState(()=>previa=!previa),child:Text(previa?'Escrever':'Visualizar')),
         ]),
         if(previa) Card(child:Padding(padding:const EdgeInsets.all(12),child:visualizar()))
-        else TextField(controller:texto,minLines:8,maxLines:18,maxLength:50000,
-          decoration:const InputDecoration(hintText:'Escreva ideias, reflexões ou listas...',alignLabelWithHint:true),
-          contextMenuBuilder:(ctx,estado)=>AdaptiveTextSelectionToolbar.buttonItems(
-            anchors:estado.contextMenuAnchors,buttonItems:[
-              ...estado.contextMenuButtonItems,
-              if(!estado.textEditingValue.selection.isCollapsed) ContextMenuButtonItem(label:'Criar cartão',onPressed:(){
-                final v=estado.textEditingValue;
-                final trecho=v.selection.textInside(v.text);
-                ContextMenuController.removeAny();
-                criarCartao(trecho);
-              }),
-            ])),
-        Wrap(spacing:6,children:[
-          if(!previa) TextButton.icon(onPressed:(){
-            final selecao=texto.selection;
-            final n=selecao.isValid?selecao.end:texto.text.length;
-            final novo=texto.text.replaceRange(n,n,'\n- [ ] ');
-            if(novo.length<=50000) texto.value=TextEditingValue(text:novo,selection:TextSelection.collapsed(offset:n+7));
-          },icon:const Icon(Icons.check_box_outlined),label:const Text('Checklist')),
-          TextButton.icon(onPressed:()=>criarCartao(texto.text),icon:const Icon(Icons.add_card),label:const Text('Criar cartão')),
-        ]),
+        else ...[
+          _barraMarkdown(),
+          TextField(controller:texto,focusNode:focoTexto,minLines:8,maxLines:18,maxLength:50000,
+            decoration:const InputDecoration(hintText:'Escreva ideias, reflexões ou listas...',alignLabelWithHint:true),
+            contextMenuBuilder:_menuSelecao),
+        ],
+        Align(alignment:Alignment.centerLeft,child:TextButton.icon(
+          onPressed:()=>criarCartao(texto.text),icon:const Icon(Icons.add_card),label:const Text('Criar cartão'))),
         const SizedBox(height:10),
         DropdownButtonFormField<String>(key:ValueKey(itens.map((i)=>i.id).join('|')),initialValue:itens.any((i)=>i.id==itemId)?itemId:'',
           isExpanded:true,decoration:const InputDecoration(labelText:'Item de origem (opcional)'),

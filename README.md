@@ -230,7 +230,7 @@ Na Biblioteca, a aba Produções reúne obras próprias. Em Mais opções > Meu 
 
 ### Caderno aberto e formatos de intercâmbio (0.16.0)
 - Caderno: Diário, Anotações e Cartões. Anotações livres têm título, texto Markdown, tópicos, fixação, busca e associação opcional a item e coleção. Cartões também podem ser vinculados diretamente a uma coleção (um vínculo opcional por cartão/anotação). No detalhe da coleção acesse suas anotações e cartões.
-- Anotações: importar um arquivo Markdown/TXT UTF-8 como rascunho editável, exportar as notas do recorte exibido, criar cartão com o texto ou trecho selecionado. A prévia local mostra títulos, listas e checklists básicos, não é um renderizador Markdown completo.
+- Anotações: importar um arquivo Markdown/TXT UTF-8 como rascunho editável, exportar as notas do recorte exibido, criar cartão com o texto ou trecho selecionado. Desde 0.19.0, a prévia e a leitura usam um renderizador Markdown completo (GFM).
 - JSON Android v1: campos adicionais opcionais para anotações livres e coleção de cartões; referências por nome da coleção e ID/ref de item. Importar não sobrescreve dados existentes. A Web ignora os campos extras, portanto guarde o backup Android original para restaurá-los.
 - BibTeX: bibliografia toda ou de uma coleção (exceto práticas), usando autores, DOI, ISBN e metadados já cadastrados. CSV das sessões com proteção básica contra fórmulas de planilha; iCalendar com duração e horário real quando disponível, eventos de dia inteiro quando ausente. Esses três formatos são exportação, não importação ou sincronização.
 - Migração 4 → 5: nova tabela de anotações e coluna opcional de coleção em cartões. Excluir uma coleção desvincula anotações e cartões; excluir um item desvincula anotações e cartões. Sem serviço externo.
@@ -245,3 +245,8 @@ Em Importação e exportação, escolha **Criar backup ZIP**. O arquivo contém 
 ### Notion e Obsidian — páginas Markdown (0.18.0)
 
 Em Importação e exportação > Notion e Obsidian, importe um arquivo `.md` ou um ZIP de páginas Markdown (no Notion, escolha Markdown e CSV e inclua subpáginas). Cada página vira uma anotação livre; as pastas viram coleções, com hierarquia representada no nome (`Projeto / Subpasta`). O conteúdo Markdown, inclusive links, listas e checklists, é preservado como texto. Arquivos anexos, imagens, HTML e tabelas CSV não são importados nessa modalidade e são informados na prévia. Se a exportação do Notion contiver um ZIP interno, extraia-o antes da importação. Páginas idênticas no mesmo caminho não duplicam; edições importadas viram novas anotações, sem sobrescrever as existentes. O limite é 128 MB por ZIP, 50.000 caracteres por página e 20 mil páginas. A opção Exportar caderno mantém o intercâmbio em Markdown; o backup ZIP nativo continua separado. Anki continua voltado a cartões, e CSV de cartões permanece uma opção genérica.
+
+
+### Leitura e edição Markdown (0.19.0)
+
+Anotações existentes abrem em modo leitura; Editar permite alterar o texto original, com botão de prévia e barra de formatação (títulos, negrito, itálico, listas, checklists, citações, código e links). O renderizador local usa GitHub Flavored Markdown: títulos, ênfase, listas, tabelas, código e links. A lista mostra um resumo textual do Markdown. É possível selecionar texto e criar cartão. Apenas links HTTP/HTTPS são abertos explicitamente pelo usuário; imagens e anexos permanecem como referências, sem download ou leitura automática de arquivos. O banco e os formatos de backup continuam inalterados.
