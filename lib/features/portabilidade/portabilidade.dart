@@ -232,7 +232,7 @@ class PortabilidadeRepository {
       }
       r.cartoes++;
     }
-    // Preserva coleções, seções e consultas semanticamente, mesmo antes da UI própria.
+    // Coleções e seções usam o mesmo armazenamento editado pela interface local.
     final colecoes = _lista(extras['colecoes']);
     for (final c in _lista(dados['colecoes'])) {
       final nome = _str(c,'nome',max:200,obrigatorio:true);
@@ -275,7 +275,7 @@ class PortabilidadeRepository {
     await _guardarExtras(extras);
     if (metaItens.isNotEmpty || colecoes.isNotEmpty || consultas.isNotEmpty || extras['meta'] != null ||
         metas.isNotEmpty) {
-      r.avisos.add('Autores, metadados bibliográficos, tópicos dos itens, coleções, consultas e metas gerais/por recorte ainda sem tela própria são preservados para reexportação. A meta geral local não é alterada.');
+      r.avisos.add('Autores, metadados bibliográficos, tópicos dos itens, consultas e metas gerais/por recorte ainda sem tela própria são preservados para reexportação. Coleções ficam disponíveis na Biblioteca. A meta geral local não é alterada.');
     }
     r.avisos.add('Perfil, seguidores e visibilidade social não são importados.');
     return r;
@@ -293,7 +293,7 @@ class PortabilidadeRepository {
     final colecoes = _lista(extras['colecoes']).map((c) => <String,dynamic>{
       ...c,'visibilidade':'privado','entradas':_lista(c['entradas'])
         .where((e) => refs.containsKey(e['item'])).map((e) => {...e,'item':refs[e['item']]}).toList(),
-    }).toList();
+    }..remove('_id_colecao')).toList();
     final consultas = _lista(extras['consultas']).where((c) =>
       refs.containsKey(c['de']) && (c['para'] == null || refs.containsKey(c['para'])))
       .map((c) => {...c,'de':refs[c['de']],'para':refs[c['para']]}).toList();

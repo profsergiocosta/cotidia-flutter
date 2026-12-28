@@ -1,0 +1,73 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/native.dart';
+import 'package:cotidia/core/database/app_database.dart';
+import 'package:cotidia/features/colecoes/colecoes_repository.dart';
+import 'package:cotidia/features/portabilidade/portabilidade.dart';
+import 'package:cotidia/features/biblioteca/biblioteca_repository.dart';
+import 'package:cotidia/features/biblioteca/regras_item.dart';
+import 'portabilidade_test.dart' show exemplo;
+
+void main() {
+  test('coleções importadas podem ser editadas e exportadas sem perda de outros dados', () async {
+    final db=AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final port=PortabilidadeRepository(db);
+    final repo=ColecoesRepository(db);
+    await port.importar(exemplo());
+    final c=(await repo.listar()).single;
+    final item=c.entradas.single.itemId;
+    expect(c.nome,'Web semântica');
+    expect(c.secoes.single.nome,'Base');
+    expect(c.entradas.single.nota,'Leitura');
+    await repo.salvar(id:c.id,nome:'RDF e grafos');
+    await repo.salvarSecao(c.id,anterior:'Base',nome:'Fundamentos',ate:'2027-01-30');
+    await repo.editarEntrada(c.id,item,secao:'Fundamentos',nota:'Revisar');
+    final dados=lerArquivoWeb(utf8.encode(await port.exportar()));
+    final exportada=dados['colecoes'][0];
+    expect(exportada['nome'],'RDF e grafos');
+    expect(exportada['secoes'][0]['ate'],'2027-01-30');
+    expect(exportada['entradas'][0]['nota'],'Revisar');
+    expect(exportada['entradas'][0]['secao'],'Fundamentos');
+    expect(exportada['_id_colecao'],isNull);
+    expect(dados['consultas'],isNotEmpty);
+    expect(dados['cartoes'],isNotEmpty);
+    final destino=AppDatabase(NativeDatabase.memory());
+    addTearDown(destino.close);
+    await PortabilidadeRepository(destino).importar(dados);
+    expect((await ColecoesRepository(destino).listar()).single.entradas.single.nota,'Revisar');
+    await repo.excluirSecao(c.id,'Fundamentos');
+    expect((await repo.listar()).single.entradas.single.secao,isNull);
+    await repo.excluir(c.id);
+    expect(await repo.listar(),isEmpty);
+    expect(await db.select(db.itens).get(),hasLength(1));
+    expect(await db.select(db.sessoes).get(),hasLength(1));
+  });
+
+  test('coleções não duplicam itens; progresso ignora prática e arquivados',()async{
+    final db=AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final bib=BibliotecaRepository(db);
+    final a=await bib.salvar(titulo:'Livro',tipo:TipoItem.livro,status:StatusItem.concluido);
+    final b=await bib.salvar(titulo:'Artigo',tipo:TipoItem.artigo,status:StatusItem.estudando);
+    final pratica=await bib.salvar(titulo:'Inglês',tipo:TipoItem.pratica,status:StatusItem.estudando);
+    final repo=ColecoesRepository(db);
+    final id=await repo.salvar(nome:'Leituras');
+    await expectLater(repo.salvar(nome:' leituras '),throwsFormatException);
+    await repo.adicionar(id,[a,b,pratica,a]);
+    await repo.adicionar(id,[a]);
+    final outro=await repo.salvar(nome:'Estudos');
+    await repo.adicionar(outro,[a]);
+    await repo.mover(id,b,-1);
+    var c=(await repo.listar()).first;
+    expect(c.entradas.first.itemId,b);
+    expect(c.entradas.length,3);
+    expect(c.progresso(await db.select(db.itens).get()),(concluidos:1,total:2));
+    await bib.arquivar(b,true);
+    expect(c.progresso(await db.select(db.itens).get()),(concluidos:1,total:1));
+    await repo.remover(id,b);
+    c=(await repo.listar()).first;
+    expect(c.entradas.length,2);
+    expect((await repo.listar()).last.entradas.single.itemId,a);
+  });
+}

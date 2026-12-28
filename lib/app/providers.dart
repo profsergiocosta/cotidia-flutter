@@ -6,6 +6,7 @@ import '../features/estudo/estudo_repository.dart';
 import '../features/estudo/cronometro_repository.dart';
 import '../features/cartoes/cartoes_repository.dart';
 import '../features/portabilidade/portabilidade.dart';
+import '../features/colecoes/colecoes_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
@@ -44,3 +45,6 @@ final cartoesProvider = StreamProvider<List<CartaoComTopicos>>((ref) =>
 
 final portabilidadeProvider = Provider<PortabilidadeRepository>((ref) =>
     PortabilidadeRepository(ref.watch(databaseProvider)));
+
+final colecoesRepositoryProvider = Provider<ColecoesRepository>((ref) => ColecoesRepository(ref.watch(databaseProvider)));
+final colecoesProvider = StreamProvider<List<ColecaoLocal>>((ref) => ref.watch(colecoesRepositoryProvider).observar());

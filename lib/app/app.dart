@@ -77,7 +77,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             _escolherTema();
           } else if (opcao == 'sobre') {
             showAboutDialog(context: context, applicationName: 'Cotidia',
-              applicationVersion: '0.12.1', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
+              applicationVersion: '0.13.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
           }
         }, itemBuilder: (_) => [
           PopupMenuItem(value: 'aparencia', enabled: !carregandoTema,
@@ -92,7 +92,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       InicioScreen(onBiblioteca: () => setState(() => index = 1), onCaderno: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
         Scaffold(appBar: AppBar(title: const Text('Caderno')), body: const Column(children: [FaixaCronometro(),
           Expanded(child: CadernoScreen(abaInicial: 1))]))))),
-      const BibliotecaScreen(),
+      const BibliotecaComColecoes(),
       const CadernoScreen(),
       const ProgressoScreen(),
     ]))]),

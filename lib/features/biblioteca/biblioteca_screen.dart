@@ -15,6 +15,7 @@ import '../habitos/habitos_widget.dart';
 import '../progresso/constancia_widget.dart';
 import '../caderno/caderno_screen.dart';
 import '../cartoes/cartoes_repository.dart';
+import '../colecoes/colecoes_screen.dart';
 
 void abrirEditor(BuildContext context, [ItemLocal? item]) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorItem(item: item)));
@@ -27,6 +28,19 @@ class ScaffoldWithArchived extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Arquivados')),
       body: const Column(children: [FaixaCronometro(), Expanded(child: BibliotecaScreen(arquivados: true))]));
+}
+
+/// A navegação principal mantém apenas duas abas, sem duplicar os controles de busca.
+class BibliotecaComColecoes extends StatelessWidget {
+  const BibliotecaComColecoes({super.key});
+  @override
+  Widget build(BuildContext context) => DefaultTabController(length:2,child:Column(children:[
+    const TabBar(tabs:[Tab(text:'Itens'),Tab(text:'Coleções')]),
+    Expanded(child:TabBarView(children:[
+      const BibliotecaScreen(),
+      ColecoesScreen(onAbrirItem:(id)=>abrirDetalhe(context,id)),
+    ])),
+  ]));
 }
 
 class BibliotecaScreen extends ConsumerStatefulWidget {
@@ -355,6 +369,8 @@ class DetalheItem extends ConsumerWidget {
           label: const Text('Registrar sessão')),
         OutlinedButton.icon(onPressed: () => abrirCaderno(context, id),
           icon: const Icon(Icons.menu_book_outlined), label: const Text('Caderno e cartões')),
+        if (!i.arquivado) OutlinedButton.icon(onPressed: () => adicionarItemAColecao(context, ref, id),
+          icon: const Icon(Icons.create_new_folder_outlined), label: const Text('Adicionar à coleção')),
         const SizedBox(height: 16),
         MetaHabitoItem(item: i),
         const SizedBox(height: 12),

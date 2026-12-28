@@ -13,6 +13,7 @@ permanece em um repositório separado.
 
 - Biblioteca de livros, artigos, cursos e práticas, com busca, filtros, progresso, Lista e Estante.
 - Capas personalizadas armazenadas no aparelho.
+- Coleções com seções, prazos, notas de contexto e progresso.
 - Cronômetro, foco de 25 minutos, notificações e registro de sessões.
 - Hábitos, metas semanais, ofensiva e calendário de constância.
 - Caderno de anotações, cartões e revisão espaçada Leitner.
@@ -209,3 +210,7 @@ centraliza importação/exportação, arquivados e informações.
 
 Em **Mais opções > Aparência**, selecione Claro, Escuro ou Seguir o sistema (padrão).
 A escolha é aplicada imediatamente, persistida no armazenamento privado e não modifica os dados de estudo ou o JSON Web.
+
+### Coleções (0.13.0)
+
+Na Biblioteca, a aba Coleções permite criar, editar e excluir coleções, adicionar ou remover materiais, organizar seções com data opcional e alterar notas e ordem dentro da seção. Excluir uma coleção não exclui os itens da biblioteca. O progresso exclui práticas e arquivados, como na Web. Coleções importadas anteriormente aparecem automaticamente: o repositório usa a tabela Drift DadosWeb existente e atualiza a mesma representação, inclusive para o backup JSON Web v1. Não há migração de esquema. Metas por coleção, filtros de progresso e exportação específica ainda não têm interface própria.
