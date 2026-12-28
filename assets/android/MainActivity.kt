@@ -120,7 +120,7 @@ class MainActivity : FlutterActivity() {
             val text = try { incoming.getCharSequenceExtra(key)?.toString() }
                 catch (_: RuntimeException) { null }
             if (!text.isNullOrBlank() && sharedTexts.size < 10) {
-                sharedTexts.addLast(if (text.length > 5000) text.take(5001) else text)
+                sharedTexts.addLast(if (text.length > 50000) text.take(50001) else text)
             }
             incoming.removeExtra(key)
         }

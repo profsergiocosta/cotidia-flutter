@@ -255,3 +255,8 @@ Anotações existentes abrem em modo leitura; Editar permite alterar o texto ori
 ### Hábitos e cartões (0.20.0)
 
 O resumo semanal indica metas atingidas, ainda possíveis e não atingíveis nesta semana. Toque para ver cada hábito com dias realizados, restantes até a meta e disponíveis até domingo. Considera hábitos ativos, sem itens arquivados ou concluídos, como na tela Início. Os cartões exibem Markdown na frente, verso e exemplo, tanto na prévia do editor quanto na revisão. A lista exibe resumo textual. O conteúdo original, os dados e as regras de revisão permanecem intactos; imagens externas não são carregadas automaticamente.
+
+
+### Compartilhamento para o caderno (0.21.0)
+
+Ao compartilhar ou selecionar um texto pelo Android e escolher Cotidia, selecione **Novo cartão** ou **Nova anotação**. O rascunho é editável, com vínculo opcional a item e coleção; nada é salvo sem confirmação. Cartões aceitam até 5.000 caracteres e anotações até 50.000, sem truncar silenciosamente. Textos maiores que o limite do cartão podem ser guardados como anotação.
