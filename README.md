@@ -18,7 +18,7 @@ permanece em um repositório separado.
 - Cronômetro, foco de 25 minutos, notificações e registro de sessões.
 - Hábitos, metas semanais, ofensiva e calendário de constância.
 - Caderno com diário, anotações livres em Markdown, cartões e revisão espaçada Leitner.
-- Importação e exportação JSON compatíveis com a Web; intercâmbio de cartões com Anki e Notion, exportação Markdown.
+- Importação e exportação JSON compatíveis com a Web; intercâmbio de cartões com Anki e CSV, importação e exportação Markdown para Notion e Obsidian.
 - Compartilhamento de texto de outros aplicativos para criação de cartões.
 - Links de estudo que podem abrir aplicativos externos associados.
 - Temas claro, escuro e sistema, com preferência local.
@@ -157,7 +157,7 @@ serviço em primeiro plano, nem alarme automático de fim de foco.
 - Anki: importar notas exportadas em texto simples (TSV/CSV, diretivas Anki,
   HTML convertido em texto e cloze simples), exportar cartões em texto
   compatível com o importador do Anki. Não suporta `.apkg`, mídias ou agenda Anki.
-- Notion: CSV de cartões com colunas Frente/Verso (também Front/Back),
+- CSV de cartões: colunas Frente/Verso (também Front/Back),
   Exemplo, Referência, Tópicos e Origem. A origem de texto vira contexto
   ao importar; não cria automaticamente itens na biblioteca.
 - Markdown: exportação do caderno (itens, notas, sessões e cartões) para
@@ -240,3 +240,8 @@ Na Biblioteca, a aba Produções reúne obras próprias. Em Mais opções > Meu 
 ### Backup completo local (0.17.0)
 
 Em Importação e exportação, escolha **Criar backup ZIP**. O arquivo contém `cotidia.json` (JSON aberto v1 com extensões nativas), `manifesto.json` (versão, aparência e SHA-256 dos dados e imagens) e `capas/*.png`. O ZIP é independente de servidor e pode ser aberto com ferramentas comuns. Todos os dados de estudo, produções, metas, coleções, cartões, rodadas de revisão, anotações e capas personalizadas são incluídos. Encerre o cronômetro antes de criar o backup. Para restaurar, uma prévia mostra os novos registros; a fusão conserva os registros e imagens existentes. A aparência pode ser restaurada opcionalmente. O arquivo não é criptografado. Guarde-o fora do aparelho em local privado. O JSON Web permanece separado e não carrega imagens. O ZIP tem limite de 128 MB, 50 MB para o JSON e 12 MB por imagem; não são extraídos caminhos fornecidos pelo arquivo.
+
+
+### Notion e Obsidian — páginas Markdown (0.18.0)
+
+Em Importação e exportação > Notion e Obsidian, importe um arquivo `.md` ou um ZIP de páginas Markdown (no Notion, escolha Markdown e CSV e inclua subpáginas). Cada página vira uma anotação livre; as pastas viram coleções, com hierarquia representada no nome (`Projeto / Subpasta`). O conteúdo Markdown, inclusive links, listas e checklists, é preservado como texto. Arquivos anexos, imagens, HTML e tabelas CSV não são importados nessa modalidade e são informados na prévia. Se a exportação do Notion contiver um ZIP interno, extraia-o antes da importação. Páginas idênticas no mesmo caminho não duplicam; edições importadas viram novas anotações, sem sobrescrever as existentes. O limite é 128 MB por ZIP, 50.000 caracteres por página e 20 mil páginas. A opção Exportar caderno mantém o intercâmbio em Markdown; o backup ZIP nativo continua separado. Anki continua voltado a cartões, e CSV de cartões permanece uma opção genérica.

@@ -48,7 +48,7 @@ Uint8List criarZip(BackupCompleto backup){
 
 // Verifica a tabela central antes de pedir ao decodificador que descompacte.
 // Aceita apenas ZIPs comuns, de volume único, dentro dos limites do aplicativo.
-void _verificarTamanho(Uint8List bytes){
+void verificarTamanhoZip(Uint8List bytes){
   if(bytes.length<22||bytes.length>limiteZip) throw const FormatException('ZIP inválido ou maior que 128 MB.');
   final d=ByteData.sublistView(bytes);
   int u16(int i)=>d.getUint16(i,Endian.little);
@@ -72,7 +72,7 @@ void _verificarTamanho(Uint8List bytes){
 
 BackupCompleto lerZip(Uint8List bytes){
   try{
-    _verificarTamanho(bytes);
+    verificarTamanhoZip(bytes);
     final archive=ZipDecoder().decodeBytes(bytes);
     final arquivos=<String,ArchiveFile>{};
     for(final f in archive.files){

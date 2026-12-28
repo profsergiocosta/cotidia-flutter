@@ -11,6 +11,7 @@ import '../biblioteca/regras_item.dart';
 import 'portabilidade.dart';
 import 'integracoes.dart';
 import 'backup_completo.dart';
+import 'markdown_intercambio.dart';
 import '../../core/ui/capas_locais.dart';
 import '../../core/ui/aparencia.dart';
 
@@ -89,7 +90,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     final dados = lerArquivoWeb(utf8.encode(await ref.read(portabilidadeProvider).exportar()));
     final (texto, extensao) = switch (formato) {
       'Anki' => (exportarAnki(dados), 'txt'),
-      'Notion' => (exportarNotion(dados), 'csv'),
+      'CSV de cartões' => (exportarNotion(dados), 'csv'),
       'Sessões CSV' => (exportarSessoesCsv(dados),'csv'),
       'Calendário' => (exportarSessoesIcs(dados),'ics'),
       _ => (exportarMarkdown(dados), 'md'),
@@ -117,28 +118,36 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
   });
 
   Future<void> _importar([String formato = 'JSON']) => _acao(() async {
+    final markdown=formato=='Markdown';
+    final limite=markdown?limiteZip:limiteArquivoWeb;
     final escolha = await FilePicker.platform.pickFiles(type: FileType.custom,
-      allowedExtensions: formato == 'Anki' ? ['txt','tsv','csv'] : formato == 'Notion' ? ['csv'] : ['json'], withData: false);
+      allowedExtensions: switch(formato){'Anki'=>['txt','tsv','csv'],'CSV de cartões'=>['csv'],'Markdown'=>['md','markdown','zip'],_=>['json']}, withData: false);
     if (escolha == null || !mounted) return;
     final f = escolha.files.single;
-    if (f.size > limiteArquivoWeb || f.path == null) throw const FormatException('Arquivo inacessível ou maior que 5 MB.');
+    if (f.size > limite || f.path == null) throw FormatException(markdown?'Arquivo inacessível ou maior que 128 MB.':'Arquivo inacessível ou maior que 5 MB.');
     final arquivo = File(f.path!);
-    if (await arquivo.length() > limiteArquivoWeb) throw const FormatException('Arquivo maior que 5 MB.');
+    if (await arquivo.length() > limite) throw FormatException(markdown?'Arquivo maior que 128 MB.':'Arquivo maior que 5 MB.');
     final bytes = await arquivo.readAsBytes();
     final (:dados, :avisos) = switch (formato) {
       'Anki' => importarAnki(bytes),
-      'Notion' => importarNotion(bytes),
+      'CSV de cartões' => importarNotion(bytes),
+      'Markdown' => importarAnotacoesMarkdown(bytes,f.name),
       _ => (dados: lerArquivoWeb(bytes), avisos: <String>[]),
     };
     if (!mounted) return;
     final repo = ref.read(portabilidadeProvider);
-    final previa = await repo.importar(dados, previa: true);
+    final previa = await repo.importar(dados, previa: true,backup:markdown);
     if (!mounted) return;
+    final nomesColecoes=(dados['colecoes'] as List? ?? []).map((c)=>c['nome'].toString()).toList();
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Confirmar importação'),
+      title: Text(markdown?'Importar anotações Markdown':'Confirmar importação'),
       content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(f.name), const SizedBox(height: 12), Text(previa.descricao),
+          Text(f.name), const SizedBox(height: 12),
+          if(markdown) ...[
+            Text('${previa.anotacoes} anotações novas · ${previa.existentes} registros já existentes'),
+            if(nomesColecoes.isNotEmpty) Text('Coleções sugeridas: ${nomesColecoes.take(8).join(', ')}${nomesColecoes.length>8?'…':''}'),
+          ]else Text(previa.descricao),
           Text('${previa.colecoes} coleções · ${previa.consultas} consultas preservadas'),
           const SizedBox(height: 12),
           ...[...avisos, ...previa.avisos].map((a) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(a))),
@@ -149,7 +158,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Importar')),
       ]));
     if (ok != true || !mounted) return;
-    final res = await repo.importar(dados);
+    final res = await repo.importar(dados,backup:markdown);
     if (mounted) setState(() => resultado = 'Importação concluída.\n${res.descricao}');
   });
 
@@ -179,7 +188,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
       Text('Outros aplicativos', style: Theme.of(context).textTheme.titleLarge),
       for (final (nome, desc, formato) in [
         ('Anki', 'Cartões em texto, sem histórico de revisão', 'Anki'),
-        ('Notion', 'Cartões em CSV (Frente e Verso)', 'Notion'),
+        ('CSV de cartões', 'Colunas Frente e Verso, para planilhas e outros aplicativos', 'CSV de cartões'),
       ])
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -193,10 +202,18 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
                 icon: const Icon(Icons.download_outlined, size: 18), label: const Text('Exportar')),
             ]),
           ]))),
-      Card(child: ListTile(leading: const Icon(Icons.notes),
-        title: const Text('Caderno Markdown'), subtitle: const Text('Obsidian, Notion e outros editores'),
-        trailing: const Icon(Icons.download_outlined),
-        onTap: ocupado ? null : () => _exportarExterno('Markdown'))),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Notion e Obsidian',style:Theme.of(context).textTheme.titleMedium),
+          const Text('Anotações em Markdown. Importe um arquivo .md ou um ZIP com subpáginas; as pastas viram coleções.'),
+          const SizedBox(height:8),
+          Wrap(spacing:8,children:[
+            OutlinedButton.icon(onPressed:ocupado?null:()=>_importar('Markdown'),
+              icon:const Icon(Icons.upload_file,size:18),label:const Text('Importar Markdown/ZIP')),
+            OutlinedButton.icon(onPressed:ocupado?null:()=>_exportarExterno('Markdown'),
+              icon:const Icon(Icons.download_outlined,size:18),label:const Text('Exportar caderno')),
+          ]),
+        ]))),
       Card(child:ListTile(leading:const Icon(Icons.menu_book_outlined),title:const Text('Bibliografia BibTeX'),
         subtitle:const Text('Biblioteca inteira ou uma coleção · Zotero, JabRef, LaTeX'),trailing:const Icon(Icons.download_outlined),onTap:ocupado?null:_exportarBibliografia)),
       Card(child:ListTile(leading:const Icon(Icons.table_chart_outlined),title:const Text('Sessões CSV'),
