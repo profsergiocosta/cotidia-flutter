@@ -7,5 +7,5 @@
 5. Começar por biblioteca e sessões; Leitner e ofensiva como regras puras.
 6. O JSON Django mantém formato academic-tracker v1; não simular suporte até que o
    importador/backup estejam implementados e testados. O plano detalha o contrato.
-7. Android a partir de scaffold Flutter padrão; pacote proposto org.lambdageo.cotidia.
+7. Android a partir de scaffold Flutter padrão; pacote Android `org.lambdageo.cotidia` (identificador técnico legado, mantido após a transferência do projeto para preservar a compatibilidade das atualizações).
 8. Sem chamada HTTP, SDK de anúncios ou telemetria. A meta geral é fixa na fase inicial.

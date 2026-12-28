@@ -1,7 +1,7 @@
 # Cotidia — Plano técnico de migração para Flutter offline
 
 **Documento de arquitetura e roteiro de implementação · 27/12/2026**
-Origem: [LambdaGeo/cotidia](https://github.com/LambdaGeo/cotidia), branch `main`, consultada em leitura.
+Origem (endereço atual, após transferência para o perfil pessoal): [profsergiocosta/cotidia](https://github.com/profsergiocosta/cotidia), branch `main`, consultada em leitura.
 Escopo: Android primeiro, aplicativo individual, livre, sem infraestrutura própria.
 
 ## 1. Resumo executivo
@@ -10,11 +10,11 @@ O Cotidia deve continuar sendo um diário e organizador de aprendizagem pessoal,
 
 O produto preserva biblioteca de recursos de estudo, organização em coleções e seções, cronômetro e sessões, tópicos, anotações, consultas entre recursos, cartões, Leitner, hábitos, metas, prazos, estatísticas e portabilidade. Consultas bibliográficas externas e capas são opcionais. Não haverá sincronização automática entre dispositivos na primeira versão, nem Firebase, Django embarcado, API REST, WebView ou servidor HTTP local.
 
-**Recomendação:** criar futuramente um repositório separado `LambdaGeo/cotidia-flutter`, com a licença e atribuições do projeto original preservadas. Não criar ou modificar repositórios nesta etapa. A versão Django continua disponível para quem desejar hospedá-la. O acesso ao código permitiu examinar os models e módulos centrais, não executar os testes nem auditar todas as rotas ou dependências.
+**Recomendação original (já implementada):** criar um repositório separado `profsergiocosta/cotidia-flutter`, com a licença e atribuições do projeto original preservadas. Não criar ou modificar repositórios nesta etapa. A versão Django continua disponível para quem desejar hospedá-la. O acesso ao código permitiu examinar os models e módulos centrais, não executar os testes nem auditar todas as rotas ou dependências.
 
 ## 2. Evidências e diferença entre documentação e código
 
-A análise utilizou o [README](https://github.com/LambdaGeo/cotidia), a [árvore tracker](https://github.com/LambdaGeo/cotidia/tree/main/tracker) e os arquivos [models.py](https://github.com/LambdaGeo/cotidia/blob/main/tracker/models.py), [portabilidade.py](https://github.com/LambdaGeo/cotidia/blob/main/tracker/portabilidade.py), [servicos.py](https://github.com/LambdaGeo/cotidia/blob/main/tracker/servicos.py), [estudo.py](https://github.com/LambdaGeo/cotidia/blob/main/tracker/estudo.py), [cartoes.py](https://github.com/LambdaGeo/cotidia/blob/main/tracker/cartoes.py), [revisao.py](https://github.com/LambdaGeo/cotidia/blob/main/tracker/revisao.py) e [colecoes.py](https://github.com/LambdaGeo/cotidia/blob/main/tracker/colecoes.py). O último commit mostrado no arquivo models.py foi `f0301f7577609c9c9f9f5c95be87bb56d4f7ddfd`, de 25/12/2026, referente ao ADR 0133; não é necessariamente o HEAD do repositório.
+A análise utilizou o [README](https://github.com/profsergiocosta/cotidia), a [árvore tracker](https://github.com/profsergiocosta/cotidia/tree/main/tracker) e os arquivos [models.py](https://github.com/profsergiocosta/cotidia/blob/main/tracker/models.py), [portabilidade.py](https://github.com/profsergiocosta/cotidia/blob/main/tracker/portabilidade.py), [servicos.py](https://github.com/profsergiocosta/cotidia/blob/main/tracker/servicos.py), [estudo.py](https://github.com/profsergiocosta/cotidia/blob/main/tracker/estudo.py), [cartoes.py](https://github.com/profsergiocosta/cotidia/blob/main/tracker/cartoes.py), [revisao.py](https://github.com/profsergiocosta/cotidia/blob/main/tracker/revisao.py) e [colecoes.py](https://github.com/profsergiocosta/cotidia/blob/main/tracker/colecoes.py). O último commit mostrado no arquivo models.py foi `f0301f7577609c9c9f9f5c95be87bb56d4f7ddfd`, de 25/12/2026, referente ao ADR 0133; não é necessariamente o HEAD do repositório.
 
 Constatações que afetam o planejamento:
 
@@ -443,6 +443,6 @@ Decisões propostas sem confirmação explícita: unir Item/Registro; UUIDs; arq
 - Riverpod providers: https://docs-v2.riverpod.dev/docs/concepts/providers
 - Flutter architectural guidance: https://docs.flutter.dev/app-architecture
 - Android Storage Access Framework: https://developer.android.com/training/data-storage/shared/documents-files
-- Código fonte e documentação: https://github.com/LambdaGeo/cotidia
+- Código fonte e documentação: https://github.com/profsergiocosta/cotidia
 
 **Próxima ação recomendada:** executar a fase 0: obter checkout somente leitura de um commit fixo, gerar fixtures de exportação reais com dados fictícios, portar testes das regras e formalizar três ADRs — arquitetura local, união Item/Registro e contrato de portabilidade. Só depois criar o projeto Flutter.
