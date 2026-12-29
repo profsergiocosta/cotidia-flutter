@@ -16,6 +16,38 @@ Não exige conta, servidor, anúncios ou serviços de terceiros para funcionar.
 A [versão web original](https://github.com/profsergiocosta/cotidia), desenvolvida em Django,
 permanece em um repositório separado.
 
+## Por que mais um aplicativo?
+
+O Coti·dia nasceu para atender às necessidades de um usuário em particular: seu
+próprio desenvolvedor.
+
+Ao longo dos anos, experimentei diversas ferramentas para organizar meus estudos,
+anotações e projetos. Antes do Notion, utilizei o Trello, o Airtable — que me
+fascinou pelas possibilidades de organização — e o Dropbox Paper.
+
+Quando conheci o Notion, encontrei uma ferramenta que reunia a organização
+estruturada do Airtable com a liberdade de escrita do Dropbox Paper. Sua
+flexibilidade era impressionante. Com o tempo, porém, percebi que essa mesma
+flexibilidade também tornava mais complexa a organização do dia a dia. A
+experiência no celular não atendia plenamente às minhas necessidades, e os
+dados permaneciam dependentes de um serviço externo.
+
+Para quem deseja somente acompanhar a leitura de livros, existem boas aplicações
+especializadas. Mas, como professor, pesquisador e desenvolvedor, estudo muito
+além dos livros: leio artigos científicos, acompanho cursos, consulto
+documentações, exploro tecnologias e desenvolvo projetos. Mais do que consumir
+conhecimento, também preciso produzir: escrever artigos, preparar aulas,
+desenvolver software e compartilhar o que aprendo.
+
+Foi dessa necessidade que surgiu o Coti·dia. A proposta não é substituir o Notion
+nem competir com todas as ferramentas de produtividade, mas oferecer um espaço
+mais simples e intencional para a aprendizagem e a produção pessoal, pensado
+para o uso cotidiano no celular, sem depender de um servidor.
+
+O Coti·dia não nasceu para agradar a todos. Nasceu para atender às minhas próprias
+necessidades. Quero simplesmente compartilhar algo que me é útil e que, talvez,
+também seja útil para outras pessoas.
+
 ## Funcionalidades atuais
 
 - Biblioteca de livros, artigos, cursos e práticas, com busca, filtros, progresso, Lista e Estante.
