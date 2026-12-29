@@ -1,0 +1,74 @@
+name: Publicar Coti-dia 1.0.0 validado
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publicar-v1.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cotidia-1.0.0-release-assinado
+          run-id: 52635650871
+          github-token: ${{ github.token }}
+          path: validado
+      - name: Conferir os pacotes validados
+        run: |
+          set -euo pipefail
+          (cd validado && sha256sum --check SHA256SUMS.txt)
+          mkdir publico
+          cp validado/cotidia-1.0.0.apk validado/certificado-sha256.txt publico/
+          (cd publico && sha256sum cotidia-1.0.0.apk > SHA256SUMS.txt)
+      - name: Publicar a release v1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: f4de20c6da94055e27f3a6befb7f96405be33f4d
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            echo "::error::A release v1.0.0 já existe; nenhuma alteração será feita."
+            exit 1
+          fi
+          cat > /tmp/cotidia-notas.md <<'EOF'
+          ## Coti·dia — Estudo de todo dia
+
+          Primeira versão pública do aplicativo Android offline. Um espaço para aprender, produzir e crescer, um dia de cada vez.
+
+          Livre, offline e privado. Sem cadastro, servidor ou anúncios.
+
+          ### O que você encontra
+
+          - Biblioteca de livros, artigos, cursos e práticas, com busca, filtros e capas.
+          - Coleções e acompanhamento de produções pessoais.
+          - Sessões de estudo, cronômetro, hábitos, metas e calendário de constância.
+          - Caderno de anotações em Markdown, cartões e revisão espaçada.
+          - Backup ZIP e intercâmbio em formatos abertos.
+          - Temas claro e escuro, guia inicial e política de privacidade offline.
+
+          ### Instalação
+
+          Baixe o arquivo **cotidia-1.0.0.apk** desta release. Abra-o no aparelho Android e siga as orientações do sistema para instalar um aplicativo obtido de fora da loja. Se já usa a versão de teste com a mesma assinatura, faça antes um backup ZIP e instale sobre a versão anterior, sem desinstalá-la.
+
+          Esta é uma distribuição direta do projeto, ainda não disponível na Google Play. O APK é de produção, assinado com a chave permanente. A atualização da 0.26.1 foi testada em emulador e validada pelo desenvolvedor.
+
+          - [Manual do usuário](https://profsergiocosta.github.io/cotidia-flutter/)
+          - [Política de privacidade](https://profsergiocosta.github.io/cotidia-flutter/privacidade.html)
+          - [Sugestões e relatos de problemas](https://github.com/profsergiocosta/cotidia-flutter/issues)
+
+          Software livre sob a GNU AGPL-3.0. Projeto pessoal de Sérgio Souza Costa.
+          EOF
+          gh release create v1.0.0 \
+            --target "$TARGET" \
+            --title "Coti·dia 1.0.0 — lançamento comunitário" \
+            --notes-file /tmp/cotidia-notas.md \
+            publico/cotidia-1.0.0.apk publico/SHA256SUMS.txt publico/certificado-sha256.txt
+          gh release view v1.0.0 --json tagName,url,isDraft,assets
