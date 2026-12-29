@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/biblioteca/biblioteca_screen.dart';
 import '../features/biblioteca/regras_item.dart';
 import '../features/progresso/ofensiva.dart';
+import '../features/progresso/historico.dart';
 import '../features/progresso/metas_widget.dart';
 import '../features/progresso/metas_repository.dart';
 import '../features/progresso/constancia_widget.dart';
@@ -87,7 +88,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
             configurarAutor(context, ref);
           } else if (opcao == 'sobre') {
             showAboutDialog(context: context, applicationName: 'Cotidia',
-              applicationVersion: '0.25.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
+              applicationVersion: '0.25.1', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
           }
         }, itemBuilder: (_) => [
           PopupMenuItem(value: 'aparencia', enabled: !carregandoTema,
@@ -269,31 +270,42 @@ class ProgressoScreen extends ConsumerWidget {
       const SizedBox(height: 12),
       const MetasPainel(),
       const SizedBox(height: 18),
-      Row(children:[Expanded(child:Text('Histórico',style:Theme.of(context).textTheme.titleLarge)),
-        TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const HistoricoSessoesScreen())),child:const Text('Ver sessões'))]),
-      ref.watch(todasSessoesProvider).when(
-        loading: () => const LinearProgressIndicator(),
-        error: (e, _) => const Text('Erro ao carregar sessões.'),
-        data: (sessoes) {
-          final porDia = <String, int>{};
-          for (final s in sessoes) {
-            porDia.update(s.data, (n) => n + s.minutos, ifAbsent: () => s.minutos);
-          }
-          final dias = porDia.keys.toList()..sort((a, b) => b.compareTo(a));
-          if (dias.isEmpty) {
-            return const Padding(padding: EdgeInsets.all(12),
-                child: Text('Registre uma sessão para acompanhar seu estudo.'));
-          }
-          return Card(child: Column(children: [
-            for (final (n, d) in dias.take(30).indexed) ...[
-              if (n > 0) const Divider(height: 1, indent: 48),
-              ListTile(leading: const Icon(Icons.calendar_today_outlined, size: 18),
-                title: Text(d.split('-').reversed.join('/')),
-                trailing: Text('${porDia[d]} min', style: Theme.of(context).textTheme.labelLarge),
-                onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>HistoricoSessoesScreen(dia:d)))),
-            ],
-          ]));
-        }),
+      const AtividadeRecente(),
     ],
   );
+}
+
+class AtividadeRecente extends ConsumerWidget {
+  const AtividadeRecente({super.key});
+  @override
+  Widget build(BuildContext context,WidgetRef ref)=>Column(
+    crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Text('Atividade recente',style:Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height:8),
+      ref.watch(todasSessoesProvider).when(
+        loading:()=>const LinearProgressIndicator(),
+        error:(_,_)=>const Text('Erro ao carregar sessões.'),
+        data:(sessoes){
+          final dias=diasRecentes(sessoes);
+          if(dias.isEmpty){
+            return const Padding(padding:EdgeInsets.all(12),
+              child:Text('Registre uma sessão para acompanhar seu estudo.'));
+          }
+          return Card(child:Column(children:[
+            for(final (n,d) in dias.indexed)...[
+              if(n>0)const Divider(height:1,indent:48),
+              ListTile(leading:const Icon(Icons.calendar_today_outlined,size:18),
+                title:Text(d.dia.split('-').reversed.join('/')),
+                trailing:Text(duracaoHistorico(d.minutos),style:Theme.of(context).textTheme.labelLarge),
+                onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder:(_)=>HistoricoSessoesScreen(dia:d.dia)))),
+            ],
+            const Divider(height:1),
+            Padding(padding:const EdgeInsets.all(4),child:TextButton(
+              onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(
+                builder:(_)=>const HistoricoSessoesScreen())),
+              child:const Text('Ver histórico completo'))),
+          ]));
+        }),
+    ]);
 }

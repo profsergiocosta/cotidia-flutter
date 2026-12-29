@@ -1,0 +1,89 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:cotidia/app/app.dart';
+import 'package:cotidia/app/providers.dart';
+import 'package:cotidia/core/database/app_database.dart';
+import 'package:cotidia/features/biblioteca/biblioteca_screen.dart';
+import 'package:cotidia/features/progresso/historico.dart';
+
+SessaoLocal sessao(int n,String dia,{int minutos=10,String item='a'})=>SessaoLocal(
+  id:'s$n',itemId:item,data:dia,minutos:minutos,nota:'Nota $n',posicao:null,
+  inicioUtc:null,criadaEm:DateTime(2026,12,29,0,n));
+
+ItemLocal material(String id,String titulo,{bool arquivado=false})=>ItemLocal(
+  id:id,titulo:titulo,tipo:'livro',status:'estudando',grau:'',doi:null,isbn:null,url:'',
+  ano:null,notas:'',avaliacao:null,posicao:null,total:null,medida:'',iniciadoEm:null,
+  concluidoEm:null,metaSemanal:null,terminarAte:null,arquivado:arquivado,producao:false,
+  criadoEm:DateTime(2026,1,1),atualizadoEm:DateTime(2026,1,1));
+
+Future<void> montar(WidgetTester tester,Widget tela,List<SessaoLocal> sessoes)async{
+  await tester.binding.setSurfaceSize(const Size(420,1000));
+  addTearDown(()=>tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(ProviderScope(overrides:[
+    todasSessoesProvider.overrideWith((ref)=>Stream.value(sessoes)),
+    itensProvider(false).overrideWith((ref)=>Stream.value([material('a','Livro A')])),
+    itensProvider(true).overrideWith((ref)=>Stream.value([material('b','Livro B',arquivado:true)])),
+    cronometroProvider.overrideWith((ref)=>Stream<CronometroLocal?>.value(null)),
+  ],child:MaterialApp(home:Scaffold(body:tela))));
+  await tester.pumpAndSettle();
+}
+
+void main(){
+  test('agrega os cinco dias de atividade mais recentes, sem excluir sessões',(){
+    final sessoes=[for(var n=1;n<=7;n++)sessao(n,'2026-12-0$n'),
+      sessao(8,'2026-12-07',minutos:112,item:'b')];
+    final dias=diasRecentes(sessoes);
+    expect(dias.map((d)=>d.dia),['2026-12-07','2026-12-06','2026-12-05','2026-12-04','2026-12-03']);
+    expect(dias.first.minutos,122);
+    expect(duracaoHistorico(122),'2h 02min');
+    expect(duracaoHistorico(60),'1h');
+    expect(sessoes,hasLength(8));
+  });
+
+  test('filtra por mês, item e dia, mantendo ordem decrescente',(){
+    final sessoes=[sessao(1,'2026-11-30'),sessao(2,'2026-12-01'),
+      sessao(3,'2026-12-01',item:'b'),sessao(4,'2026-12-01')];
+    expect(filtrarHistorico(sessoes,mes:'2026-12',item:'a').map((s)=>s.id),['s4','s2']);
+    expect(filtrarHistorico(sessoes,dia:'2026-11-30').single.id,'s1');
+    expect(rotuloMesHistorico('2026-12'),'Dezembro de 2026');
+  });
+
+  testWidgets('atividade recente mostra cinco dias e acesso ao histórico completo',(tester)async{
+    await montar(tester,const AtividadeRecente(),[
+      for(var n=1;n<=7;n++)sessao(n,'2026-12-0$n')
+    ]);
+    expect(find.byType(ListTile),findsNWidgets(5));
+    expect(find.text('07/12/2026'),findsOneWidget);
+    expect(find.text('02/12/2026'),findsNothing);
+    await tester.tap(find.text('Ver histórico completo'));await tester.pumpAndSettle();
+    expect(find.byType(HistoricoSessoesScreen),findsOneWidget);
+    expect(find.text('7 sessões · 1h 10min'),findsOneWidget);
+  });
+
+  testWidgets('histórico agrupa por mês e permite filtrar item arquivado',(tester)async{
+    await montar(tester,const HistoricoSessoesScreen(),[
+      sessao(1,'2026-11-30'),sessao(2,'2026-12-01'),sessao(3,'2026-12-02',item:'b')
+    ]);
+    expect(find.text('Dezembro de 2026 · 20 min'),findsOneWidget);
+    expect(find.text('Novembro de 2026 · 10 min'),findsOneWidget);
+    await tester.tap(find.text('Todos os itens'));await tester.pumpAndSettle();
+    await tester.tap(find.text('Livro B').last);await tester.pumpAndSettle();
+    expect(find.text('1 sessão · 10 min'),findsOneWidget);
+    expect(find.text('Novembro de 2026 · 10 min'),findsNothing);
+    expect(find.text('Dezembro de 2026 · 10 min'),findsOneWidget);
+  });
+
+  testWidgets('histórico carrega os demais registros sob demanda',(tester)async{
+    await montar(tester,const HistoricoSessoesScreen(),[
+      for(var n=0;n<45;n++)sessao(n,'2026-12-29')
+    ]);
+    final mais=find.text('Carregar mais (5 restantes)');
+    await tester.scrollUntilVisible(mais,600,scrollable:find.byType(Scrollable).first);
+    await tester.tap(mais);await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.textContaining('Nota 0'),300,scrollable:find.byType(Scrollable).first);
+    expect(find.textContaining('Nota 0'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+}

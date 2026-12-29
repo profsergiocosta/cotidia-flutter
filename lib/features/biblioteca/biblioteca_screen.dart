@@ -16,6 +16,7 @@ import '../../core/ui/editor_layout.dart';
 import '../estudo/cronometro_widget.dart';
 import '../habitos/habitos_widget.dart';
 import '../progresso/constancia_widget.dart';
+import '../progresso/historico.dart';
 import '../caderno/caderno_screen.dart';
 import '../cartoes/cartoes_repository.dart';
 import '../colecoes/colecoes_screen.dart';
@@ -545,31 +546,105 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
     ]))));
 }
 
-class HistoricoSessoesScreen extends ConsumerWidget{
+class HistoricoSessoesScreen extends ConsumerStatefulWidget{
   const HistoricoSessoesScreen({super.key,this.dia});
   final String? dia;
   @override
-  Widget build(BuildContext context,WidgetRef ref){
+  ConsumerState<HistoricoSessoesScreen> createState()=>_HistoricoSessoesScreenState();
+}
+
+class _HistoricoSessoesScreenState extends ConsumerState<HistoricoSessoesScreen>{
+  static const tamanhoPagina=40;
+  int limite=tamanhoPagina;
+  String mes='',item='';
+  final _scroll=ScrollController();
+
+  @override
+  void dispose(){_scroll.dispose();super.dispose();}
+
+  @override
+  Widget build(BuildContext context){
     final ativos=ref.watch(itensProvider(false)).value??[];
     final arquivados=ref.watch(itensProvider(true)).value??[];
     final titulos={for(final i in [...ativos,...arquivados])i.id:i.titulo};
-    return Scaffold(appBar:AppBar(title:Text(dia==null?'Sessões':dia!.split('-').reversed.join('/'))),
-      body:Column(children:[const FaixaCronometro(),Expanded(child:ref.watch(todasSessoesProvider).when(
-        loading:()=>const Center(child:CircularProgressIndicator()),
-        error:(_,_)=>const Center(child:Text('Não foi possível carregar as sessões.')),
-        data:(sessoes){
-          final lista=sessoes.where((s)=>dia==null||s.data==dia).toList()..sort((a,b){
-            final d=b.data.compareTo(a.data);return d==0?b.criadaEm.compareTo(a.criadaEm):d;
-          });
-          if(lista.isEmpty) return const Center(child:Text('Nenhuma sessão registrada.'));
-          return ListView.separated(itemCount:lista.length,padding:const EdgeInsets.all(12),
-            separatorBuilder:(_,_)=>const Divider(height:1),itemBuilder:(context,n){
-              final s=lista[n];
-              return ListTile(title:Text(titulos[s.itemId]??'Item',maxLines:2,overflow:TextOverflow.ellipsis),
-                subtitle:Text('${s.data.split('-').reversed.join('/')} · ${s.minutos} min${s.nota.isEmpty?'':'\n${s.nota}'}',maxLines:3,overflow:TextOverflow.ellipsis),
-                trailing:const Icon(Icons.edit_outlined),onTap:()=>abrirSessao(context,s));
-            });
-        },
-      ))]));
+    final dia=widget.dia;
+    return Scaffold(appBar:AppBar(title:Text(dia==null?'Histórico de sessões':dia.split('-').reversed.join('/'))),
+      body:SafeArea(top:false,child:Column(children:[
+        const FaixaCronometro(),
+        Expanded(child:ref.watch(todasSessoesProvider).when(
+          loading:()=>const Center(child:CircularProgressIndicator()),
+          error:(_,_)=>const Center(child:Text('Não foi possível carregar as sessões.')),
+          data:(sessoes){
+            final meses=sessoes.map(mesDaSessao).toSet().toList()..sort((a,b)=>b.compareTo(a));
+            final ids=sessoes.map((s)=>s.itemId).toSet().toList()..sort((a,b)=>
+              (titulos[a]??a).toLowerCase().compareTo((titulos[b]??b).toLowerCase()));
+            final selecionadoMes=meses.contains(mes)?mes:'';
+            final selecionadoItem=ids.contains(item)?item:'';
+            final lista=filtrarHistorico(sessoes,dia:dia,mes:selecionadoMes,item:selecionadoItem);
+            final totais=<String,int>{};
+            for(final s in lista){
+              totais.update(mesDaSessao(s),(n)=>n+s.minutos,ifAbsent:()=>s.minutos);
+            }
+            // A lista de linhas só cresce quando o usuário solicita mais sessões.
+            final linhas=<Object>[];
+            String? anterior;
+            for(final s in lista.take(limite)){
+              final m=mesDaSessao(s);
+              if(dia==null&&m!=anterior){linhas.add(m);anterior=m;}
+              linhas.add(s);
+            }
+            final temMais=lista.length>limite;
+            return ListView.builder(controller:_scroll,padding:const EdgeInsets.fromLTRB(16,12,16,24),
+              itemCount:linhas.length+2,
+              itemBuilder:(context,n){
+                if(n==0){
+                  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                  if(dia==null)...[
+                    DropdownButtonFormField<String>(
+                      key:ValueKey('mes:$selecionadoMes'),initialValue:selecionadoMes,isExpanded:true,
+                      decoration:const InputDecoration(labelText:'Período'),
+                      items:[const DropdownMenuItem(value:'',child:Text('Todos os meses')),
+                        for(final m in meses)DropdownMenuItem(value:m,child:Text(rotuloMesHistorico(m)))],
+                      onChanged:(v)=>setState((){mes=v??'';limite=tamanhoPagina;})),
+                    const SizedBox(height:10),
+                    DropdownButtonFormField<String>(
+                      key:ValueKey('item:$selecionadoItem'),initialValue:selecionadoItem,isExpanded:true,
+                      decoration:const InputDecoration(labelText:'Item'),
+                      items:[const DropdownMenuItem(value:'',child:Text('Todos os itens')),
+                        for(final id in ids)DropdownMenuItem(value:id,
+                          child:Text(titulos[id]??'Item não encontrado',overflow:TextOverflow.ellipsis))],
+                      onChanged:(v)=>setState((){item=v??'';limite=tamanhoPagina;})),
+                    const SizedBox(height:12),
+                  ],
+                  Text('${lista.length} ${lista.length==1?'sessão':'sessões'} · ${duracaoHistorico(lista.fold(0,(n,s)=>n+s.minutos))}',
+                    style:Theme.of(context).textTheme.bodyMedium),
+                  const SizedBox(height:12),
+                  if(lista.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:24),
+                    child:Text('Nenhuma sessão neste recorte.')),
+                ]);
+                }
+                if(n==linhas.length+1){
+                  return temMais?Padding(
+                  padding:const EdgeInsets.only(top:12),
+                  child:OutlinedButton(onPressed:()=>setState(()=>limite+=tamanhoPagina),
+                    child:Text('Carregar mais (${lista.length-limite} restantes)'))):const SizedBox.shrink();
+                }
+                final linha=linhas[n-1];
+                if(linha is String){
+                  return Padding(padding:const EdgeInsets.fromLTRB(4,14,4,6),
+                  child:Semantics(header:true,child:Text(
+                    '${rotuloMesHistorico(linha)} · ${duracaoHistorico(totais[linha]!)}',
+                    style:Theme.of(context).textTheme.titleMedium)));
+                }
+                final s=linha as SessaoLocal;
+                return Card(child:ListTile(
+                  title:Text(titulos[s.itemId]??'Item',maxLines:2,overflow:TextOverflow.ellipsis),
+                  subtitle:Text('${s.data.split('-').reversed.join('/')} · ${duracaoHistorico(s.minutos)}${s.nota.isEmpty?'':'\n${s.nota}'}',
+                    maxLines:3,overflow:TextOverflow.ellipsis),
+                  trailing:const Icon(Icons.edit_outlined),onTap:()=>abrirSessao(context,s)));
+              });
+          },
+        )),
+      ])));
   }
 }
