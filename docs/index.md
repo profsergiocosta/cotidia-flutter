@@ -12,6 +12,17 @@ O Coti·dia é um diário de aprendizagem e produção pessoal para Android. Org
 
 **Livre, offline e privado.** Sem conta, anúncios ou servidor. Os registros permanecem no seu aparelho.
 
+<a class="download-app" href="downloads.html">Downloads</a>
+
+[Versão 1.0.0 para Android](https://github.com/profsergiocosta/cotidia-flutter/releases/tag/v1.0.0) · Disponível por download direto.
+
+## Conheça o Coti·dia
+
+<video class="demo-video" controls preload="metadata" playsinline aria-label="Vídeo demonstrativo do Coti·dia">
+  <source src="videos/cotidia-demo.mp4" type="video/mp4">
+  <a href="videos/cotidia-demo.mp4">Baixar vídeo demonstrativo</a>
+</video>
+
 ## Comece por aqui
 
 | Quero… | Consulte |
@@ -43,7 +54,7 @@ Escolha um material → estude → registre onde parou e o que aprendeu → revi
 
 ## O projeto
 
-Esta documentação descreve o Android offline, versão 1.0.0 em validação (capturas da versão 0.26.1, com a mesma interface). A [versão web](https://profsergiocosta.github.io/cotidia/) tem documentação própria e funcionalidades diferentes. O Android não depende dela para funcionar.
+Esta documentação descreve o Android offline, versão 1.0.0 (capturas da versão 0.26.1, com a mesma interface). A [versão web](https://profsergiocosta.github.io/cotidia/) tem documentação própria e funcionalidades diferentes. O Android não depende dela para funcionar.
 
 - [Código-fonte](https://github.com/profsergiocosta/cotidia-flutter)
 - [Política de privacidade](privacidade.html)

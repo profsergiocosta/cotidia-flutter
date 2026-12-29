@@ -1,0 +1,25 @@
+name: Anexar vídeo à release 1.0.0
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/anexar-demo-v1.yml'
+permissions:
+  contents: read
+jobs:
+  anexar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Anexar o vídeo demonstrativo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(sha256sum docs/videos/cotidia-demo.mp4 | cut -d' ' -f1)" = "e81580f773651fd1d79e61b38ba9485cbe46853b7a40079fcfe4171e3e12e2f2"
+          gh release view v1.0.0 --json isDraft --jq '.isDraft' | grep -qx false
+          gh release upload v1.0.0 docs/videos/cotidia-demo.mp4
+          gh release view v1.0.0 --json assets --jq '.assets[] | select(.name=="cotidia-demo.mp4") | {name,state,size,url,digest}'
