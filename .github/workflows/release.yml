@@ -61,11 +61,17 @@ jobs:
           aapt=$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -1)
           cert=$("$signer" verify --print-certs "$apk")
           printf '%s\n' "$cert"
-          actual=$(printf '%s\n' "$cert" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr 'A-F' 'a-f')
-          [[ "$expected" = "$actual" ]]
+          actual=$(printf '%s\n' "$cert" | sed -nE 's/^.*certificate SHA-256 digest: ([[:xdigit:]]{64})$/\1/p' | tr 'A-F' 'a-f' | sort -u)
+          if [[ "$expected" != "$actual" ]]; then
+            echo "::error::Certificado do APK não corresponde à chave de assinatura configurada."
+            exit 1
+          fi
           jarsigner -verify "$aab"
           bundle_cert=$(keytool -J-Duser.language=en -J-Duser.country=US -printcert -jarfile "$aab" | awk -F ': ' '/SHA256:/{print $2; exit}' | tr -d ':' | tr 'A-F' 'a-f')
-          [[ "$expected" = "$bundle_cert" ]]
+          if [[ "$expected" != "$bundle_cert" ]]; then
+            echo "::error::Certificado do AAB não corresponde à chave de assinatura configurada."
+            exit 1
+          fi
           "$aapt" dump badging "$apk" | tee /tmp/cotidia-badging.txt
           grep -q "package: name='org.lambdageo.cotidia'" /tmp/cotidia-badging.txt
           grep -q "versionName='${VERSION}'" /tmp/cotidia-badging.txt
