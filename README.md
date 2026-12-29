@@ -30,7 +30,7 @@ permanece em um repositório separado.
 - Links de estudo que podem abrir aplicativos externos associados.
 - Temas claro, escuro e sistema, com preferência local.
 
-O aplicativo está em desenvolvimento. Antes de desinstalar ou atualizar, exporte
+A versão 1.0.0 está em validação para o primeiro lançamento público. Antes de desinstalar ou atualizar, exporte
 um backup completo ZIP, que inclui também as capas personalizadas.
 
 ## Executar
@@ -315,3 +315,7 @@ Em uma instalação nova e vazia, Início oferece quatro etapas interativas: ite
 
 ### Identidade e privacidade (0.26.1)
 Mais opções > Sobre o Cotidia reúne identidade, autoria, versão, contato, código-fonte e licenças. A política de privacidade é acessível offline pelo menu principal e pela tela Sobre. Nenhuma coleta de dados ou dependência de rede foi adicionada. O banco SQLite e os formatos de backup permanecem inalterados.
+
+
+### Primeira versão pública (1.0.0, em validação)
+Preparação do APK e AAB de produção com assinatura permanente, mantendo o identificador Android e o banco SQLite. O arquivo `CITATION.cff` prepara a citação acadêmica e o arquivamento no Zenodo. Consulte as instruções de lançamento antes de publicar.

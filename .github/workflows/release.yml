@@ -1,0 +1,127 @@
+name: Android release — APK e AAB assinados
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pubspec.yaml'
+      - '.github/workflows/release.yml'
+      - 'scripts/configurar_assinatura_release.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.4"
+          channel: stable
+      - run: bash scripts/bootstrap.sh
+      - run: flutter analyze
+      - run: flutter test
+      - name: Identificar versão
+        id: version
+        run: |
+          version=$(sed -n 's/^version: //p' pubspec.yaml | cut -d+ -f1)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Compilar APK e AAB em modo release com a chave existente
+        env:
+          COTIDIA_TEST_KEYSTORE: ${{ secrets.COTIDIA_TEST_KEYSTORE }}
+          COTIDIA_TEST_PASSWORD: ${{ secrets.COTIDIA_TEST_PASSWORD }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$COTIDIA_TEST_KEYSTORE" || -z "$COTIDIA_TEST_PASSWORD" ]]; then
+            echo "::error::Secrets da chave de assinatura não configurados."
+            exit 1
+          fi
+          umask 077
+          export COTIDIA_RELEASE_KEYSTORE=$(mktemp "$RUNNER_TEMP/cotidia-release.XXXXXX.p12")
+          trap 'rm -f "$COTIDIA_RELEASE_KEYSTORE"' EXIT
+          printf '%s' "$COTIDIA_TEST_KEYSTORE" | base64 --decode > "$COTIDIA_RELEASE_KEYSTORE"
+          # Nunca imprima a senha nem o conteúdo do keystore.
+          expected=$(keytool -exportcert -keystore "$COTIDIA_RELEASE_KEYSTORE" -storetype PKCS12 -alias cotidia-test -storepass:env COTIDIA_TEST_PASSWORD | sha256sum | cut -d' ' -f1)
+          python3 scripts/configurar_assinatura_release.py
+          flutter build apk --release
+          flutter build appbundle --release
+          mkdir -p release-output
+          apk="release-output/cotidia-${VERSION}.apk"
+          aab="release-output/cotidia-${VERSION}.aab"
+          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          cp build/app/outputs/bundle/release/app-release.aab "$aab"
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK ausente}}"
+          signer=$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -1)
+          aapt=$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -1)
+          cert=$("$signer" verify --print-certs "$apk")
+          printf '%s\n' "$cert"
+          actual=$(printf '%s\n' "$cert" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr 'A-F' 'a-f')
+          [[ "$expected" = "$actual" ]]
+          jarsigner -verify "$aab"
+          bundle_cert=$(keytool -J-Duser.language=en -J-Duser.country=US -printcert -jarfile "$aab" | awk -F ': ' '/SHA256:/{print $2; exit}' | tr -d ':' | tr 'A-F' 'a-f')
+          [[ "$expected" = "$bundle_cert" ]]
+          "$aapt" dump badging "$apk" | tee /tmp/cotidia-badging.txt
+          grep -q "package: name='org.lambdageo.cotidia'" /tmp/cotidia-badging.txt
+          grep -q "versionName='${VERSION}'" /tmp/cotidia-badging.txt
+          if grep -q "application-debuggable" /tmp/cotidia-badging.txt; then
+            echo "::error::APK de produção contém debuggable."
+            exit 1
+          fi
+          "$aapt" dump permissions "$apk"
+          (cd release-output && sha256sum *.apk *.aab > SHA256SUMS.txt)
+          printf 'Certificado SHA-256 da assinatura: %s\n' "$expected" > release-output/certificado-sha256.txt
+          # O diretório de saída contém apenas os pacotes públicos e seus hashes.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cotidia-${{ steps.version.outputs.version }}-release-assinado
+          path: release-output/
+          if-no-files-found: error
+  atualizar:
+    needs: release
+    # A versão 0.26.1 é a base instalada antes do lançamento 1.0.
+    if: needs.release.outputs.version == '1.0.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cotidia-0.26.1-teste-assinado
+          run-id: 52570272307
+          github-token: ${{ github.token }}
+          path: anterior
+      - uses: actions/download-artifact@v4
+        with:
+          name: cotidia-1.0.0-release-assinado
+          path: nova
+      - name: Habilitar KVM no runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Testar atualização sem desinstalar
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install anterior/cotidia-0.26.1-teste-assinado.apk
+            adb shell am start -W -n org.lambdageo.cotidia/.MainActivity
+            sleep 8
+            adb shell pidof org.lambdageo.cotidia
+            adb install -r nova/cotidia-1.0.0.apk
+            adb shell dumpsys package org.lambdageo.cotidia | grep 'versionName=1.0.0'
+            adb shell am start -W -n org.lambdageo.cotidia/.MainActivity
+            sleep 8
+            adb shell pidof org.lambdageo.cotidia
+            adb shell uiautomator dump /sdcard/cotidia-release.xml
+            adb shell cat /sdcard/cotidia-release.xml | grep -E 'Hoje|Bem-vindo ao Cotidia|Hábitos de hoje'

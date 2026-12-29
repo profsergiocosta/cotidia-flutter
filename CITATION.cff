@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "Se você usar o Coti·dia Android em um trabalho acadêmico, cite-o assim."
+type: software
+title: "Coti·dia — Estudo de todo dia (Android)"
+abstract: >-
+  Coti·dia é um aplicativo Android de aprendizagem e produção pessoal,
+  livre, offline e privado. Reúne biblioteca, coleções, produções, sessões
+  de estudo, hábitos, metas, anotações em Markdown e cartões de revisão
+  espaçada. Os dados são armazenados no aparelho e podem ser exportados
+  em formatos abertos. Desenvolvido em Flutter e Dart.
+authors:
+  - family-names: Costa
+    given-names: Sérgio Souza
+    orcid: "https://orcid.org/0000-0002-0232-4549"
+    affiliation: "Universidade Federal do Maranhão (UFMA)"
+version: "1.0.0"
+repository-code: "https://github.com/profsergiocosta/cotidia-flutter"
+url: "https://profsergiocosta.github.io/cotidia-flutter/"
+license: AGPL-3.0-only
+keywords:
+  - aprendizagem contínua
+  - gestão do conhecimento pessoal
+  - hábitos de estudo
+  - revisão espaçada
+  - produção pessoal
+  - offline-first
+  - software livre
+  - Flutter
+  - Android

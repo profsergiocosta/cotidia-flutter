@@ -12,3 +12,7 @@ android/key.properties
 *.jks
 *.keystore
 lib/**/*.g.dart
+
+*.p12
+*.pfx
+release-output/

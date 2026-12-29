@@ -43,7 +43,7 @@ Escolha um material → estude → registre onde parou e o que aprendeu → revi
 
 ## O projeto
 
-Esta documentação descreve o Android offline, versão 0.26.1. A [versão web](https://profsergiocosta.github.io/cotidia/) tem documentação própria e funcionalidades diferentes. O Android não depende dela para funcionar.
+Esta documentação descreve o Android offline, versão 1.0.0 em validação (capturas da versão 0.26.1, com a mesma interface). A [versão web](https://profsergiocosta.github.io/cotidia/) tem documentação própria e funcionalidades diferentes. O Android não depende dela para funcionar.
 
 - [Código-fonte](https://github.com/profsergiocosta/cotidia-flutter)
 - [Política de privacidade](privacidade.html)
