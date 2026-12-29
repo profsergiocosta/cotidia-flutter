@@ -39,7 +39,11 @@ class _ProtegerRascunhoState extends State<ProtegerRascunho> {
   bool confirmando = false;
 
   Future<void> _voltar(bool didPop, Object? result) async {
-    if (didPop || widget.ocupado || confirmando) return;
+    if (didPop) {
+      if(!widget.temAlteracao()) await widget.onDescartar?.call();
+      return;
+    }
+    if (widget.ocupado || confirmando) return;
     if (!widget.temAlteracao()) {
       Navigator.of(context).pop(result);
       return;

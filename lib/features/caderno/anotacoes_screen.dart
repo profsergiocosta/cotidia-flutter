@@ -229,6 +229,10 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao> with WidgetsBin
       unawaited(_gravarRascunho());
     }
   }
+  Future<void> _descartarEdicao()async{
+    // Não apaga um rascunho anterior que ainda não foi consultado.
+    if(_pronto){await _limparRascunho();}else{_encerrado=true;_espera?.cancel();}
+  }
   Future<void> _limparRascunho()async{
     _encerrado=true;_espera?.cancel();
     // Uma falha ao limpar não deve invalidar uma anotação já salva no banco.
@@ -349,7 +353,7 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao> with WidgetsBin
       ])));
     }
     return ProtegerRascunho(campos:[titulo,texto,topicos],temAlteracao:temAlteracao,
-      ocupado:ocupado,onDescartar:_limparRascunho,child:Scaffold(appBar:AppBar(title:Text(widget.nota==null?'Nova anotação':'Editar anotação'),
+      ocupado:ocupado,onDescartar:_descartarEdicao,child:Scaffold(appBar:AppBar(title:Text(widget.nota==null?'Nova anotação':'Editar anotação'),
       actions:[if(widget.nota!=null) _menuExcluir()]),
       bottomNavigationBar:BarraSalvarEditor(rotulo:'Salvar anotação',onPressed:ocupado||!_pronto?null:salvar),
       body:SafeArea(top:false,child:ListView(padding:margemEditor,children:[
