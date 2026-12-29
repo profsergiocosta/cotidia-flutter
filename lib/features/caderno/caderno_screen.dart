@@ -320,9 +320,9 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
             setState(() => salvando = true);
             try {
               await ref.read(cartoesRepositoryProvider).remover(widget.cartao!.cartao.id);
-              if (context.mounted) Navigator.pop(context);
+              if (mounted) Navigator.pop(context);
             } catch (e) {
-              if (context.mounted) {
+              if (mounted) {
                 _erro(context, e);
                 setState(() => salvando = false);
               }
