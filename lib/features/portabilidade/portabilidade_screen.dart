@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
+import '../ajuda/preferencia_guia.dart';
 import '../biblioteca/regras_item.dart';
 import 'portabilidade.dart';
 import 'integracoes.dart';
@@ -78,6 +79,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
         FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Restaurar'))])));
     if(ok!=true||!mounted) return;
     final r=await repo.restaurar(dados);
+    if (mounted) await ref.read(guiaProvider.notifier).definir(false);
     var aviso='';
     if(aplicarTema&&mounted){
       try{await ref.read(temaProvider.notifier).mudar(ThemeMode.values.byName(dados.aparencia));}
@@ -167,6 +169,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
       ]));
     if (ok != true || !mounted) return;
     final res = await repo.importar(dados,backup:markdown);
+    if (mounted && formato == 'JSON') await ref.read(guiaProvider.notifier).definir(false);
     if (mounted) setState(() => resultado = 'Importação concluída.\n${res.descricao}');
   });
 

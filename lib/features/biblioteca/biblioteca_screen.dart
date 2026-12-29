@@ -208,7 +208,7 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
             child: EstadoVazio(icone: Icons.local_library_outlined,
               titulo: itens.isEmpty ? 'Biblioteca vazia' : 'Nenhum item encontrado',
               mensagem: itens.isEmpty && !widget.arquivados
-                ? 'Adicione um livro, artigo, prática ou curso.'
+                ? 'Adicione seu primeiro livro, artigo, prática ou curso para registrar sessões e acompanhar o progresso.'
                 : 'Tente alterar os filtros ou a busca.',
               acao: itens.isEmpty && !widget.arquivados
                 ? FilledButton(onPressed: () => abrirEditor(context), child: const Text('Novo item')) : null)));

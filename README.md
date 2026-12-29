@@ -301,3 +301,6 @@ Os painéis modais de capas, filtros da biblioteca, compartilhamento, hábitos e
 
 ### Filtros múltiplos da biblioteca (0.25.3)
 Selecione vários tipos e estados simultaneamente, com cor de destaque e marca de seleção. As opções de um grupo são alternativas (OU); tipo, estado e busca se combinam (E). Cada opção ativa pode ser removida individualmente; a lista de filtros ativos é horizontal para não ocupar toda a tela. Sem mudança no banco de dados.
+
+### Primeiros passos e ajuda (0.26.0)
+Em uma instalação nova e vazia, Início oferece quatro etapas interativas: item, sessão, hábito e caderno. As etapas refletem os registros reais; o guia desaparece ao concluir ou dispensar. Instalações com dados preexistentes e restaurações ZIP/JSON não precisam do guia. Mais opções > Ajuda permite consultar as etapas e as orientações de backup novamente. Preferência local, sem alteração no SQLite.

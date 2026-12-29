@@ -40,6 +40,9 @@ class SemanaHabitoWidget extends StatelessWidget {
     cumprida: semana.cumprida);
 }
 
+Future<void> definirMetaHabito(BuildContext context, ItemLocal item) =>
+  showDialog<void>(context: context, builder: (_) => _MetaDialog(item: item));
+
 class MetaHabitoItem extends ConsumerWidget {
   const MetaHabitoItem({super.key, required this.item});
   final ItemLocal item;
@@ -54,8 +57,7 @@ class MetaHabitoItem extends ConsumerWidget {
           Expanded(child: Text(meta == null ? 'Sem meta de hábito' : 'Hábito · $meta dias por semana',
             style: Theme.of(context).textTheme.titleMedium)),
           if (!item.arquivado)
-            TextButton(onPressed: () => showDialog<void>(context: context,
-              builder: (_) => _MetaDialog(item: item)),
+            TextButton(onPressed: () => definirMetaHabito(context, item),
               child: Text(meta == null ? 'Definir' : 'Alterar')),
         ]),
         if (meta != null) sessoes.when(

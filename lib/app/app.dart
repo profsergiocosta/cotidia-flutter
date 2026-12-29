@@ -20,6 +20,7 @@ import '../features/portabilidade/portabilidade_screen.dart';
 import '../features/portabilidade/preferencia_backup.dart';
 import '../features/producoes/producoes_screen.dart';
 import 'providers.dart';
+import '../features/ajuda/guia_primeiros_passos.dart';
 import '../core/ui/identidade.dart';
 import '../core/ui/aparencia.dart';
 
@@ -86,9 +87,11 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
             _escolherTema();
           } else if (opcao == 'autor') {
             configurarAutor(context, ref);
+          } else if (opcao == 'ajuda') {
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AjudaCotidiaScreen()));
           } else if (opcao == 'sobre') {
             showAboutDialog(context: context, applicationName: 'Cotidia',
-              applicationVersion: '0.25.3', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
+              applicationVersion: '0.26.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
           }
         }, itemBuilder: (_) => [
           PopupMenuItem(value: 'aparencia', enabled: !carregandoTema,
@@ -96,6 +99,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
           const PopupMenuItem(value: 'autor', child: ListTile(leading: Icon(Icons.person_outline), title: Text('Meu nome como autor'))),
           const PopupMenuItem(value: 'dados', child: ListTile(leading: Icon(Icons.import_export), title: Text('Importar e exportar'))),
           const PopupMenuItem(value: 'arquivados', child: ListTile(leading: Icon(Icons.archive_outlined), title: Text('Arquivados'))),
+          const PopupMenuItem(value: 'ajuda', child: ListTile(leading: Icon(Icons.help_outline), title: Text('Ajuda'))),
           const PopupMenuItem(value: 'sobre', child: ListTile(leading: Icon(Icons.info_outline), title: Text('Sobre o Cotidia'))),
         ]),
       ],
@@ -151,6 +155,7 @@ class InicioScreen extends ConsumerWidget {
           Text('${dias[hoje.weekday - 1]}, ${hoje.day} de ${meses[hoje.month - 1]}',
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: 12),
+          const GuiaPrimeirosPassos(),
           const ResumoSemanal(),
           if(ref.watch(estadoBackupProvider).value?.pendente(hoje)==true)
             Card(child:ListTile(
@@ -289,7 +294,7 @@ class AtividadeRecente extends ConsumerWidget {
           final dias=diasRecentes(sessoes);
           if(dias.isEmpty){
             return const Padding(padding:EdgeInsets.all(12),
-              child:Text('Registre uma sessão para acompanhar seu estudo.'));
+              child:Text('Registre uma sessão em um item da biblioteca para acompanhar seu estudo.'));
           }
           return Card(child:Column(children:[
             for(final (n,d) in dias.indexed)...[
@@ -308,4 +313,27 @@ class AtividadeRecente extends ConsumerWidget {
           ]));
         }),
     ]);
+}
+
+class AjudaCotidiaScreen extends StatelessWidget {
+  const AjudaCotidiaScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Ajuda')),
+    body: SafeArea(top: false, child: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const GuiaPrimeirosPassos(modoAjuda: true),
+        const SizedBox(height: 12),
+        Card(child: ListTile(
+          leading: const Icon(Icons.backup_outlined),
+          title: const Text('Proteja seus dados'),
+          subtitle: const Text('O Cotidia funciona sem conta ou servidor. Guarde um backup ZIP fora do aparelho antes de desinstalar ou trocar de celular.'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PortabilidadeScreen())),
+        )),
+      ],
+    )),
+  );
 }

@@ -242,7 +242,9 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
           ]),
           const SizedBox(height:8),
           if (visiveis.isEmpty)
-            const Padding(padding: EdgeInsets.all(24), child: Text('Nenhum cartão encontrado.')),
+            Padding(padding: const EdgeInsets.all(12), child: Text(base.isEmpty
+              ? 'Use Novo para criar seu primeiro cartão com uma pergunta e uma resposta. Volte para revisar quando ele estiver vencido.'
+              : 'Nenhum cartão neste recorte. Tente alterar a busca ou os filtros.')),
           if(!grupoAberto&&modo!=ModoCaderno.lista&&grupos.isNotEmpty)
             Card(child:Column(children:[
               for(final (i,g) in grupos.indexed) ...[

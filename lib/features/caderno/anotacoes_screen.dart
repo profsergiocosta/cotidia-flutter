@@ -106,7 +106,7 @@ class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
           ]),
           const SizedBox(height:8),
           if(lista.isEmpty) const EstadoVazio(icone:Icons.note_alt_outlined,titulo:'Anotações livres',
-            mensagem:'Guarde ideias, reflexões e listas, com ou sem vínculo a uma coleção ou item.'),
+            mensagem:'Use Nova para guardar ideias, reflexões e listas em Markdown, com ou sem vínculo a uma coleção ou item.'),
           if(!grupoAberto&&modo==ModoCaderno.topico&&grupos.isNotEmpty)
             Card(child:Column(children:[
               for(final (i,g) in grupos.indexed) ...[
