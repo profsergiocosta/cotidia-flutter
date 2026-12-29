@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../../core/ui/editor_layout.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
@@ -143,8 +144,7 @@ Future<void> _adicionarItens(BuildContext context, ColecoesRepository repo, Cole
   final disponiveis = itens.where((i) => !c.pertence(i.id)).toList();
   final escolhidos = <String>{};
   var busca = '';
-  final ids = await showModalBottomSheet<List<String>>(context:context,isScrollControlled:true,useSafeArea:true,
-    showDragHandle:true,builder:(ctx)=>StatefulBuilder(builder:(ctx,alterar)=>Padding(
+  final ids = await mostrarPainelInferior<List<String>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,alterar)=>Padding(
       padding:EdgeInsets.fromLTRB(16,0,16,16+MediaQuery.viewInsetsOf(ctx).bottom),
       child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.65,child:Column(children:[
         Text('Adicionar itens',style:Theme.of(ctx).textTheme.headlineSmall),

@@ -2,11 +2,12 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../../core/ui/editor_layout.dart';
 import '../../core/ui/capas_locais.dart';
 import '../../core/ui/identidade.dart';
 
 Future<void> abrirEditorCapa(BuildContext context, {required String id, required String tipo, required String titulo}) =>
-  showModalBottomSheet<void>(context: context, useSafeArea: true, isScrollControlled: true, showDragHandle: true,
+  mostrarPainelInferior<void>(context: context,
     builder: (_) => _EditorCapa(id: id, tipo: tipo, titulo: titulo));
 
 class _EditorCapa extends StatefulWidget {

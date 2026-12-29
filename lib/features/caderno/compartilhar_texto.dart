@@ -3,6 +3,7 @@ import 'dart:io';
 // Mantém a API Material do SDK durante a migração para material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../../core/ui/editor_layout.dart';
 import 'package:flutter/services.dart';
 import 'caderno_screen.dart';
 import 'anotacoes_screen.dart';
@@ -62,11 +63,9 @@ Future<void> abrirTextoCompartilhado(BuildContext context, String texto, {String
   final destino = destinoPreferido == 'item' && item != null ? _DestinoTexto.item :
       destinoPreferido == 'anotacao' ? _DestinoTexto.anotacao :
       destinoPreferido == 'cartao' && cabeCartao ? _DestinoTexto.cartao :
-      await showModalBottomSheet<_DestinoTexto>(
+      await mostrarPainelInferior<_DestinoTexto>(
     context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (ctx) => SafeArea(child: SingleChildScrollView(
+    builder: (ctx) => SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -93,7 +92,7 @@ Future<void> abrirTextoCompartilhado(BuildContext context, String texto, {String
             const Padding(padding: EdgeInsets.all(12), child: Text('Não foi encontrado um link HTTP ou HTTPS. Você pode guardar o texto como anotação.')),
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
         ]),
-    )),
+    ),
   );
   if (!context.mounted || destino == null) return;
   if (destino == _DestinoTexto.cartao) {

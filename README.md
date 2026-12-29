@@ -295,3 +295,6 @@ Os editores de itens, cartões e anotações pedem confirmação antes de descar
 
 ### Histórico de estudo (0.25.1)
 Progresso mostra somente os cinco dias mais recentes com atividade. Toque em qualquer dia para abrir suas sessões ou em Ver histórico completo para consultar todos os registros, agrupados por mês e ano, com filtros de mês e item (incluindo arquivados). A tela carrega 40 sessões por vez, permite carregar mais e exibe durações em horas e minutos. Não remove dados e não altera o esquema SQLite nem os formatos de intercâmbio.
+
+### Área segura dos painéis inferiores (0.25.2)
+Os painéis modais de capas, filtros da biblioteca, compartilhamento, hábitos e coleções respeitam a área de navegação do sistema, sem encobrir botões. Mantém o esquema SQLite v6 e a assinatura de teste permanente.

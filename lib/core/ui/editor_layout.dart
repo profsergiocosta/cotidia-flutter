@@ -1,6 +1,20 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+/// O useSafeArea da rota modal protege topo e laterais, mas não a base.
+/// Reserve a área inferior do sistema dentro do painel, inclusive no Android
+/// com navegação por três botões. O conteúdo recebe MediaQuery já ajustado.
+Future<T?> mostrarPainelInferior<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) => showModalBottomSheet<T>(
+  context: context,
+  useSafeArea: true,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => SafeArea(top: false, child: Builder(builder: builder)),
+);
+
 /// A ação principal permanece acessível sem encostar na navegação do Android.
 class BarraSalvarEditor extends StatelessWidget {
   const BarraSalvarEditor({super.key, required this.rotulo, required this.onPressed});

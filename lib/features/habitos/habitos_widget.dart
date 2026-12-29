@@ -1,6 +1,7 @@
 // Mantém a API Material do SDK durante a migração para material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import '../../core/ui/editor_layout.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
@@ -282,7 +283,7 @@ class ResumoHabitosCard extends StatelessWidget {
       ('Ainda possíveis de cumprir',habitos.where((h)=>!h.semana.cumprida&&h.semana.noRitmo).toList()),
       ('Não atingíveis nesta semana',habitos.where((h)=>!h.semana.noRitmo).toList()),
     ];
-    showModalBottomSheet<void>(context:context,isScrollControlled:true,useSafeArea:true,showDragHandle:true,
+    mostrarPainelInferior<void>(context:context,
       builder:(ctx)=>FractionallySizedBox(heightFactor:.85,child:ListView(padding:const EdgeInsets.all(20),children:[
         Text('Hábitos desta semana',style:Theme.of(ctx).textTheme.headlineSmall),
         const Text('A semana vai de segunda a domingo. Cada dia com uma sessão registrada conta uma vez.'),

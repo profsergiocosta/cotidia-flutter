@@ -104,8 +104,8 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
 
   Future<void> _abrirFiltros() async {
     var tipo = filtro, estado = filtroStatus;
-    final escolha = await showModalBottomSheet<({String tipo, String estado})>(
-      context: context, isScrollControlled: true, useSafeArea: true, showDragHandle: true,
+    final escolha = await mostrarPainelInferior<({String tipo, String estado})>(
+      context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, atualizar) =>
         SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
