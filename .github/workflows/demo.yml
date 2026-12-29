@@ -1,0 +1,57 @@
+name: Demo e capturas Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/demo.yml'
+      - 'scripts/capturar_demo.py'
+      - 'scripts/montar_demo.py'
+      - 'tool/demo_main.dart'
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.4"
+          channel: stable
+      - run: bash scripts/bootstrap.sh
+      - run: flutter analyze
+      - run: flutter build apk --debug --target tool/demo_main.dart
+      - name: Habilitar KVM no runner de testes
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capturar interface real
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install build/app/outputs/flutter-apk/app-debug.apk
+            adb shell pm grant org.lambdageo.cotidia android.permission.POST_NOTIFICATIONS
+            python3 scripts/capturar_demo.py
+      - name: Montar vídeo
+        run: |
+          if ! command -v ffmpeg; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          python3 scripts/montar_demo.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cotidia-demo
+          path: demo-output/cotidia-demo.mp4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cotidia-capturas
+          path: demo-output/screenshots/
+          if-no-files-found: ignore
