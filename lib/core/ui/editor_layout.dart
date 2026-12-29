@@ -18,3 +18,61 @@ class BarraSalvarEditor extends StatelessWidget {
 }
 
 const margemEditor = EdgeInsets.fromLTRB(20, 20, 20, 32);
+
+
+/// Protege o conteúdo ainda não salvo, inclusive o texto recebido de outro app.
+/// Salvar e excluir continuam usando Navigator.pop após concluir a operação.
+class ProtegerRascunho extends StatefulWidget {
+  const ProtegerRascunho({super.key, required this.campos,
+    required this.temAlteracao, required this.child, this.ocupado = false});
+  final List<Listenable> campos;
+  final bool Function() temAlteracao;
+  final Widget child;
+  final bool ocupado;
+
+  @override
+  State<ProtegerRascunho> createState() => _ProtegerRascunhoState();
+}
+
+class _ProtegerRascunhoState extends State<ProtegerRascunho> {
+  bool confirmando = false;
+
+  Future<void> _voltar(bool didPop, Object? result) async {
+    if (didPop || widget.ocupado || confirmando) return;
+    if (!widget.temAlteracao()) {
+      Navigator.of(context).pop(result);
+      return;
+    }
+    confirmando = true;
+    try {
+      final descartar = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Descartar alterações?'),
+          content: const Text('O conteúdo que ainda não foi salvo será perdido.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Continuar editando')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true),
+              child: Text('Descartar', style: TextStyle(
+                color: Theme.of(ctx).colorScheme.error))),
+          ],
+        ),
+      );
+      if (descartar == true && mounted) Navigator.of(context).pop(result);
+    } finally {
+      confirmando = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge(widget.campos),
+    child: widget.child,
+    builder: (_, child) => PopScope<Object?>(
+      canPop: !widget.ocupado && !widget.temAlteracao(),
+      onPopInvokedWithResult: _voltar,
+      child: child!,
+    ),
+  );
+}

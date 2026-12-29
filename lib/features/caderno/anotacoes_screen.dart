@@ -146,6 +146,13 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
   final focoTexto=FocusNode();
   @override
   void dispose(){titulo.dispose();texto.dispose();topicos.dispose();focoTexto.dispose();super.dispose();}
+  bool temAlteracao(){
+    final n=widget.nota;
+    if(n==null) return titulo.text.trim().isNotEmpty||texto.text.trim().isNotEmpty;
+    return titulo.text!=n.titulo||texto.text!=n.texto||
+      topicos.text!=topicosAnotacao(n).join(', ')||itemId!=n.itemId||
+      colecaoId!=n.colecaoId||fixada!=n.fixada;
+  }
   Future<void> salvar()async{
     final repo=ref.read(anotacoesRepositoryProvider);
     setState(()=>ocupado=true);
@@ -252,7 +259,8 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
           icon:const Icon(Icons.add_card),label:const Text('Criar cartão'))),
       ])));
     }
-    return Scaffold(appBar:AppBar(title:Text(widget.nota==null?'Nova anotação':'Editar anotação'),
+    return ProtegerRascunho(campos:[titulo,texto,topicos],temAlteracao:temAlteracao,
+      ocupado:ocupado,child:Scaffold(appBar:AppBar(title:Text(widget.nota==null?'Nova anotação':'Editar anotação'),
       actions:[if(widget.nota!=null) _menuExcluir()]),
       bottomNavigationBar:BarraSalvarEditor(rotulo:'Salvar anotação',onPressed:ocupado?null:salvar),
       body:SafeArea(top:false,child:ListView(padding:margemEditor,children:[
@@ -283,6 +291,6 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
         const SizedBox(height:10),
         TextField(controller:topicos,decoration:const InputDecoration(labelText:'Tópicos',helperText:'Separe por vírgulas')),
         SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Fixar anotação'),value:fixada,onChanged:(v)=>setState(()=>fixada=v)),
-      ])));
+      ]))));
   }
 }

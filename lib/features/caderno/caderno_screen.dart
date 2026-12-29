@@ -287,13 +287,30 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
   late String? itemId = widget.cartao?.cartao.itemId ?? widget.itemId;
   late String? colecaoId=widget.cartao?.cartao.colecaoId??widget.colecaoId;
   bool salvando = false;
+  bool frenteInvalida = false;
+  final focoFrente = FocusNode();
   late bool previa=widget.cartao!=null;
+  bool temAlteracao(){
+    final c=widget.cartao;
+    if(c==null) return [frente,verso,exemplo,referencia].any((v)=>v.text.trim().isNotEmpty);
+    return frente.text!=c.cartao.frente||verso.text!=c.cartao.verso||
+      exemplo.text!=c.cartao.exemplo||referencia.text!=c.cartao.referencia||
+      topicos.text!=c.topicos.join(', ')||itemId!=c.cartao.itemId||colecaoId!=c.cartao.colecaoId;
+  }
   @override
   void dispose() {
     for (final c in [frente, verso, exemplo, referencia, topicos]) { c.dispose(); }
+    focoFrente.dispose();
     super.dispose();
   }
   Future<void> _salvar() async {
+    if(frente.text.trim().isEmpty){
+      setState(() { previa=false; frenteInvalida=true; });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if(mounted) focoFrente.requestFocus();
+      });
+      return;
+    }
     setState(() => salvando = true);
     try {
       await ref.read(cartoesRepositoryProvider).salvar(id: widget.cartao?.cartao.id,
@@ -333,7 +350,9 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
   Widget build(BuildContext context) {
     final itens = _itens(ref);
     final cs=ref.watch(colecoesProvider).value??[];
-    return Scaffold(appBar: AppBar(title: Text(widget.cartao == null ? 'Novo cartão' : 'Editar cartão'), actions:[
+    return ProtegerRascunho(campos:[frente,verso,exemplo,referencia,topicos],
+      temAlteracao:temAlteracao,ocupado:salvando,
+      child:Scaffold(appBar: AppBar(title: Text(widget.cartao == null ? 'Novo cartão' : 'Editar cartão'), actions:[
         if(widget.cartao!=null) PopupMenuButton<String>(tooltip:'Mais opções',enabled:!salvando,
           itemBuilder:(_)=>[PopupMenuItem(value:'excluir',child:Text('Excluir cartão',
             style:TextStyle(color:Theme.of(context).colorScheme.error)))],onSelected:(_)=>_excluir()),
@@ -358,8 +377,13 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
             ],
           ])))
         else ...[
-          TextField(controller: frente, maxLength: 500, minLines: 2, maxLines: 5,
-            decoration: const InputDecoration(labelText: 'Frente (pergunta ou conceito)')),
+          TextField(controller: frente, focusNode:focoFrente, maxLength: 500, minLines: 2, maxLines: 5,
+            onChanged: (_) { if(frenteInvalida) setState(()=>frenteInvalida=false); },
+            decoration: InputDecoration(labelText: 'Frente (pergunta ou conceito)',
+              errorText:frenteInvalida?'Informe a pergunta ou conceito.':null,
+              helperText:widget.cartao==null&&widget.frente.isEmpty&&widget.verso.isNotEmpty
+                ?'O texto recebido está no verso. Escreva uma pergunta na frente.':null,
+              helperMaxLines:3)),
           const SizedBox(height: 12),
           TextField(controller: verso, maxLength: 5000, minLines: 3, maxLines: 10,
             decoration: const InputDecoration(labelText: 'Verso (resposta)')),
@@ -386,7 +410,7 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
         const SizedBox(height: 12),
         TextField(controller: topicos, decoration: const InputDecoration(
           labelText: 'Tópicos', helperText: 'Separe por vírgulas')),
-      ])));
+      ]))));
   }
 }
 
@@ -429,8 +453,20 @@ class _RevisaoScreenState extends ConsumerState<RevisaoScreen> with WidgetsBindi
     cronometro.stop();
     setState(() => ocupado = true);
     try {
-      await ref.read(cartoesRepositoryProvider).responder(widget.cartoes[index].cartao.id,
+      final registrada = await ref.read(cartoesRepositoryProvider).responder(widget.cartoes[index].cartao.id,
         sabia, quando: DateTime.now());
+      if (!registrada) {
+        if (mounted) {
+          setState(() => ocupado = false);
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Resposta não registrada: cartão respondido há instantes. Tente novamente.')));
+          if (contandoSeparado &&
+              WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+            cronometro.start();
+          }
+        }
+        return;
+      }
       if (mounted) {
         setState(() {
           if (sabia) acertos++;
@@ -449,7 +485,10 @@ class _RevisaoScreenState extends ConsumerState<RevisaoScreen> with WidgetsBindi
       if (mounted) {
         _erro(context, e);
         setState(() => ocupado = false);
-        if (contandoSeparado) cronometro.start();
+        if (contandoSeparado &&
+            WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+          cronometro.start();
+        }
       }
     }
   }

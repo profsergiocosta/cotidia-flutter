@@ -245,6 +245,15 @@ class _EditorItemState extends ConsumerState<EditorItem> {
     super.dispose();
   }
 
+  bool temAlteracao(){
+    final i=widget.item;
+    if(i==null) return [titulo,notas,doi,isbn,url,posicao,total].any((c)=>c.text.trim().isNotEmpty);
+    return titulo.text!=i.titulo||notas.text!=i.notas||
+      doi.text!=(i.doi??'')||isbn.text!=(i.isbn??'')||url.text!=i.url||
+      posicao.text!=(i.posicao?.toString()??'')||total.text!=(i.total?.toString()??'')||
+      tipo.name!=i.tipo||status!=StatusItem.fromCode(i.status)||medida!=i.medida;
+  }
+
   Future<void> salvar() async {
     if (!form.currentState!.validate()) return;
     setState(() => salvando = true);
@@ -273,7 +282,9 @@ class _EditorItemState extends ConsumerState<EditorItem> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ProtegerRascunho(
+    campos:[titulo,notas,doi,isbn,url,posicao,total],temAlteracao:temAlteracao,
+    ocupado:salvando,child:Scaffold(
     appBar: AppBar(title: Text(widget.item == null ? (widget.novaProducao ? 'Nova produção' : 'Novo item') : 'Editar item')),
     bottomNavigationBar: BarraSalvarEditor(rotulo:salvando?'Salvando…':'Salvar',onPressed:salvando?null:salvar),
     body: SafeArea(top:false,child: Form(key: form, child: ListView(
@@ -324,7 +335,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
 
       ],
     ))),
-  );
+  ));
 }
 
 class DetalheItem extends ConsumerWidget {

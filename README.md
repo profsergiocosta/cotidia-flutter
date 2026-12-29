@@ -280,3 +280,7 @@ Compartilhar como Cotidia — Anotação abre o texto com o título vazio. É po
 ### Recuperação da notificação (0.24.1)
 
 Dispensar a notificação não interrompe a sessão: o tempo continua calculado a partir do SQLite. Ao retornar ao app, a notificação é sincronizada novamente. Na tela Cronômetro, Mostrar notificação solicita sua reexibição sem reiniciar a sessão; se o Android bloquear a permissão ou o canal, Configurar abre os ajustes. O app não tenta forçar a notificação imediatamente após uma dispensa enquanto estiver em segundo plano.
+
+
+### Revisão de estabilidade e usabilidade (0.24.2)
+Os editores de itens, cartões e anotações pedem confirmação antes de descartar conteúdo não salvo, inclusive ao receber texto de outro aplicativo. Cartões recebidos no verso explicam como preencher a frente; uma resposta rejeitada pela agenda não é contabilizada na rodada. O cronômetro expandido respeita a área de navegação inferior do Android. Sem alteração no banco, nas chaves de assinatura ou nos formatos de intercâmbio.

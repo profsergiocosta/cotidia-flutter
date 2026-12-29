@@ -48,11 +48,15 @@ class ConfigNotificacaoCronometro extends ConsumerWidget {
         action: resultado == 'blocked' ? SnackBarAction(label: 'Configurar',
           onPressed: () => _configurar(context)) : null));
     } on PlatformException {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Não foi possível mostrar a notificação. Confira as permissões do Android.')));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Não foi possível mostrar a notificação. Confira as permissões do Android.')));
+      }
     } on MissingPluginException {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('A notificação não está disponível nesta plataforma.')));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('A notificação não está disponível nesta plataforma.')));
+      }
     }
   }
 

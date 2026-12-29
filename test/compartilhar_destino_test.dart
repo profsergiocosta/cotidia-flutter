@@ -145,4 +145,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Excluir anotação'),findsOneWidget);
   });
+
+  testWidgets('voltar preserva anotação compartilhada até confirmar descarte', (tester) async {
+    await abrirEscolha(tester, '# Texto recebido', destino:'anotacao');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Descartar alterações?'), findsOneWidget);
+    await tester.tap(find.text('Continuar editando'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditorAnotacao), findsOneWidget);
+    expect(tester.widgetList<TextField>(find.byType(TextField)).map((w)=>w.controller?.text),
+      contains('# Texto recebido'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Descartar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditorAnotacao), findsNothing);
+    expect(find.text('Receber texto'), findsOneWidget);
+  });
+
+  testWidgets('link compartilhado não é descartado por um toque acidental', (tester) async {
+    await abrirEscolha(tester, 'https://example.org', destino:'item');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Descartar alterações?'), findsOneWidget);
+    await tester.tap(find.text('Continuar editando'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditorItem), findsOneWidget);
+  });
+
+  testWidgets('cartão recebido no verso explica como preencher a frente', (tester) async {
+    await abrirEscolha(tester, List.filled(501, 'a').join(), destino:'cartao');
+    expect(find.text('O texto recebido está no verso. Escreva uma pergunta na frente.'),findsOneWidget);
+    await tester.tap(find.text('Salvar cartão'));
+    await tester.pumpAndSettle();
+    expect(find.text('Informe a pergunta ou conceito.'),findsOneWidget);
+    expect(find.byType(EditorCartao), findsOneWidget);
+  });
+
 }

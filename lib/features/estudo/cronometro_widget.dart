@@ -294,7 +294,7 @@ class _CronometroDetalheState extends ConsumerState<CronometroDetalhe> {
       }
     }
     return Scaffold(appBar: AppBar(title: const Text('Cronômetro')),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
+      body: SafeArea(top:false,child:ListView(padding: const EdgeInsets.fromLTRB(20,20,20,32), children: [
         Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(children: [
           SeloCotidia(texto: rodando ? 'Estudando' : 'Pausado', icone: rodando ? Icons.timer_outlined : Icons.pause,
             cor: Theme.of(context).colorScheme.primary),
@@ -360,7 +360,7 @@ class _CronometroDetalheState extends ConsumerState<CronometroDetalhe> {
             await _acao(() => repo.descartar(c.token), fechar: true);
           }
         }, child: const Text('Descartar')),
-      ]));
+      ])));
   }
 }
 
