@@ -88,7 +88,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
             configurarAutor(context, ref);
           } else if (opcao == 'sobre') {
             showAboutDialog(context: context, applicationName: 'Cotidia',
-              applicationVersion: '0.25.2', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
+              applicationVersion: '0.25.3', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
           }
         }, itemBuilder: (_) => [
           PopupMenuItem(value: 'aparencia', enabled: !carregandoTema,

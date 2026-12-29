@@ -298,3 +298,6 @@ Progresso mostra somente os cinco dias mais recentes com atividade. Toque em qua
 
 ### Área segura dos painéis inferiores (0.25.2)
 Os painéis modais de capas, filtros da biblioteca, compartilhamento, hábitos e coleções respeitam a área de navegação do sistema, sem encobrir botões. Mantém o esquema SQLite v6 e a assinatura de teste permanente.
+
+### Filtros múltiplos da biblioteca (0.25.3)
+Selecione vários tipos e estados simultaneamente, com cor de destaque e marca de seleção. As opções de um grupo são alternativas (OU); tipo, estado e busca se combinam (E). Cada opção ativa pode ser removida individualmente; a lista de filtros ativos é horizontal para não ocupar toda a tela. Sem mudança no banco de dados.

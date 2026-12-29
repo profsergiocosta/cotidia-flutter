@@ -61,8 +61,8 @@ class BibliotecaScreen extends ConsumerStatefulWidget {
 class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   final buscaController = TextEditingController();
   String busca = '';
-  String filtro = 'todos';
-  String filtroStatus = 'todos';
+  Set<String> filtrosTipo = {};
+  Set<String> filtrosEstado = {};
   VisaoBiblioteca visao = VisaoBiblioteca.lista;
   final preferencias = const PreferenciaVisualizacao();
   bool selecionou = false;
@@ -102,40 +102,55 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
     super.dispose();
   }
 
+  // Uma seleção vazia representa todos os valores daquele grupo.
   Future<void> _abrirFiltros() async {
-    var tipo = filtro, estado = filtroStatus;
-    final escolha = await mostrarPainelInferior<({String tipo, String estado})>(
+    final tipos = {...filtrosTipo}, estados = {...filtrosEstado};
+    final escolha = await mostrarPainelInferior<({Set<String> tipos, Set<String> estados})>(
       context: context,
-      builder: (ctx) => StatefulBuilder(builder: (ctx, atualizar) =>
-        SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, atualizar) {
+        final cores = Theme.of(ctx).colorScheme;
+        Widget opcao(String rotulo, bool selecionada, ValueChanged<bool> mudar) =>
+          FilterChip(label: Text(rotulo), selected: selecionada, onSelected: mudar,
+            showCheckmark: true, selectedColor: cores.primary,
+            checkmarkColor: cores.onPrimary,
+            labelStyle: TextStyle(color: selecionada ? cores.onPrimary : cores.onSurface),
+            side: BorderSide(color: selecionada ? cores.primary : cores.outlineVariant));
+        void alternar(Set<String> grupo, String valor, bool marcar) {
+          atualizar(() {
+            if (marcar) { grupo.add(valor); } else { grupo.remove(valor); }
+          });
+        }
+
+        return SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('Filtrar biblioteca', style: Theme.of(ctx).textTheme.headlineSmall),
-            const SizedBox(height: 18),
+            const SizedBox(height: 8),
+            Text('Selecione uma ou mais opções.', style: Theme.of(ctx).textTheme.bodyMedium),
+            const SizedBox(height: 14),
             Text('Tipo', style: Theme.of(ctx).textTheme.titleMedium),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 3, children: [
-              ChoiceChip(label: const Text('Tudo'), selected: tipo == 'todos',
-                onSelected: (_) => atualizar(() => tipo = 'todos')),
-              for (final t in TipoItem.values) ChoiceChip(label: Text(t.rotulo), selected: tipo == t.name,
-                onSelected: (_) => atualizar(() => tipo = t.name)),
+              opcao('Tudo', tipos.isEmpty, (_) => atualizar(tipos.clear)),
+              for (final t in TipoItem.values) opcao(t.rotulo, tipos.contains(t.name),
+                (marcar) => alternar(tipos, t.name, marcar)),
             ]),
             const SizedBox(height: 16),
             Text('Estado', style: Theme.of(ctx).textTheme.titleMedium),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 3, children: [
-              ChoiceChip(label: const Text('Todos'), selected: estado == 'todos',
-                onSelected: (_) => atualizar(() => estado = 'todos')),
-              for (final s in StatusItem.values) ChoiceChip(label: Text(s.rotulo), selected: estado == s.codigo,
-                onSelected: (_) => atualizar(() => estado = s.codigo)),
+              opcao('Todos', estados.isEmpty, (_) => atualizar(estados.clear)),
+              for (final s in StatusItem.values) opcao(s.rotulo, estados.contains(s.codigo),
+                (marcar) => alternar(estados, s.codigo, marcar)),
             ]),
             const SizedBox(height: 18),
-            FilledButton(onPressed: () => Navigator.pop(ctx, (tipo: tipo, estado: estado)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, (tipos: tipos, estados: estados)),
               child: const Text('Aplicar filtros')),
-            TextButton(onPressed: () => Navigator.pop(ctx, (tipo: 'todos', estado: 'todos')),
+            TextButton(onPressed: () => Navigator.pop(ctx, (tipos: <String>{}, estados: <String>{})),
               child: const Text('Limpar filtros')),
-          ]))));
+          ]));
+      }));
     if (escolha != null && mounted) {
-      setState(() { filtro = escolha.tipo; filtroStatus = escolha.estado; });
+      setState(() { filtrosTipo = escolha.tipos; filtrosEstado = escolha.estados; });
     }
   }
 
@@ -144,9 +159,9 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
     final dados = ref.watch(itensProvider(widget.arquivados));
     final itens = dados.value ?? <ItemLocal>[];
     final filtrados = itens.where((i) => i.titulo.toLowerCase().contains(busca) &&
-      (filtro == 'todos' || i.tipo == filtro) &&
-      (filtroStatus == 'todos' || i.status == filtroStatus)).toList();
-    final ativos = (filtro == 'todos' ? 0 : 1) + (filtroStatus == 'todos' ? 0 : 1);
+      (filtrosTipo.isEmpty || filtrosTipo.contains(i.tipo)) &&
+      (filtrosEstado.isEmpty || filtrosEstado.contains(i.status))).toList();
+    final ativos = filtrosTipo.length + filtrosEstado.length;
     final tema = Theme.of(context);
     return Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 0), child: TextField(
@@ -164,18 +179,24 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
         Expanded(child: Text(dados.isLoading ? '' : '${filtrados.length} ${filtrados.length == 1 ? 'item' : 'itens'}',
           style: tema.textTheme.labelLarge?.copyWith(color: tema.colorScheme.onSurfaceVariant),
           overflow: TextOverflow.ellipsis)),
-        IconButton.filledTonal(tooltip: ativos == 0 ? 'Filtros' : '$ativos filtros ativos',
+        IconButton.filledTonal(tooltip: ativos == 0 ? 'Filtros' : ativos == 1 ? '1 filtro ativo' : '$ativos filtros ativos',
           onPressed: _abrirFiltros, icon: Badge(isLabelVisible: ativos > 0,
             label: Text('$ativos'), child: const Icon(Icons.tune_rounded, size: 22))),
         const SizedBox(width: 8),
         SeletorVisaoBiblioteca(visao: visao, onMudar: _mudarVisao),
       ])),
-      if (ativos > 0) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-        child: Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 6, children: [
-          if (filtro != 'todos') InputChip(label: Text(TipoItem.values.byName(filtro).rotulo),
-            onDeleted: () => setState(() => filtro = 'todos')),
-          if (filtroStatus != 'todos') InputChip(label: Text(StatusItem.fromCode(filtroStatus).rotulo),
-            onDeleted: () => setState(() => filtroStatus = 'todos')),
+      if (ativos > 0) Align(alignment: Alignment.centerLeft,
+        child: SingleChildScrollView(scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+        child: Row(children: [
+          for (final t in TipoItem.values.where((t) => filtrosTipo.contains(t.name)))
+            Padding(padding: const EdgeInsets.only(right: 6), child: InputChip(
+              label: Text(t.rotulo), deleteButtonTooltipMessage: 'Remover filtro ${t.rotulo}',
+              onDeleted: () => setState(() => filtrosTipo.remove(t.name)))),
+          for (final s in StatusItem.values.where((s) => filtrosEstado.contains(s.codigo)))
+            Padding(padding: const EdgeInsets.only(right: 6), child: InputChip(
+              label: Text(s.rotulo), deleteButtonTooltipMessage: 'Remover filtro ${s.rotulo}',
+              onDeleted: () => setState(() => filtrosEstado.remove(s.codigo)))),
         ]))),
     Expanded(child: dados.when(
       loading: () => const Center(child: CircularProgressIndicator()),
