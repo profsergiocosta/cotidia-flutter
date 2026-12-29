@@ -66,6 +66,9 @@ void main(){
     await tester.tap(find.text('Abrir'));await tester.pumpAndSettle();
     expect(tester.getRect(find.text('Salvar sessão')).bottom,lessThan(608));
     await tester.enterText(find.byType(TextField).first,'40');
+    // O ListenableBuilder precisa reconstruir PopScope após editar o campo.
+    await tester.pumpAndSettle();
+    expect(tester.widget<PopScope<Object?>>(find.byType(PopScope<Object?>)).canPop,isFalse);
     await tester.pageBack();await tester.pumpAndSettle();
     expect(find.text('Descartar alterações?'),findsOneWidget);
     await tester.tap(find.text('Continuar editando'));await tester.pumpAndSettle();
