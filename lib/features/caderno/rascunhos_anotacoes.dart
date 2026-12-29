@@ -32,7 +32,7 @@ class RascunhosAnotacoes {
 
   Future<void> _enfileirar(Future<void> Function() gravar){
     final tarefa=_fila.then((_)=>gravar());
-    _fila=tarefa.then<void>((_){},onError:(Object _,StackTrace __){});
+    _fila=tarefa.then<void>((_){},onError:(Object _,StackTrace _){});
     return tarefa;
   }
 

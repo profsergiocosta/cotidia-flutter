@@ -188,7 +188,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
           const SizedBox(height:8),
           ref.watch(estadoBackupProvider).when(
             loading:()=>const LinearProgressIndicator(),
-            error:(_,__)=>const Text('Data de backup indisponível.'),
+            error:(_,_)=>const Text('Data de backup indisponível.'),
             data:(estado)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(estado.ultimo==null?'Nenhum backup ZIP registrado neste aparelho.':
                 'Último backup ZIP: ${dataCivil(estado.ultimo!).split('-').reversed.join('/')}'),

@@ -41,7 +41,7 @@ class PreferenciaBackup {
         'lembrete':atual.lembrete}),flush:true);
       await tmp.rename(f.path);
     });
-    _fila=t.then<void>((_){},onError:(Object _,StackTrace __){});
+    _fila=t.then<void>((_){},onError:(Object _,StackTrace _){});
     return t;
   }
   Future<void> registrar(DateTime agora)=>_atualizar((a)=>EstadoBackup(ultimo:agora,lembrete:a.lembrete));

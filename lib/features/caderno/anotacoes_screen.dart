@@ -155,9 +155,11 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao> with WidgetsBin
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     for(final c in [titulo,texto,topicos]){c.addListener(_agendarRascunho);}
-    if(!lendo) WidgetsBinding.instance.addPostFrameCallback((_){
-      if(mounted) unawaited(_prepararRascunho());
-    });
+    if(!lendo) {
+      WidgetsBinding.instance.addPostFrameCallback((_){
+        if(mounted) unawaited(_prepararRascunho());
+      });
+    }
   }
   @override
   void dispose(){
