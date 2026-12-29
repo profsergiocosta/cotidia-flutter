@@ -24,11 +24,12 @@ const margemEditor = EdgeInsets.fromLTRB(20, 20, 20, 32);
 /// Salvar e excluir continuam usando Navigator.pop após concluir a operação.
 class ProtegerRascunho extends StatefulWidget {
   const ProtegerRascunho({super.key, required this.campos,
-    required this.temAlteracao, required this.child, this.ocupado = false});
+    required this.temAlteracao, required this.child, this.ocupado = false,this.onDescartar});
   final List<Listenable> campos;
   final bool Function() temAlteracao;
   final Widget child;
   final bool ocupado;
+  final Future<void> Function()? onDescartar;
 
   @override
   State<ProtegerRascunho> createState() => _ProtegerRascunhoState();
@@ -59,7 +60,10 @@ class _ProtegerRascunhoState extends State<ProtegerRascunho> {
           ],
         ),
       );
-      if (descartar == true && mounted) Navigator.of(context).pop(result);
+      if (descartar == true && mounted) {
+        await widget.onDescartar?.call();
+        if(mounted) Navigator.of(context).pop(result);
+      }
     } finally {
       confirmando = false;
     }

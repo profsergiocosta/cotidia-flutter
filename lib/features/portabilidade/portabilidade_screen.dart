@@ -11,6 +11,7 @@ import '../biblioteca/regras_item.dart';
 import 'portabilidade.dart';
 import 'integracoes.dart';
 import 'backup_completo.dart';
+import 'preferencia_backup.dart';
 import 'markdown_intercambio.dart';
 import '../../core/ui/capas_locais.dart';
 import '../../core/ui/aparencia.dart';
@@ -43,7 +44,14 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     if(!mounted) return;
     final caminho=await FilePicker.platform.saveFile(dialogTitle:'Salvar backup completo',
       fileName:'cotidia-completo-${dataCivil(DateTime.now())}.zip',bytes:bytes);
-    if(caminho!=null&&mounted) setState(()=>resultado='Backup completo ZIP exportado. Guarde-o fora do aparelho.');
+    if(caminho!=null&&mounted){
+      var aviso='';
+      try{
+        await ref.read(preferenciaBackupProvider).registrar(DateTime.now());
+        if(mounted)ref.invalidate(estadoBackupProvider);
+      }catch(_){aviso=' Não foi possível registrar a data do backup.';}
+      if(mounted)setState(()=>resultado='Backup completo ZIP exportado. Guarde-o fora do aparelho.$aviso');
+    }
   });
 
   Future<void> _restaurarZip()=>_acao(()async{
@@ -162,16 +170,32 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     if (mounted) setState(() => resultado = 'Importação concluída.\n${res.descricao}');
   });
 
+  Future<void> _definirLembrete(bool valor)async{
+    try{
+      await ref.read(preferenciaBackupProvider).definirLembrete(valor);
+      if(mounted)ref.invalidate(estadoBackupProvider);
+    }catch(_){if(mounted)setState(()=>resultado='Não foi possível salvar a preferência de lembrete.');}
+  }
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Importação e exportação')),
-    body: ListView(padding: const EdgeInsets.all(20), children: [
+    body: SafeArea(top:false,child:ListView(padding: const EdgeInsets.fromLTRB(20,20,20,32), children: [
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Backup completo', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height:6),
           const Text('ZIP com todos os registros, anotações, agenda de revisão, coleções, metas, capas e preferência de aparência. Recomendado antes de trocar de aparelho.'),
-          const SizedBox(height:16),
+          const SizedBox(height:8),
+          ref.watch(estadoBackupProvider).when(
+            loading:()=>const LinearProgressIndicator(),
+            error:(_,__)=>const Text('Data de backup indisponível.'),
+            data:(estado)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(estado.ultimo==null?'Nenhum backup ZIP registrado neste aparelho.':
+                'Último backup ZIP: ${dataCivil(estado.ultimo!).split('-').reversed.join('/')}'),
+              SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Lembrete semanal na tela inicial'),
+                value:estado.lembrete,onChanged:ocupado?null:_definirLembrete),
+            ])),
+          const SizedBox(height:8),
           FilledButton.icon(onPressed:ocupado?null:_exportarZip,icon:const Icon(Icons.download_outlined),label:const Text('Criar backup ZIP')),
           OutlinedButton.icon(onPressed:ocupado?null:_restaurarZip,icon:const Icon(Icons.restore),label:const Text('Restaurar ZIP')),
           const Divider(height:28),
@@ -222,12 +246,12 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
         subtitle:const Text('Calendários; sessões sem horário aparecem no dia inteiro'),trailing:const Icon(Icons.download_outlined),onTap:ocupado?null:()=>_exportarExterno('Calendário'))),
       if (ocupado) const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator()),
       if (resultado != null) Padding(padding: const EdgeInsets.symmetric(vertical: 16),
-        child: SelectableText(resultado!)),
+        child: Semantics(liveRegion:true,child:SelectableText(resultado!))),
       const Divider(height: 32),
       const Text('Formato: academic-tracker, versão 1.'),
       const SizedBox(height: 8),
       const Text('Inclui biblioteca, registros, sessões, anotações, hábitos, cartões e agenda de revisão. Metadados, coleções e consultas importados da Web são preservados para reexportação. Dados sociais e cronômetro ativo não entram no arquivo.'),
       const SizedBox(height: 8),
       const Text('Guarde o ZIP em local seguro, fora do aparelho, antes de desinstalar ou trocar de celular. O arquivo não é criptografado; não compartilhe dados pessoais sem necessidade.'),
-    ]));
+    ])));
 }

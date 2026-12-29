@@ -16,6 +16,7 @@ import '../features/caderno/caderno_screen.dart';
 import '../features/caderno/compartilhar_texto.dart';
 import '../features/cartoes/cartoes_repository.dart';
 import '../features/portabilidade/portabilidade_screen.dart';
+import '../features/portabilidade/preferencia_backup.dart';
 import '../features/producoes/producoes_screen.dart';
 import 'providers.dart';
 import '../core/ui/identidade.dart';
@@ -44,8 +45,12 @@ class HomeShell extends ConsumerStatefulWidget {
   ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends ConsumerState<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProviderStateMixin {
   int index = 0;
+  late final TabController abasCaderno=TabController(length:3,vsync:this);
+  @override
+  void dispose(){abasCaderno.dispose();super.dispose();}
+  void abrirRevisao(){setState(()=>index=2);abasCaderno.animateTo(2);}
 
   Future<void> _escolherTema() async {
     final atual = ref.read(temaProvider);
@@ -82,7 +87,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             configurarAutor(context, ref);
           } else if (opcao == 'sobre') {
             showAboutDialog(context: context, applicationName: 'Cotidia',
-              applicationVersion: '0.24.1', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
+              applicationVersion: '0.25.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
           }
         }, itemBuilder: (_) => [
           PopupMenuItem(value: 'aparencia', enabled: !carregandoTema,
@@ -95,11 +100,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ],
     ),
     body: Column(children: [const FaixaCronometro(), Expanded(child: IndexedStack(index: index, children: [
-      InicioScreen(onBiblioteca: () => setState(() => index = 1), onCaderno: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-        Scaffold(appBar: AppBar(title: const Text('Caderno')), body: const Column(children: [FaixaCronometro(),
-          Expanded(child: CadernoScreen(abaInicial: 2))]))))),
+      InicioScreen(onBiblioteca: () => setState(() => index = 1), onCaderno: abrirRevisao),
       const BibliotecaComColecoes(),
-      const CadernoScreen(),
+      CadernoScreen(controlador:abasCaderno),
       const ProgressoScreen(),
     ]))]),
     bottomNavigationBar: NavigationBar(
@@ -148,6 +151,13 @@ class InicioScreen extends ConsumerWidget {
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: 12),
           const ResumoSemanal(),
+          if(ref.watch(estadoBackupProvider).value?.pendente(hoje)==true)
+            Card(child:ListTile(
+              leading:const Icon(Icons.backup_outlined),
+              title:const Text('Hora de criar um backup'),
+              subtitle:const Text('Guarde uma cópia ZIP dos seus dados.'),
+              trailing:const Icon(Icons.chevron_right),
+              onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const PortabilidadeScreen())))),
           const SizedBox(height: 20),
           HabitosHoje(itens: lista, onAbrir: (id) {
             if (id == idPraticaRevisao) { onCaderno(); } else { abrirDetalhe(context, id); }

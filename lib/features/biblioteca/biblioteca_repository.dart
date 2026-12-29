@@ -38,6 +38,7 @@ class BibliotecaRepository {
       throw const FormatException('Informe um título de até 500 caracteres.');
     }
     url = url.trim();
+    if (url.length > 16384) throw const FormatException('URL: limite de 16.384 caracteres.');
     if (url.isNotEmpty) {
       final uri = Uri.tryParse(url);
       if (uri == null || !['http', 'https'].contains(uri.scheme) || uri.host.isEmpty) {

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 // Mantém a API Material do SDK durante a migração para material_ui.
@@ -10,8 +11,10 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/ui/identidade.dart';
 import '../../core/ui/editor_layout.dart';
+import '../../core/ui/campo_topicos.dart';
 import '../biblioteca/regras_item.dart';
 import 'anotacoes_repository.dart';
+import 'rascunhos_anotacoes.dart';
 import 'markdown_anotacao.dart';
 import 'caderno_screen.dart';
 import 'grupos_caderno.dart';
@@ -135,7 +138,7 @@ class EditorAnotacao extends ConsumerStatefulWidget{
   @override
   ConsumerState<EditorAnotacao> createState()=>_EditorAnotacaoState();
 }
-class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
+class _EditorAnotacaoState extends ConsumerState<EditorAnotacao> with WidgetsBindingObserver{
   late final titulo=TextEditingController(text:widget.nota?.titulo??widget.tituloInicial);
   late final texto=TextEditingController(text:widget.nota?.texto??widget.textoInicial);
   late final topicos=TextEditingController(text:(widget.nota==null?widget.topicosIniciais:topicosAnotacao(widget.nota!)).join(', '));
@@ -144,8 +147,93 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
   bool ocupado=false,previa=false;
   late bool lendo=widget.nota!=null;
   final focoTexto=FocusNode();
+  late final RascunhosAnotacoes rascunhos=ref.read(rascunhosAnotacoesProvider);
+  Timer? _espera;
+  bool _pronto=false, _encerrado=false, _recuperando=false, _falhaRascunho=false;
   @override
-  void dispose(){titulo.dispose();texto.dispose();topicos.dispose();focoTexto.dispose();super.dispose();}
+  void initState(){
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    for(final c in [titulo,texto,topicos]){c.addListener(_agendarRascunho);}
+    if(!lendo) WidgetsBinding.instance.addPostFrameCallback((_){
+      if(mounted) unawaited(_prepararRascunho());
+    });
+  }
+  @override
+  void dispose(){
+    WidgetsBinding.instance.removeObserver(this);
+    _espera?.cancel();
+    for(final c in [titulo,texto,topicos]){c.removeListener(_agendarRascunho);c.dispose();}
+    focoTexto.dispose();super.dispose();
+  }
+  Future<void> _prepararRascunho()async{
+    if(_pronto||_recuperando||_encerrado)return;
+    _recuperando=true;
+    try{
+      final anterior=await rascunhos.ler(widget.nota?.id);
+      if(!mounted||_encerrado)return;
+      if(anterior!=null){
+        final recuperar=await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>PopScope(canPop:false,child:AlertDialog(
+          title:const Text('Recuperar rascunho?'),
+          content:const Text('Há alterações não salvas de uma edição anterior. Se recuperar, o conteúdo atual deste editor será substituído.'),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Descartar rascunho anterior')),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Recuperar')),
+          ])));
+        if(!mounted||_encerrado)return;
+        if(recuperar==true){
+          setState((){
+            titulo.text=anterior['titulo'] as String;texto.text=anterior['texto'] as String;
+            topicos.text=anterior['topicos'] as String;itemId=anterior['item'] as String?;
+            colecaoId=anterior['colecao'] as String?;fixada=anterior['fixada'] as bool;
+          });
+        } else if(recuperar==false){
+          await rascunhos.apagar(widget.nota?.id);
+        } else {
+          // Voltar pelo sistema não equivale a autorizar o descarte.
+          return;
+        }
+      }
+    }catch(_){
+      if(mounted)setState(()=>_falhaRascunho=true);
+    }finally{
+      _recuperando=false;
+    }
+    if(!mounted||_encerrado)return;
+    setState(()=>_pronto=true);
+    if(temAlteracao()) unawaited(_gravarRascunho());
+  }
+  void _agendarRascunho(){
+    if(!_pronto||_encerrado||lendo)return;
+    _espera?.cancel();
+    _espera=Timer(const Duration(milliseconds:350),()=>unawaited(_gravarRascunho()));
+  }
+  Future<void> _gravarRascunho()async{
+    if(!_pronto||_encerrado||lendo)return;
+    _espera?.cancel();
+    try{
+      if(temAlteracao()){
+        await rascunhos.salvar(widget.nota?.id,{
+          'titulo':titulo.text,'texto':texto.text,'topicos':topicos.text,
+          'item':itemId,'colecao':colecaoId,'fixada':fixada,
+        });
+      }else{
+        await rascunhos.apagar(widget.nota?.id);
+      }
+      if(mounted&&_falhaRascunho)setState(()=>_falhaRascunho=false);
+    }catch(_){if(mounted&&!_falhaRascunho)setState(()=>_falhaRascunho=true);}
+  }
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state){
+    if(state==AppLifecycleState.inactive||state==AppLifecycleState.paused){
+      unawaited(_gravarRascunho());
+    }
+  }
+  Future<void> _limparRascunho()async{
+    _encerrado=true;_espera?.cancel();
+    // Uma falha ao limpar não deve invalidar uma anotação já salva no banco.
+    try{await rascunhos.apagar(widget.nota?.id);}catch(_){}
+  }
   bool temAlteracao(){
     final n=widget.nota;
     if(n==null) return titulo.text.trim().isNotEmpty||texto.text.trim().isNotEmpty;
@@ -159,6 +247,7 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
     try{
       await repo.salvar(id:widget.nota?.id,titulo:titulo.text,texto:texto.text,itemId:itemId,
         colecaoId:colecaoId,topicos:topicos.text.split(','),fixada:fixada);
+      await _limparRascunho();
       if(mounted) Navigator.pop(context);
     }catch(e){if(mounted) _erroNota(context,e);}
     finally{if(mounted)setState(()=>ocupado=false);}
@@ -171,7 +260,7 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
         FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Excluir'))]));
     if(ok!=true||!mounted) return;
     setState(()=>ocupado=true);
-    try{await repo.remover(widget.nota!.id);if(mounted) Navigator.pop(context);}
+    try{await repo.remover(widget.nota!.id);await _limparRascunho();if(mounted) Navigator.pop(context);}
     catch(e){if(mounted) _erroNota(context,e);}
     finally{if(mounted)setState(()=>ocupado=false);}
   }
@@ -244,7 +333,7 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
         ...topicos.text.split(',').map((s)=>s.trim()).where((s)=>s.isNotEmpty),
       ];
       return Scaffold(appBar:AppBar(title:const Text('Anotação'),actions:[
-        TextButton.icon(onPressed:()=>setState(()=>lendo=false),icon:const Icon(Icons.edit_outlined),label:const Text('Editar')),
+        TextButton.icon(onPressed:(){setState(()=>lendo=false);unawaited(_prepararRascunho());},icon:const Icon(Icons.edit_outlined),label:const Text('Editar')),
         _menuExcluir(),
       ]),body:SafeArea(top:false,child:ListView(padding:margemEditor,children:[
         if(titulo.text.trim().isNotEmpty) Text(titulo.text,style:tema.textTheme.headlineMedium),
@@ -260,10 +349,11 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
       ])));
     }
     return ProtegerRascunho(campos:[titulo,texto,topicos],temAlteracao:temAlteracao,
-      ocupado:ocupado,child:Scaffold(appBar:AppBar(title:Text(widget.nota==null?'Nova anotação':'Editar anotação'),
+      ocupado:ocupado,onDescartar:_limparRascunho,child:Scaffold(appBar:AppBar(title:Text(widget.nota==null?'Nova anotação':'Editar anotação'),
       actions:[if(widget.nota!=null) _menuExcluir()]),
-      bottomNavigationBar:BarraSalvarEditor(rotulo:'Salvar anotação',onPressed:ocupado?null:salvar),
+      bottomNavigationBar:BarraSalvarEditor(rotulo:'Salvar anotação',onPressed:ocupado||!_pronto?null:salvar),
       body:SafeArea(top:false,child:ListView(padding:margemEditor,children:[
+        if(_falhaRascunho) const Padding(padding:EdgeInsets.only(bottom:8),child:Text('Rascunho automático indisponível. Use Salvar para guardar seu conteúdo.')),
         TextField(controller:titulo,maxLength:200,decoration:const InputDecoration(labelText:'Título (opcional)')),
         Row(children:[
           Expanded(child:Text('Markdown',style:Theme.of(context).textTheme.titleMedium)),
@@ -279,18 +369,18 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
         Align(alignment:Alignment.centerLeft,child:TextButton.icon(
           onPressed:()=>criarCartao(texto.text),icon:const Icon(Icons.add_card),label:const Text('Criar cartão'))),
         const SizedBox(height:10),
-        DropdownButtonFormField<String>(key:ValueKey(itens.map((i)=>i.id).join('|')),initialValue:itens.any((i)=>i.id==itemId)?itemId:'',
+        DropdownButtonFormField<String>(key:ValueKey('${itens.map((i)=>i.id).join('|')}:$itemId'),initialValue:itens.any((i)=>i.id==itemId)?itemId:'',
           isExpanded:true,decoration:const InputDecoration(labelText:'Item de origem (opcional)'),
           items:[const DropdownMenuItem(value:'',child:Text('Sem item')),for(final i in itens) DropdownMenuItem(value:i.id,child:Text(i.titulo,overflow:TextOverflow.ellipsis))],
-          onChanged:(v)=>setState(()=>itemId=v==''?null:v)),
+          onChanged:(v){setState(()=>itemId=v==''?null:v);_agendarRascunho();}),
         const SizedBox(height:10),
-        DropdownButtonFormField<String>(key:ValueKey(cs.map((c)=>c.id).join('|')),initialValue:cs.any((c)=>c.id==colecaoId)?colecaoId:'',
+        DropdownButtonFormField<String>(key:ValueKey('${cs.map((c)=>c.id).join('|')}:$colecaoId'),initialValue:cs.any((c)=>c.id==colecaoId)?colecaoId:'',
           isExpanded:true,decoration:const InputDecoration(labelText:'Coleção (opcional)'),
           items:[const DropdownMenuItem(value:'',child:Text('Sem coleção')),for(final c in cs) DropdownMenuItem(value:c.id,child:Text(c.nome,overflow:TextOverflow.ellipsis))],
-          onChanged:(v)=>setState(()=>colecaoId=v==''?null:v)),
+          onChanged:(v){setState(()=>colecaoId=v==''?null:v);_agendarRascunho();}),
         const SizedBox(height:10),
-        TextField(controller:topicos,decoration:const InputDecoration(labelText:'Tópicos',helperText:'Separe por vírgulas')),
-        SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Fixar anotação'),value:fixada,onChanged:(v)=>setState(()=>fixada=v)),
+        CampoTopicos(controller:topicos),
+        SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Fixar anotação'),value:fixada,onChanged:(v){setState(()=>fixada=v);_agendarRascunho();}),
       ]))));
   }
 }

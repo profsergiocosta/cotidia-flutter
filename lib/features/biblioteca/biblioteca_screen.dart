@@ -362,7 +362,7 @@ class DetalheItem extends ConsumerWidget {
             final repo=ref.read(bibliotecaProvider);
             final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
               title:const Text('Excluir item definitivamente?'),
-              content:const Text('Serão apagados o item, as sessões, as anotações e seus vínculos. Os cartões permanecem no Caderno, sem vínculo. Para guardar o histórico, prefira arquivar.'),
+              content:const Text('Serão apagados o item, suas sessões e seus vínculos. Cartões e anotações permanecem no Caderno, sem o vínculo com este item. Para guardar o histórico, prefira arquivar.'),
               actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
                 FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Excluir'))]));
             if(ok!=true||!context.mounted) return;
@@ -465,9 +465,18 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
     nota=TextEditingController(text:s?.nota);
     posicao=TextEditingController(text:s?.posicao?.toString());
     dia=DateTime.tryParse(s?.data??'')??DateTime.now();
+    dataInicial=dataCivil(dia);
   }
   @override
   void dispose() { minutos.dispose(); nota.dispose(); posicao.dispose(); super.dispose(); }
+
+  bool temAlteracao() {
+    final s=widget.sessao;
+    return minutos.text!=(s?.minutos.toString()??'25')||
+      nota.text!=(s?.nota??'')||posicao.text!=(s?.posicao?.toString()??'')||
+      dataCivil(dia)!=(s?.data??dataInicial);
+  }
+  late final String dataInicial;
 
   Future<void> salvar() async {
     final min = int.tryParse(minutos.text.trim());
@@ -507,7 +516,8 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
     }finally{if(mounted)setState(()=>salvando=false);}
   }
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(widget.sessao==null?'Registrar sessão':'Editar sessão'),actions:[
+  Widget build(BuildContext context) => ProtegerRascunho(campos:[minutos,nota,posicao],
+    temAlteracao:temAlteracao,ocupado:salvando,child:Scaffold(appBar: AppBar(title: Text(widget.sessao==null?'Registrar sessão':'Editar sessão'),actions:[
       if(widget.sessao!=null) PopupMenuButton<String>(tooltip:'Mais opções',enabled:!salvando,
         itemBuilder:(_)=>[PopupMenuItem(value:'excluir',child:Text('Excluir sessão',
           style:TextStyle(color:Theme.of(context).colorScheme.error)))],onSelected:(_)=>excluir()),
@@ -532,7 +542,7 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
         decoration: const InputDecoration(labelText: 'Nota da sessão')),
       const SizedBox(height: 20),
       if(widget.sessao!=null) const Padding(padding:EdgeInsets.only(bottom:12),child:Text('Editar o histórico não altera o progresso atual do item.')),
-    ])));
+    ]))));
 }
 
 class HistoricoSessoesScreen extends ConsumerWidget{

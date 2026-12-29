@@ -143,9 +143,10 @@ class PortabilidadeRepository {
       final tipoOriginal = _str(i, 'tipo', max: 30);
       final tipo = _escolha(tipoOriginal == 'dissertacao' ? 'tese' : tipoOriginal,
         TipoItem.values.map((t) => t.name), 'outro');
-      final doi = normalizarDoi(_str(i, 'doi', max: 200));
+      final doi = normalizarDoi(_str(i, 'doi', max: nativo ? limiteJsonBackup : 200));
       final isbn = normalizarIsbn(_str(i, 'isbn', max: 20));
-      final url = _str(i, 'url', max: 1000);
+      // IDs nativos distinguem itens homônimos; o ZIP também aceita URLs longas já salvas.
+      final url = _str(i, 'url', max: nativo ? limiteJsonBackup : 1000);
       if (url.isNotEmpty && !(url.toLowerCase().startsWith('https://') || url.toLowerCase().startsWith('http://'))) {
         throw const FormatException('URL inválida.');
       }
@@ -153,7 +154,7 @@ class PortabilidadeRepository {
       final possiveis = existentes.where((e) =>
         (origemId != null && e.id == origemId) ||
         (doi != null && doi == e.doi) || (isbn != null && isbn == e.isbn) ||
-        (doi == null && isbn == null && e.doi == null && e.isbn == null &&
+        (origemId == null && doi == null && isbn == null && e.doi == null && e.isbn == null &&
           e.tipo == tipo && e.url == url && e.titulo.toLowerCase() == titulo.toLowerCase())).toList();
       if (possiveis.length > 1) throw FormatException('Identificação ambígua para "$titulo".');
       final e = possiveis.isEmpty ? null : possiveis.single;
@@ -170,8 +171,9 @@ class PortabilidadeRepository {
         StatusItem.values.map((s) => s.codigo), 'quero_estudar');
       final medida = _escolha(_str(reg, 'medida', max: 30),
         ['', 'percentual', 'posicoes', 'paginas', 'capitulos', 'aulas', 'minutos', 'secoes','unidades'], '');
-      final total = _int(reg, 'total', 1, 1000000) ?? _int(i, 'paginas_total', 1, 100000);
-      final posicao = _int(reg, 'posicao', 0, 1000000);
+      final limiteProgresso = nativo ? 0x7fffffffffffffff : 1000000;
+      final total = _int(reg, 'total', 1, limiteProgresso) ?? _int(i, 'paginas_total', 1, 100000);
+      final posicao = _int(reg, 'posicao', 0, limiteProgresso);
       final criado = _momento(reg['criado_em']) ?? agora;
       final atualizado = _momento(reg['atualizado_em']) ?? criado;
       final grau = _str(i, 'grau', max: 30);
@@ -179,7 +181,7 @@ class PortabilidadeRepository {
         await db.into(db.itens).insert(ItensCompanion.insert(id: id, titulo: titulo,
           tipo: Value(tipo), status: Value(status), grau: Value(tipoOriginal == 'dissertacao' && grau.isEmpty ? 'mestrado' : grau),
           doi: Value(doi), isbn: Value(isbn), url: Value(url), ano: Value(_int(i,'ano',1,3000)),
-          notas: Value(_str(reg, 'notas')), avaliacao: Value(_int(reg,'avaliacao',0,5)),
+          notas: Value(_str(reg, 'notas', max: nativo ? limiteJsonBackup : 100000)), avaliacao: Value(_int(reg,'avaliacao',0,5)),
           posicao: Value(posicao), total: Value(total), medida: Value(medida),
           iniciadoEm: Value(_dia(reg['iniciado_em'])), concluidoEm: Value(_dia(reg['concluido_em'])),
           metaSemanal: Value(_int(reg,'meta_semanal',1,7)), terminarAte: Value(_dia(reg['terminar_ate'])),
@@ -222,7 +224,7 @@ class PortabilidadeRepository {
       final inicio = _momento(s['inicio']);
       await db.into(db.sessoes).insert(SessoesCompanion.insert(id: sessaoId ?? const Uuid().v4(),
         itemId: id, data: dia, minutos: min, nota: Value(nota),
-        posicao: Value(_int(s,'posicao',0,1000000)), inicioUtc: Value(inicio),
+        posicao: Value(_int(s,'posicao',0,nativo ? 0x7fffffffffffffff : 1000000)), inicioUtc: Value(inicio),
         criadaEm: _momento(s['criada_em']) ?? inicio ?? DateTime.parse(dia).toUtc()));
       r.sessoes++;
     }

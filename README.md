@@ -284,3 +284,11 @@ Dispensar a notificação não interrompe a sessão: o tempo continua calculado 
 
 ### Revisão de estabilidade e usabilidade (0.24.2)
 Os editores de itens, cartões e anotações pedem confirmação antes de descartar conteúdo não salvo, inclusive ao receber texto de outro aplicativo. Cartões recebidos no verso explicam como preencher a frente; uma resposta rejeitada pela agenda não é contabilizada na rodada. O cronômetro expandido respeita a área de navegação inferior do Android. Sem alteração no banco, nas chaves de assinatura ou nos formatos de intercâmbio.
+
+
+### Confiabilidade e UX (0.25.0)
+- A restauração usa IDs locais para distinguir itens homônimos, mantendo seus vínculos e capas. O ZIP nativo aceita URLs longas e outros valores de progresso que já eram válidos no banco local; o intercâmbio com a Web continua sujeito aos limites do sistema de destino.
+- O editor de sessões confirma o descarte de mudanças. O atalho de revisão da tela inicial seleciona Cartões na aba Caderno, sem abrir outra tela. A mensagem de exclusão esclarece que anotações e cartões ficam sem vínculo com o item.
+- Anotações novas e em edição têm um rascunho local privado, salvo após uma breve pausa na digitação e ao sair para segundo plano. Ao reabrir o editor, escolha recuperar ou descartar o rascunho anterior. Existe um rascunho para a criação de uma nova nota e um por nota existente. Salvar ou descartar limpa o rascunho correspondente. Rascunhos não são registros confirmados e não entram no ZIP: salve a anotação antes de exportar.
+- Sugestões de tópicos de anotações e cartões aparecem ao focar o campo. O backup ZIP registra a última exportação bem-sucedida; um lembrete semanal opcional aparece na tela inicial, sem notificações nem servidor. Essa preferência é local ao aparelho.
+- Mantém o esquema SQLite v6 e a assinatura de teste permanente. Ajustes de acessibilidade incluem área segura da portabilidade, anúncio do resultado das operações e teste de fonte ampliada no editor de sessão.

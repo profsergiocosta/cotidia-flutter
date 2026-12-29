@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/ui/identidade.dart';
 import '../../core/ui/editor_layout.dart';
+import '../../core/ui/campo_topicos.dart';
 import '../cartoes/cartoes_repository.dart';
 import '../estudo/cronometro_widget.dart';
 import 'diario.dart';
@@ -36,14 +37,15 @@ void _erro(BuildContext context, Object e) =>
       e is FormatException ? e.message : 'Não foi possível concluir a operação.')));
 
 class CadernoScreen extends StatelessWidget {
-  const CadernoScreen({super.key, this.itemId, this.colecaoId, this.abaInicial = 0});
+  const CadernoScreen({super.key, this.itemId, this.colecaoId, this.abaInicial = 0,this.controlador});
   final String? itemId,colecaoId;
   final int abaInicial;
+  final TabController? controlador;
   @override
   Widget build(BuildContext context) => DefaultTabController(length: 3, initialIndex: abaInicial,
     child: Column(children: [
-      const TabBar(tabs: [Tab(text: 'Diário'), Tab(text:'Anotações'), Tab(text: 'Cartões')]),
-      Expanded(child: TabBarView(children: [DiarioScreen(itemId: itemId,colecaoId:colecaoId),
+      TabBar(controller:controlador,tabs: const [Tab(text: 'Diário'), Tab(text:'Anotações'), Tab(text: 'Cartões')]),
+      Expanded(child: TabBarView(controller:controlador,children: [DiarioScreen(itemId: itemId,colecaoId:colecaoId),
         AnotacoesScreen(itemId:itemId,colecaoId:colecaoId),CartoesScreen(itemId: itemId,colecaoId:colecaoId)])),
     ]));
 }
@@ -408,8 +410,7 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
         TextField(controller: referencia, maxLength: 100,
           decoration: const InputDecoration(labelText: 'Referência (página, capítulo...)')),
         const SizedBox(height: 12),
-        TextField(controller: topicos, decoration: const InputDecoration(
-          labelText: 'Tópicos', helperText: 'Separe por vírgulas')),
+        CampoTopicos(controller:topicos),
       ]))));
   }
 }

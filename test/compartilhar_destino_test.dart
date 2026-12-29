@@ -5,16 +5,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cotidia/app/providers.dart';
 import 'package:cotidia/core/database/app_database.dart';
 import 'package:cotidia/features/caderno/anotacoes_screen.dart';
+import 'package:cotidia/features/caderno/rascunhos_anotacoes.dart';
 import 'package:cotidia/features/biblioteca/biblioteca_screen.dart';
 import 'package:cotidia/features/caderno/caderno_screen.dart';
 import 'package:cotidia/features/caderno/compartilhar_texto.dart';
 import 'package:cotidia/features/colecoes/colecoes_repository.dart';
 
-Future<void> abrirEscolha(WidgetTester tester, String texto, {String? destino}) async {
+class RascunhosEmMemoria extends RascunhosAnotacoes {
+  final dados=<String?,Map<String,dynamic>>{};
+  @override
+  Future<Map<String,dynamic>?> ler(String? id)async=>dados[id];
+  @override
+  Future<void> salvar(String? id,Map<String,dynamic> valor)async{dados[id]=valor;}
+  @override
+  Future<void> apagar(String? id)async{dados.remove(id);}
+}
+
+Future<void> abrirEscolha(WidgetTester tester, String texto, {String? destino,
+    RascunhosEmMemoria? rascunhos}) async {
   await tester.binding.setSurfaceSize(const Size(420, 1000));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      rascunhosAnotacoesProvider.overrideWithValue(rascunhos??RascunhosEmMemoria()),
       itensProvider(false).overrideWith((ref) => Stream.value(<ItemLocal>[])),
       itensProvider(true).overrideWith((ref) => Stream.value(<ItemLocal>[])),
       colecoesProvider.overrideWith((ref) => Stream.value(<ColecaoLocal>[])),
@@ -128,6 +141,7 @@ void main() {
     final nota = AnotacaoLocal(id:'n',titulo:'',texto:'Uma nota sem título',topicosJson:'[]',fixada:false,
       itemId:null,colecaoId:null,criadoEm:data,atualizadoEm:data);
     await tester.pumpWidget(ProviderScope(overrides:[
+      rascunhosAnotacoesProvider.overrideWithValue(RascunhosEmMemoria()),
       itensProvider(false).overrideWith((ref)=>Stream.value(<ItemLocal>[])),
       itensProvider(true).overrideWith((ref)=>Stream.value(<ItemLocal>[])),
       colecoesProvider.overrideWith((ref)=>Stream.value(<ColecaoLocal>[])),
@@ -183,4 +197,23 @@ void main() {
     expect(find.byType(EditorCartao), findsOneWidget);
   });
 
+
+  testWidgets('recuperar rascunho restaura conteúdo e descarte explícito limpa a cópia', (tester) async {
+    final loja=RascunhosEmMemoria();
+    await loja.salvar(null,{'titulo':'Ideia anterior','texto':'# Rascunho salvo',
+      'topicos':'gis','item':null,'colecao':null,'fixada':false});
+    await abrirEscolha(tester,'Novo conteúdo recebido',destino:'anotacao',rascunhos:loja);
+    expect(find.text('Recuperar rascunho?'),findsOneWidget);
+    await tester.tap(find.text('Recuperar'));
+    await tester.pumpAndSettle();
+    expect(tester.widgetList<TextField>(find.byType(TextField)).map((w)=>w.controller?.text),
+      containsAll(['Ideia anterior','# Rascunho salvo']));
+    await tester.enterText(find.byType(TextField).at(1),'Texto atualizado');
+    await tester.pump(const Duration(milliseconds:400));
+    expect((await loja.ler(null))?['texto'],'Texto atualizado');
+    await tester.pageBack();await tester.pumpAndSettle();
+    await tester.tap(find.text('Descartar'));await tester.pumpAndSettle();
+    expect(await loja.ler(null),isNull);
+    expect(find.byType(EditorAnotacao),findsNothing);
+  });
 }
