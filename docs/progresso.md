@@ -18,6 +18,15 @@ O aplicativo apresenta os hábitos que faltam hoje e permite consultar o resumo 
 
 ## Metas e constância
 
+<div class="app-captures">
+<figure class="app-capture">
+  <img src="screenshots/progresso.png" alt="Resumo semanal e calendário de constância." loading="lazy" width="1080" height="2400">
+  <figcaption>Resumo semanal e calendário de constância.</figcaption>
+</figure>
+</div>
+
+
+
 Em **Progresso**, acompanhe o tempo de estudo, a meta semanal e a ofensiva (sequência de semanas em que a meta foi atingida). O calendário de constância mostra os últimos 365 dias com atividade.
 
 - Meta geral semanal: dias ou minutos.

@@ -20,6 +20,15 @@ O guia acompanha as atividades realizadas e desaparece quando as etapas forem co
 
 ## Navegação principal
 
+<div class="app-captures">
+<figure class="app-capture">
+  <img src="screenshots/inicio.png" alt="Tela Início com um acervo de exemplo." loading="lazy" width="1080" height="2400">
+  <figcaption>Tela Início com um acervo de exemplo.</figcaption>
+</figure>
+</div>
+
+
+
 | Aba | Para que serve |
 |---|---|
 | Início | Hábitos de hoje, resumo da semana, cartões para revisar e itens recentes. |

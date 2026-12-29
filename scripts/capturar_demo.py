@@ -111,11 +111,15 @@ finally:
     time.sleep(8)
 tap("Biblioteca", bottom=True)
 tap("Itens", prefix=True)
-# Escolhe um item por título. O rótulo pode incluir o subtítulo semântico.
-tap("Introdução à programação", prefix=True)
-find("Começar", prefix=True)
-shot("item")
-tap("Começar", prefix=True)
-time.sleep(2)
-shot("cronometro")
-print("Captura concluída",flush=True)
+# Estas duas telas são complementares. Caso o rótulo acessível mude, o
+# material já capturado permanece disponível e o vídeo pode ser montado.
+try:
+    tap("Introdução à programação", prefix=True)
+    find("Começar", prefix=True)
+    shot("item")
+    tap("Começar", prefix=True)
+    time.sleep(2)
+    shot("cronometro")
+except RuntimeError as exc:
+    print("Captura opcional do detalhe/cronômetro:", exc, flush=True)
+print("Captura concluída", flush=True)

@@ -22,6 +22,19 @@ No detalhe do item, o lápis permite alterar os dados; **Alterar capa** permite 
 
 ## Buscar, filtrar e visualizar
 
+<div class="app-captures">
+<figure class="app-capture">
+  <img src="screenshots/biblioteca.png" alt="Lista de itens e barras de progresso." loading="lazy" width="1080" height="2400">
+  <figcaption>Lista de itens e barras de progresso.</figcaption>
+</figure>
+<figure class="app-capture">
+  <img src="screenshots/filtros.png" alt="Filtros múltiplos: Artigo e Livro selecionados." loading="lazy" width="1080" height="2400">
+  <figcaption>Filtros múltiplos: Artigo e Livro selecionados.</figcaption>
+</figure>
+</div>
+
+
+
 Use a busca pelo campo de pesquisa. Toque no ícone de filtros para selecionar um ou mais tipos e estados e depois **Aplicar filtros**. Por exemplo, escolha **Livro** e **Artigo** para visualizar ambos. Seleções dentro de um grupo são alternativas; tipo, estado e pesquisa são combinados.
 
 Os filtros ativos aparecem abaixo da busca e podem ser removidos individualmente. **Limpar filtros** volta à biblioteca completa.

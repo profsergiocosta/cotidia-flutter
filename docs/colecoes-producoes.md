@@ -8,6 +8,15 @@ permalink: /colecoes-producoes.html
 
 ## Coleções
 
+<div class="app-captures">
+<figure class="app-capture">
+  <img src="screenshots/colecoes.png" alt="Coleção Fundamentos de computação." loading="lazy" width="1080" height="2400">
+  <figcaption>Coleção Fundamentos de computação.</figcaption>
+</figure>
+</div>
+
+
+
 Uma coleção organiza materiais que pertencem a um contexto: uma disciplina, trilha de aprendizagem, projeto de pesquisa ou preparação de um artigo.
 
 1. Abra **Biblioteca → Coleções → Nova coleção**.
@@ -21,6 +30,15 @@ A coleção apresenta o progresso dos materiais e o tempo dedicado naquela seman
 Remover um item da coleção não o exclui da biblioteca. Excluir uma coleção mantém os materiais e desvincula suas anotações e cartões.
 
 ## Minhas produções
+
+<div class="app-captures">
+<figure class="app-capture">
+  <img src="screenshots/producoes.png" alt="Produções agrupadas por etapa." loading="lazy" width="1080" height="2400">
+  <figcaption>Produções agrupadas por etapa.</figcaption>
+</figure>
+</div>
+
+
 
 A aba **Biblioteca → Produções** acompanha o que você está criando, por exemplo um artigo, livro, curso, documentação ou software.
 

@@ -26,6 +26,19 @@ O Coti·dia é um diário de aprendizagem e produção pessoal para Android. Org
 
 ## Um fluxo diário
 
+<div class="app-captures">
+<figure class="app-capture">
+  <img src="screenshots/inicio.png" alt="Início: hábitos do dia e resumo semanal." loading="lazy" width="1080" height="2400">
+  <figcaption>Início: hábitos do dia e resumo semanal.</figcaption>
+</figure>
+<figure class="app-capture">
+  <img src="screenshots/biblioteca.png" alt="Biblioteca: materiais e progresso." loading="lazy" width="1080" height="2400">
+  <figcaption>Biblioteca: materiais e progresso.</figcaption>
+</figure>
+</div>
+
+
+
 Escolha um material → estude → registre onde parou e o que aprendeu → revise seus cartões → acompanhe a constância.
 
 ## O projeto

@@ -14,6 +14,15 @@ O Diário reúne as notas das sessões. Procure uma nota ou filtre por tipo de m
 
 ## Anotações livres
 
+<div class="app-captures">
+<figure class="app-capture">
+  <img src="screenshots/anotacoes.png" alt="Anotações agrupadas por tópico." loading="lazy" width="1080" height="2400">
+  <figcaption>Anotações agrupadas por tópico.</figcaption>
+</figure>
+</div>
+
+
+
 1. Abra **Caderno → Anotações → Nova**.
 2. Escreva a nota; o título é opcional e não é inventado pelo aplicativo.
 3. Adicione tópicos e, se quiser, associe um item e uma coleção.
@@ -36,6 +45,19 @@ Exemplo:
 Agrupe por tópico ou fonte, alterne para lista e filtre os cartões conforme a necessidade.
 
 ## Revisão espaçada
+
+<div class="app-captures">
+<figure class="app-capture">
+  <img src="screenshots/cartoes.png" alt="Cartões organizados por tópicos." loading="lazy" width="1080" height="2400">
+  <figcaption>Cartões organizados por tópicos.</figcaption>
+</figure>
+<figure class="app-capture">
+  <img src="screenshots/revisao.png" alt="Uma pergunta na rodada de revisão." loading="lazy" width="1080" height="2400">
+  <figcaption>Uma pergunta na rodada de revisão.</figcaption>
+</figure>
+</div>
+
+
 
 Use **Revisar hoje** para responder aos cartões vencidos. Pense na resposta, toque em **Mostrar resposta** e escolha **Sabia** ou **Não sabia**. O sistema Leitner reorganiza a agenda conforme o desempenho. Cada rodada apresenta até 20 cartões; é possível encerrar antes do final.
 

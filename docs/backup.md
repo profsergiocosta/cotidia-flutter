@@ -10,6 +10,15 @@ O Coti·dia guarda seus registros localmente. Não há sincronização automáti
 
 ## Criar backup completo
 
+<div class="app-captures">
+<figure class="app-capture">
+  <img src="screenshots/backup.png" alt="Importação e exportação: backup ZIP, JSON e outros formatos." loading="lazy" width="1080" height="2400">
+  <figcaption>Importação e exportação: backup ZIP, JSON e outros formatos.</figcaption>
+</figure>
+</div>
+
+
+
 1. Encerre a sessão ativa e salve as anotações que estiver editando.
 2. Abra **⋮ → Importar e exportar**.
 3. Em **Backup completo**, escolha **Criar backup ZIP**.
