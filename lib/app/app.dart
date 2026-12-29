@@ -21,6 +21,7 @@ import '../features/portabilidade/preferencia_backup.dart';
 import '../features/producoes/producoes_screen.dart';
 import 'providers.dart';
 import '../features/ajuda/guia_primeiros_passos.dart';
+import '../features/ajuda/sobre_cotidia.dart';
 import '../core/ui/identidade.dart';
 import '../core/ui/aparencia.dart';
 
@@ -90,8 +91,9 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
           } else if (opcao == 'ajuda') {
             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AjudaCotidiaScreen()));
           } else if (opcao == 'sobre') {
-            showAboutDialog(context: context, applicationName: 'Cotidia',
-              applicationVersion: '0.26.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SobreCotidiaScreen()));
+          } else if (opcao == 'privacidade') {
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacidadeCotidiaScreen()));
           }
         }, itemBuilder: (_) => [
           PopupMenuItem(value: 'aparencia', enabled: !carregandoTema,
@@ -100,6 +102,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
           const PopupMenuItem(value: 'dados', child: ListTile(leading: Icon(Icons.import_export), title: Text('Importar e exportar'))),
           const PopupMenuItem(value: 'arquivados', child: ListTile(leading: Icon(Icons.archive_outlined), title: Text('Arquivados'))),
           const PopupMenuItem(value: 'ajuda', child: ListTile(leading: Icon(Icons.help_outline), title: Text('Ajuda'))),
+          const PopupMenuItem(value: 'privacidade', child: ListTile(leading: Icon(Icons.shield_outlined), title: Text('Política de privacidade'))),
           const PopupMenuItem(value: 'sobre', child: ListTile(leading: Icon(Icons.info_outline), title: Text('Sobre o Cotidia'))),
         ]),
       ],

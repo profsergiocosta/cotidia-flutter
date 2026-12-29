@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
+import '../../core/ui/mensagem_cotidia.dart';
 import '../biblioteca/biblioteca_screen.dart';
 import '../caderno/anotacoes_screen.dart';
 import '../caderno/caderno_screen.dart';
@@ -132,7 +133,8 @@ class _GuiaPrimeirosPassosState extends ConsumerState<GuiaPrimeirosPassos> {
             Text(widget.modoAjuda ? 'Primeiros passos' : 'Bem-vindo ao Cotidia!',
               style: tema.textTheme.titleLarge),
             const SizedBox(height: 6),
-            const Text('Organize seus estudos e crie hábitos. Tudo fica no seu aparelho.'),
+            Text(widget.modoAjuda ? 'Organize seus estudos e crie hábitos. Tudo fica no seu aparelho.' : mensagemCotidia),
+            if (!widget.modoAjuda) const Text(compromissoCotidia),
             const SizedBox(height: 10),
             Text('$total de ${fez.length} etapas concluídas', style: tema.textTheme.labelMedium),
             const SizedBox(height: 6),

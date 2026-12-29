@@ -1,8 +1,13 @@
 # Coti·dia — Estudo de todo dia
 
-Cotidia é um projeto pessoal de [Sérgio Costa](https://github.com/profsergiocosta),
-voltado à aprendizagem contínua, à organização dos estudos e à formação de hábitos.
-É um software livre, licenciado sob a GNU AGPL-3.0. Contato: [profsergiocosta@gmail.com](mailto:profsergiocosta@gmail.com).
+**Um espaço para aprender, produzir e crescer, um dia de cada vez.**
+
+Livre, offline e privado.
+
+Cotidia é um projeto pessoal de [Sérgio Souza Costa](https://github.com/profsergiocosta),
+voltado à aprendizagem contínua, à organização dos estudos, à produção pessoal e à formação de hábitos.
+É um software livre, licenciado sob a GNU AGPL-3.0. Contato: [devsergiocosta@gmail.com](mailto:devsergiocosta@gmail.com).
+Consulte a [política de privacidade](docs/privacidade.md), também disponível offline no aplicativo.
 
 Esta é a versão Android offline, desenvolvida em Flutter, Dart, Drift/SQLite e Riverpod.
 Não exige conta, servidor, anúncios ou serviços de terceiros para funcionar.
@@ -304,3 +309,7 @@ Selecione vários tipos e estados simultaneamente, com cor de destaque e marca d
 
 ### Primeiros passos e ajuda (0.26.0)
 Em uma instalação nova e vazia, Início oferece quatro etapas interativas: item, sessão, hábito e caderno. As etapas refletem os registros reais; o guia desaparece ao concluir ou dispensar. Instalações com dados preexistentes e restaurações ZIP/JSON não precisam do guia. Mais opções > Ajuda permite consultar as etapas e as orientações de backup novamente. Preferência local, sem alteração no SQLite.
+
+
+### Identidade e privacidade (0.26.1)
+Mais opções > Sobre o Cotidia reúne identidade, autoria, versão, contato, código-fonte e licenças. A política de privacidade é acessível offline pelo menu principal e pela tela Sobre. Nenhuma coleta de dados ou dependência de rede foi adicionada. O banco SQLite e os formatos de backup permanecem inalterados.
