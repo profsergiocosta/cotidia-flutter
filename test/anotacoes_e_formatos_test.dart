@@ -94,4 +94,39 @@ void main(){
     dados['sessoes'][0]['inicio']='2026-12-26T14:00:00Z';
     expect(exportarSessoesIcs(dados),contains('DTEND:20261226T142500Z'));
   });
+
+  test('nota sem título é válida e mantém título vazio no backup',()async{
+    final db=AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final notas=AnotacoesRepository(db);
+    final id=await notas.salvar(titulo:'',texto:'# Ideia\n**Conteúdo**');
+    await expectLater(notas.salvar(titulo:' ',texto:' '),throwsFormatException);
+    final dados=lerArquivoWeb(utf8.encode(await PortabilidadeRepository(db).exportar()));
+    expect(dados['_anotacoes'].single['titulo'],'');
+    final destino=AppDatabase(NativeDatabase.memory());
+    addTearDown(destino.close);
+    await PortabilidadeRepository(destino).importar(dados);
+    final n=(await destino.select(destino.anotacoes).get()).single;
+    expect(n.id,id);
+    expect(n.titulo,'');
+    expect(n.texto,'# Ideia\n**Conteúdo**');
+  });
+
+  test('atualizar v5 mantém notas e permite título vazio',()async{
+    final dir=await Directory.systemTemp.createTemp('cotidia-v5-');
+    addTearDown(()=>dir.delete(recursive:true));
+    final file=File('${dir.path}/v5.sqlite');
+    var db=AppDatabase(NativeDatabase(file));
+    final id=await AnotacoesRepository(db).salvar(titulo:'Original',texto:'Markdown',topicos:['teste']);
+    await db.customStatement('PRAGMA user_version=5');
+    await db.close();
+    db=AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    final n=(await db.select(db.anotacoes).get()).single;
+    expect(n.id,id);
+    expect(n.titulo,'Original');
+    expect(topicosAnotacao(n),['teste']);
+    await AnotacoesRepository(db).salvar(id:id,titulo:'',texto:'Markdown');
+    expect((await db.select(db.anotacoes).get()).single.titulo,'');
+  });
 }

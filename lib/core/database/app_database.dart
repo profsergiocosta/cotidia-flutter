@@ -124,7 +124,7 @@ class DadosWeb extends Table {
 @DataClassName('AnotacaoLocal')
 class Anotacoes extends Table {
   TextColumn get id => text()();
-  TextColumn get titulo => text().withLength(min:1,max:200)();
+  TextColumn get titulo => text().withLength(min:0,max:200)();
   TextColumn get texto => text().withDefault(const Constant(''))();
   TextColumn get itemId => text().nullable().references(Itens,#id,onDelete:KeyAction.setNull)();
   // Coleções estão em DadosWeb; o repositório valida e desfaz vínculos ao excluir.
@@ -141,7 +141,7 @@ class Anotacoes extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _open());
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -165,6 +165,8 @@ class AppDatabase extends _$AppDatabase {
       if (from < 5) {
         await m.addColumn(cartoes,cartoes.colecaoId);
         await m.createTable(anotacoes);
+      } else if (from < 6) {
+        await m.alterTable(TableMigration(anotacoes));
       }
     },
     beforeOpen: (_) async => customStatement('PRAGMA foreign_keys = ON'),

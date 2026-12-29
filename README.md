@@ -270,3 +270,8 @@ O menu nativo oferece **Cotidia — Cartão** e **Cotidia — Anotação**, tant
 ### Caderno agrupado (0.23.0)
 
 Cartões abrem por tópico, com contagem e revisão dos vencidos de cada grupo (até 20 por rodada, como antes). Também podem ser agrupados por fonte ou exibidos em lista. Anotações abrem por tópico e permitem alternar para lista. Toque no grupo para consultar seus registros; novos registros criados ali recebem o tópico (ou fonte) automaticamente. Um registro com vários tópicos aparece em cada grupo, mas conta apenas uma vez no total geral, sem duplicar dados. A categoria Sem tópico mantém acessíveis os registros ainda não classificados. Busca, filtros e backup continuam compatíveis; nenhuma alteração no esquema do banco.
+
+
+### Captura de links e anotações sem título (0.24.0)
+
+Compartilhar como Cotidia — Anotação abre o texto com o título vazio. É possível salvar sem título se houver conteúdo; o resumo é exibido apenas na lista. O backup mantém o título vazio. A migração da versão 5 para 6 do SQLite preserva as anotações. Cotidia — Item recebe links HTTP/HTTPS e abre o editor da biblioteca com URL e título editáveis, usando o assunto compartilhado ou o domínio, sem consulta à rede e sem salvar automaticamente. Os editores de anotações, cartões, sessões e itens têm área segura inferior e botão Salvar fixo; excluir anotação/cartão/sessão está no menu de mais opções, com confirmação.

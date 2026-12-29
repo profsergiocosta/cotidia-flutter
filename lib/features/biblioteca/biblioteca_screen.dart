@@ -12,6 +12,7 @@ import 'editar_capa.dart';
 import 'prazo_widget.dart';
 import '../../core/ui/capas_locais.dart';
 import '../../core/ui/identidade.dart';
+import '../../core/ui/editor_layout.dart';
 import '../estudo/cronometro_widget.dart';
 import '../habitos/habitos_widget.dart';
 import '../progresso/constancia_widget.dart';
@@ -202,9 +203,10 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
 }
 
 class EditorItem extends ConsumerStatefulWidget {
-  const EditorItem({super.key, this.item, this.novaProducao = false});
+  const EditorItem({super.key, this.item, this.novaProducao = false, this.tituloInicial='', this.urlInicial=''});
   final ItemLocal? item;
   final bool novaProducao;
+  final String tituloInicial,urlInicial;
   @override
   ConsumerState<EditorItem> createState() => _EditorItemState();
 }
@@ -225,14 +227,14 @@ class _EditorItemState extends ConsumerState<EditorItem> {
     super.initState();
     final i = widget.item;
     novaProducao = widget.novaProducao;
-    titulo = TextEditingController(text: i?.titulo);
+    titulo = TextEditingController(text: i?.titulo??widget.tituloInicial);
     notas = TextEditingController(text: i?.notas);
     doi = TextEditingController(text: i?.doi);
     isbn = TextEditingController(text: i?.isbn);
-    url = TextEditingController(text: i?.url);
+    url = TextEditingController(text: i?.url??widget.urlInicial);
     posicao = TextEditingController(text: i?.posicao?.toString());
     total = TextEditingController(text: i?.total?.toString());
-    tipo = i == null ? TipoItem.livro : TipoItem.values.byName(i.tipo);
+    tipo = i == null ? (widget.urlInicial.isEmpty?TipoItem.livro:TipoItem.outro) : TipoItem.values.byName(i.tipo);
     status = i == null ? StatusItem.queroEstudar : StatusItem.fromCode(i.status);
     medida = i?.medida ?? '';
   }
@@ -273,10 +275,14 @@ class _EditorItemState extends ConsumerState<EditorItem> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.item == null ? (widget.novaProducao ? 'Nova produção' : 'Novo item') : 'Editar item')),
-    body: SafeArea(child: Form(key: form, child: ListView(
-      padding: const EdgeInsets.all(20), children: [
+    bottomNavigationBar: BarraSalvarEditor(rotulo:salvando?'Salvando…':'Salvar',onPressed:salvando?null:salvar),
+    body: SafeArea(top:false,child: Form(key: form, child: ListView(
+      padding: margemEditor, children: [
         TextFormField(controller: titulo, decoration: const InputDecoration(labelText: 'Título'),
           maxLength: 500, validator: (v) => (v ?? '').trim().isEmpty ? 'Informe o título' : null),
+        const SizedBox(height: 12),
+        TextFormField(controller: url, keyboardType: TextInputType.url,
+          decoration: const InputDecoration(labelText: 'URL')),
         const SizedBox(height: 12),
         DropdownButtonFormField<TipoItem>(initialValue: tipo,
           decoration: const InputDecoration(labelText: 'Tipo'),
@@ -315,12 +321,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
         TextFormField(controller: doi, decoration: const InputDecoration(labelText: 'DOI')),
         const SizedBox(height: 12),
         TextFormField(controller: isbn, decoration: const InputDecoration(labelText: 'ISBN')),
-        const SizedBox(height: 12),
-        TextFormField(controller: url, keyboardType: TextInputType.url,
-          decoration: const InputDecoration(labelText: 'URL')),
-        const SizedBox(height: 24),
-        FilledButton(onPressed: salvando ? null : salvar,
-          child: Text(salvando ? 'Salvando…' : 'Salvar')),
+
       ],
     ))),
   );
@@ -363,7 +364,7 @@ class DetalheItem extends ConsumerWidget {
             }
           }),
       ]),
-      body: Column(children: [const FaixaCronometro(), Expanded(child: ListView(padding: const EdgeInsets.all(20), children: [
+      body: SafeArea(top:false,child:Column(children: [const FaixaCronometro(), Expanded(child: ListView(padding: margemEditor, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           CapaItem(tipo: i.tipo, largura: 66, titulo: i.titulo, id: i.id),
           const SizedBox(width: 14),
@@ -425,7 +426,7 @@ class DetalheItem extends ConsumerWidget {
               trailing: const Icon(Icons.edit_outlined,size:18),
               onTap:()=>abrirSessao(context,s))).toList()),
         ),
-      ]))]));
+      ]))])));
     },
   );
 }
@@ -495,8 +496,12 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
     }finally{if(mounted)setState(()=>salvando=false);}
   }
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(widget.sessao==null?'Registrar sessão':'Editar sessão')),
-    body: ListView(padding: const EdgeInsets.all(20), children: [
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(widget.sessao==null?'Registrar sessão':'Editar sessão'),actions:[
+      if(widget.sessao!=null) PopupMenuButton<String>(tooltip:'Mais opções',enabled:!salvando,
+        itemBuilder:(_)=>[PopupMenuItem(value:'excluir',child:Text('Excluir sessão',
+          style:TextStyle(color:Theme.of(context).colorScheme.error)))],onSelected:(_)=>excluir()),
+    ]),bottomNavigationBar:BarraSalvarEditor(rotulo:'Salvar sessão',onPressed:salvando?null:salvar),
+    body: SafeArea(top:false,child:ListView(padding: margemEditor, children: [
       ListTile(contentPadding: EdgeInsets.zero, title: const Text('Data'),
         subtitle: Text(dataCivil(dia).split('-').reversed.join('/')),
         trailing: const Icon(Icons.calendar_today_outlined),
@@ -516,9 +521,7 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
         decoration: const InputDecoration(labelText: 'Nota da sessão')),
       const SizedBox(height: 20),
       if(widget.sessao!=null) const Padding(padding:EdgeInsets.only(bottom:12),child:Text('Editar o histórico não altera o progresso atual do item.')),
-      FilledButton(onPressed: salvando ? null : salvar, child: const Text('Salvar sessão')),
-      if(widget.sessao!=null) TextButton(onPressed:salvando?null:excluir,child:const Text('Excluir sessão')),
-    ]));
+    ])));
 }
 
 class HistoricoSessoesScreen extends ConsumerWidget{

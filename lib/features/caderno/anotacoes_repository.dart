@@ -15,8 +15,8 @@ class AnotacoesRepository {
   Future<String> salvar({String? id, required String titulo, required String texto,
     String? itemId,String? colecaoId,List<String> topicos=const [],bool fixada=false})=>db.transaction(()async{
     titulo=titulo.trim();
-    if(titulo.isEmpty||titulo.length>200||texto.length>50000){
-      throw const FormatException('Informe um título de até 200 e um texto de até 50.000 caracteres.');
+    if(titulo.length>200||texto.length>50000||(titulo.isEmpty&&texto.trim().isEmpty)){
+      throw const FormatException('Informe um título ou conteúdo. Limites: 200 caracteres no título e 50.000 no texto.');
     }
     final tags=topicos.map((t)=>t.trim().toLowerCase()).where((t)=>t.isNotEmpty).toSet().toList();
     if(tags.length>30||tags.any((t)=>t.length>80)) throw const FormatException('Use até 30 tópicos de até 80 caracteres.');

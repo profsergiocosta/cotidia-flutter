@@ -22,21 +22,22 @@ python3 - <<'PYICON'
 from pathlib import Path
 p = Path('android/app/src/main/AndroidManifest.xml')
 s = p.read_text().replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@drawable/cotidia_launcher"')
-if 'android.permission.POST_NOTIFICATIONS' not in s:
-    s = s.replace('    <application', '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application', 1)
-# Dois destinos visíveis no compartilhamento; o launcher continua único.
+# Três destinos visíveis no compartilhamento; o launcher continua único.
 import xml.etree.ElementTree as ET
 ns = 'http://schemas.android.com/apk/res/android'
 ET.register_namespace('android', ns)
 a = lambda name: f'{{{ns}}}{name}'
 root = ET.fromstring(s, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)))
 app = root.find('application')
+permission = 'android.permission.POST_NOTIFICATIONS'
+if not any(x.get(a('name')) == permission for x in root.findall('uses-permission')):
+    root.insert(list(root).index(app), ET.Element('uses-permission', {a('name'): permission}))
 main = next(x for x in app.findall('activity') if x.get(a('name')) == '.MainActivity')
 actions = ['android.intent.action.SEND', 'android.intent.action.PROCESS_TEXT']
 for intent_filter in main.findall('intent-filter'):
     if any(x.get(a('name')) in actions for x in intent_filter.findall('action')):
         main.remove(intent_filter)
-for name, label in [('.ShareCardActivity', 'Cotidia — Cartão'), ('.ShareNoteActivity', 'Cotidia — Anotação')]:
+for name, label in [('.ShareCardActivity', 'Cotidia — Cartão'), ('.ShareNoteActivity', 'Cotidia — Anotação'), ('.ShareItemActivity', 'Cotidia — Item')]:
     for old in app.findall('activity'):
         if old.get(a('name')) == name:
             app.remove(old)

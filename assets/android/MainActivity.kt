@@ -124,10 +124,14 @@ class MainActivity : FlutterActivity() {
             if (!text.isNullOrBlank() && sharedTexts.size < 10) {
                 val destino = try { incoming.getStringExtra(shareDestinationExtra) ?: "" }
                     catch (_: RuntimeException) { "" }
-                sharedTexts.addLast(mapOf("texto" to text.take(50001), "destino" to destino))
+                val assunto = try { incoming.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString() ?: "" }
+                    catch (_: RuntimeException) { "" }
+                sharedTexts.addLast(mapOf("texto" to text.take(50001), "destino" to destino,
+                    "assunto" to assunto.take(1000)))
             }
             incoming.removeExtra(key)
             incoming.removeExtra(shareDestinationExtra)
+            incoming.removeExtra(Intent.EXTRA_SUBJECT)
         }
     }
 
@@ -246,11 +250,14 @@ abstract class CotidiaShareActivity : Activity() {
             val text = if (key != null && intent.type == "text/plain")
                 intent.getCharSequenceExtra(key)?.toString() else null
             if (!text.isNullOrBlank()) {
+                val assunto = intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()
+                    ?: intent.getCharSequenceExtra(Intent.EXTRA_TITLE)?.toString() ?: ""
                 val open = Intent(this, MainActivity::class.java)
                     .setAction(Intent.ACTION_SEND)
                     .setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, text.take(50001))
                     .putExtra(shareDestinationExtra, destination)
+                    .putExtra(Intent.EXTRA_SUBJECT, assunto.take(1000))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 startActivity(open)
@@ -269,4 +276,8 @@ class ShareCardActivity : CotidiaShareActivity() {
 
 class ShareNoteActivity : CotidiaShareActivity() {
     override val destination = "anotacao"
+}
+
+class ShareItemActivity : CotidiaShareActivity() {
+    override val destination = "item"
 }

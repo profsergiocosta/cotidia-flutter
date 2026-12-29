@@ -9,6 +9,7 @@ import 'package:file_picker/file_picker.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/ui/identidade.dart';
+import '../../core/ui/editor_layout.dart';
 import '../biblioteca/regras_item.dart';
 import 'anotacoes_repository.dart';
 import 'markdown_anotacao.dart';
@@ -20,7 +21,7 @@ void _erroNota(BuildContext context,Object e)=>ScaffoldMessenger.of(context).sho
 
 Future<void> _exportarNotas(BuildContext context,Iterable<AnotacaoLocal> notas)async{
   try{
-    final texto=notas.map((n)=>'# ${n.titulo}\n\n${n.texto}\n').join('\n---\n\n');
+    final texto=notas.map((n)=>n.titulo.isEmpty?'${n.texto}\n':'# ${n.titulo}\n\n${n.texto}\n').join('\n---\n\n');
     final caminho=await FilePicker.platform.saveFile(dialogTitle:'Exportar anotações Markdown',
       fileName:'cotidia-anotacoes-${dataCivil(DateTime.now())}.md',bytes:Uint8List.fromList(utf8.encode(texto)));
     if(caminho!=null&&context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Markdown exportado.')));
@@ -113,9 +114,9 @@ class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
             ]))
           else for(final n in lista) Card(child:ListTile(
             leading:Icon(n.fixada?Icons.push_pin:Icons.description_outlined),
-            title:Text(n.titulo,maxLines:2,overflow:TextOverflow.ellipsis),
+            title:Text(n.titulo.isNotEmpty?n.titulo:(resumoMarkdown(n.texto).isEmpty?'Sem título':resumoMarkdown(n.texto)),maxLines:2,overflow:TextOverflow.ellipsis),
             subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              if(n.texto.isNotEmpty) Text(resumoMarkdown(n.texto),maxLines:3,overflow:TextOverflow.ellipsis),
+              if(n.titulo.isNotEmpty&&n.texto.isNotEmpty) Text(resumoMarkdown(n.texto),maxLines:3,overflow:TextOverflow.ellipsis),
               Text([if(nomes[n.colecaoId]!=null) nomes[n.colecaoId]!,if(titulos[n.itemId]!=null) titulos[n.itemId]!,
                 ...topicosAnotacao(n)].join(' · '),maxLines:2,overflow:TextOverflow.ellipsis),
             ]),
@@ -219,6 +220,10 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
     IconButton(tooltip:'Link',icon:const Icon(Icons.link),onPressed:()=>formatar('[','](https://)',exemplo:'Link')),
   ]));
 
+  Widget _menuExcluir()=>PopupMenuButton<String>(tooltip:'Mais opções',
+    enabled:!ocupado,itemBuilder:(_)=>[PopupMenuItem(value:'excluir',child:Text('Excluir anotação',
+      style:TextStyle(color:Theme.of(context).colorScheme.error)))],onSelected:(_)=>remover());
+
   @override
   Widget build(BuildContext context){
     final itens=[...ref.watch(itensProvider(false)).value??<ItemLocal>[],...ref.watch(itensProvider(true)).value??<ItemLocal>[]];
@@ -233,8 +238,9 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
       ];
       return Scaffold(appBar:AppBar(title:const Text('Anotação'),actions:[
         TextButton.icon(onPressed:()=>setState(()=>lendo=false),icon:const Icon(Icons.edit_outlined),label:const Text('Editar')),
-      ]),body:ListView(padding:const EdgeInsets.all(20),children:[
-        Text(titulo.text,style:tema.textTheme.headlineMedium),
+        _menuExcluir(),
+      ]),body:SafeArea(top:false,child:ListView(padding:margemEditor,children:[
+        if(titulo.text.trim().isNotEmpty) Text(titulo.text,style:tema.textTheme.headlineMedium),
         if(detalhes.isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),
           child:Text(detalhes.join(' · '),style:tema.textTheme.bodySmall)),
         const SizedBox(height:20),
@@ -244,11 +250,13 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
         Align(alignment:Alignment.centerLeft,child:OutlinedButton.icon(
           onPressed:texto.text.trim().isEmpty?null:()=>criarCartao(texto.text),
           icon:const Icon(Icons.add_card),label:const Text('Criar cartão'))),
-      ]));
+      ])));
     }
-    return Scaffold(appBar:AppBar(title:Text(widget.nota==null?'Nova anotação':'Editar anotação')),
-      body:ListView(padding:const EdgeInsets.all(20),children:[
-        TextField(controller:titulo,maxLength:200,decoration:const InputDecoration(labelText:'Título')),
+    return Scaffold(appBar:AppBar(title:Text(widget.nota==null?'Nova anotação':'Editar anotação'),
+      actions:[if(widget.nota!=null) _menuExcluir()]),
+      bottomNavigationBar:BarraSalvarEditor(rotulo:'Salvar anotação',onPressed:ocupado?null:salvar),
+      body:SafeArea(top:false,child:ListView(padding:margemEditor,children:[
+        TextField(controller:titulo,maxLength:200,decoration:const InputDecoration(labelText:'Título (opcional)')),
         Row(children:[
           Expanded(child:Text('Markdown',style:Theme.of(context).textTheme.titleMedium)),
           TextButton(onPressed:()=>setState(()=>previa=!previa),child:Text(previa?'Escrever':'Visualizar')),
@@ -275,8 +283,6 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao>{
         const SizedBox(height:10),
         TextField(controller:topicos,decoration:const InputDecoration(labelText:'Tópicos',helperText:'Separe por vírgulas')),
         SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Fixar anotação'),value:fixada,onChanged:(v)=>setState(()=>fixada=v)),
-        FilledButton(onPressed:ocupado?null:salvar,child:const Text('Salvar anotação')),
-        if(widget.nota!=null) TextButton(onPressed:ocupado?null:remover,child:const Text('Excluir anotação')),
-      ]));
+      ])));
   }
 }

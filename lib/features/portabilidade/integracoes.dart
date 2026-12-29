@@ -197,7 +197,8 @@ String exportarMarkdown(Objeto dados) {
   }
   b.writeln('## Anotações livres\n');
   for(final n in _objetos(dados,'_anotacoes')) {
-    b.writeln('### ${_campo(n,'titulo')}\n');
+    final titulo=_campo(n,'titulo');
+    b.writeln('### ${titulo.isEmpty?'Sem título':titulo}\n');
     if(_campo(n,'colecao').isNotEmpty) b.writeln('Coleção: ${_campo(n,'colecao')}\n');
     b.writeln('${_campo(n,'texto')}\n');
   }

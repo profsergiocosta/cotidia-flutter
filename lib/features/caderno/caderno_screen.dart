@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/ui/identidade.dart';
+import '../../core/ui/editor_layout.dart';
 import '../cartoes/cartoes_repository.dart';
 import '../estudo/cronometro_widget.dart';
 import 'diario.dart';
@@ -307,12 +308,37 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
       }
     }
   }
+  Future<void> _excluir() async {
+          final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+            title: const Text('Excluir cartão?'),
+            content: const Text('O cartão e sua agenda de revisão serão removidos.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Excluir')),
+            ]));
+          if (ok == true && mounted) {
+            setState(() => salvando = true);
+            try {
+              await ref.read(cartoesRepositoryProvider).remover(widget.cartao!.cartao.id);
+              if (context.mounted) Navigator.pop(context);
+            } catch (e) {
+              if (context.mounted) {
+                _erro(context, e);
+                setState(() => salvando = false);
+              }
+            }
+          }
+  }
   @override
   Widget build(BuildContext context) {
     final itens = _itens(ref);
     final cs=ref.watch(colecoesProvider).value??[];
-    return Scaffold(appBar: AppBar(title: Text(widget.cartao == null ? 'Novo cartão' : 'Editar cartão')),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
+    return Scaffold(appBar: AppBar(title: Text(widget.cartao == null ? 'Novo cartão' : 'Editar cartão'), actions:[
+        if(widget.cartao!=null) PopupMenuButton<String>(tooltip:'Mais opções',enabled:!salvando,
+          itemBuilder:(_)=>[PopupMenuItem(value:'excluir',child:Text('Excluir cartão',
+            style:TextStyle(color:Theme.of(context).colorScheme.error)))],onSelected:(_)=>_excluir()),
+      ]), bottomNavigationBar:BarraSalvarEditor(rotulo:'Salvar cartão',onPressed:salvando?null:_salvar),
+      body: SafeArea(top:false,child:ListView(padding: margemEditor, children: [
         Row(children:[
           Expanded(child:Text('Conteúdo Markdown',style:Theme.of(context).textTheme.titleMedium)),
           TextButton.icon(onPressed:()=>setState(()=>previa=!previa),
@@ -360,30 +386,7 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
         const SizedBox(height: 12),
         TextField(controller: topicos, decoration: const InputDecoration(
           labelText: 'Tópicos', helperText: 'Separe por vírgulas')),
-        const SizedBox(height: 24),
-        FilledButton(onPressed: salvando ? null : _salvar, child: const Text('Salvar cartão')),
-        if (widget.cartao != null) TextButton(onPressed: salvando ? null : () async {
-          final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-            title: const Text('Excluir cartão?'),
-            content: const Text('O cartão e sua agenda de revisão serão removidos.'),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Excluir')),
-            ]));
-          if (ok == true && mounted) {
-            setState(() => salvando = true);
-            try {
-              await ref.read(cartoesRepositoryProvider).remover(widget.cartao!.cartao.id);
-              if (context.mounted) Navigator.pop(context);
-            } catch (e) {
-              if (context.mounted) {
-                _erro(context, e);
-                setState(() => salvando = false);
-              }
-            }
-          }
-        }, child: const Text('Excluir cartão')),
-      ]));
+      ])));
   }
 }
 
@@ -473,7 +476,7 @@ class _RevisaoScreenState extends ConsumerState<RevisaoScreen> with WidgetsBindi
     return PopScope(canPop: finalizou,
       onPopInvokedWithResult: (didPop, _) { if (!didPop) finalizar(); },
       child: Scaffold(appBar: AppBar(title: const Text('Revisar cartões')),
-        body: ListView(padding: const EdgeInsets.all(20), children: [
+        body: SafeArea(top:false,child:ListView(padding: margemEditor, children: [
           if (finalizou || atual == null) ...[
             const Icon(Icons.check_circle_outline, size: 64),
             const SizedBox(height: 16),
@@ -529,6 +532,6 @@ class _RevisaoScreenState extends ConsumerState<RevisaoScreen> with WidgetsBindi
             const SizedBox(height: 16),
             TextButton(onPressed: ocupado ? null : finalizar, child: const Text('Encerrar rodada')),
           ],
-        ])));
+        ]))));
   }
 }

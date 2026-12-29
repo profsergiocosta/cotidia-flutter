@@ -251,7 +251,7 @@ class ColecaoDetalhe extends ConsumerWidget {
               });
             }
           },itemBuilder:(_)=>const[PopupMenuItem(value:'excluir',child:Text('Excluir coleção'))]),
-        ]),body:Column(children:[const FaixaCronometro(),Expanded(child:ListView(
+        ]),body:SafeArea(top:false,child:Column(children:[const FaixaCronometro(),Expanded(child:ListView(
           padding:const EdgeInsets.all(16),children:[
             if(c.descricao.isNotEmpty) Text(c.descricao),
             Card(child:Padding(padding:const EdgeInsets.all(14),child:_ProgressoColecao(c:c,itens:itens))),
@@ -306,7 +306,7 @@ class ColecaoDetalhe extends ConsumerWidget {
                   ]))),
             ],
             if(visiveis.isEmpty) const Padding(padding:EdgeInsets.all(16),child:Text('Adicione materiais da biblioteca. Itens arquivados ficam ocultos.')),
-          ]))]));
+          ]))])));
       });
   }
 }

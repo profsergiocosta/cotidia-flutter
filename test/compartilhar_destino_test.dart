@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cotidia/app/providers.dart';
 import 'package:cotidia/core/database/app_database.dart';
 import 'package:cotidia/features/caderno/anotacoes_screen.dart';
+import 'package:cotidia/features/biblioteca/biblioteca_screen.dart';
 import 'package:cotidia/features/caderno/caderno_screen.dart';
 import 'package:cotidia/features/caderno/compartilhar_texto.dart';
 import 'package:cotidia/features/colecoes/colecoes_repository.dart';
@@ -30,13 +31,13 @@ void main() {
   test('anotação preserva o Markdown e aceita até 50 mil caracteres', () {
     const fonte = '  # Título\n\n**Texto**\n';
     final nota = rascunhoAnotacaoCompartilhada(fonte);
-    expect(nota.titulo, 'Título');
+    expect(nota.titulo, isEmpty);
     expect(nota.texto, fonte);
     final longo = List.filled(50000, 'a').join();
     expect(rascunhoAnotacaoCompartilhada(longo).texto, longo);
     expect(() => rascunhoAnotacaoCompartilhada('$longo '), throwsFormatException);
     expect(() => rascunhoAnotacaoCompartilhada('  '), throwsFormatException);
-    expect(rascunhoAnotacaoCompartilhada(List.filled(100, '😀').join()).titulo.runes.length, 80);
+    expect(rascunhoAnotacaoCompartilhada(List.filled(100, '😀').join()).titulo, isEmpty);
   });
 
   testWidgets('compartilhar para anotação abre rascunho editável', (tester) async {
@@ -46,10 +47,10 @@ void main() {
     await tester.tap(find.text('Nova anotação'));
     await tester.pumpAndSettle();
     final editor = tester.widget<EditorAnotacao>(find.byType(EditorAnotacao));
-    expect(editor.tituloInicial, 'Ideia');
+    expect(editor.tituloInicial, isEmpty);
     expect(editor.textoInicial, fonte);
     expect(tester.widgetList<TextField>(find.byType(TextField)).map((w) => w.controller?.text),
-      containsAll(['Ideia', fonte]));
+      containsAll(['', fonte]));
   });
 
   testWidgets('compartilhar para cartão mantém o fluxo anterior', (tester) async {
@@ -91,5 +92,57 @@ void main() {
     expect(find.text('Salvar no Cotidia'), findsOneWidget);
     expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'Novo cartão')).enabled, isFalse);
     expect(find.text('Nova anotação'), findsOneWidget);
+  });
+
+  test('link compartilhado preserva parâmetros e usa título informado ou domínio', () {
+    const url = 'https://example.org/path?q=a%20b&x=1#top';
+    expect(rascunhoItemCompartilhado(url), (url:url,titulo:'example.org'));
+    expect(rascunhoItemCompartilhado('Artigo\n$url'), (url:url,titulo:'Artigo'));
+    expect(rascunhoItemCompartilhado(url, assunto:'Título da página'), (url:url,titulo:'Título da página'));
+    expect(rascunhoItemCompartilhado('file:///tmp/a'), isNull);
+    expect(rascunhoItemCompartilhado('https://user:pass@example.org'), isNull);
+  });
+
+  testWidgets('destino item abre editor com título e URL editáveis', (tester) async {
+    const url = 'https://example.org/test?q=1';
+    await abrirEscolha(tester, 'Artigo\n$url', destino:'item');
+    expect(find.text('Salvar no Cotidia'), findsNothing);
+    final editor = tester.widget<EditorItem>(find.byType(EditorItem));
+    expect(editor.urlInicial, url);
+    expect(editor.tituloInicial, 'Artigo');
+    expect(tester.widgetList<TextField>(find.byType(TextField)).map((w) => w.controller?.text),
+      containsAll(['Artigo',url]));
+    expect(find.text('Salvar'), findsOneWidget);
+  });
+
+  testWidgets('destino item sem URL permite guardar como anotação', (tester) async {
+    await abrirEscolha(tester, 'Texto sem link', destino:'item');
+    expect(find.text('Novo item'), findsNothing);
+    expect(find.text('Nova anotação'), findsOneWidget);
+  });
+
+  testWidgets('edição de anotação deixa salvar acima da área do sistema e excluir no menu', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final data = DateTime(2026,12,28);
+    final nota = AnotacaoLocal(id:'n',titulo:'',texto:'Uma nota sem título',topicosJson:'[]',fixada:false,
+      itemId:null,colecaoId:null,criadoEm:data,atualizadoEm:data);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      itensProvider(false).overrideWith((ref)=>Stream.value(<ItemLocal>[])),
+      itensProvider(true).overrideWith((ref)=>Stream.value(<ItemLocal>[])),
+      colecoesProvider.overrideWith((ref)=>Stream.value(<ColecaoLocal>[])),
+    ],child:MaterialApp(
+      builder:(context,child)=>MediaQuery(data:MediaQuery.of(context).copyWith(
+        padding:const EdgeInsets.only(bottom:32),viewPadding:const EdgeInsets.only(bottom:32)),child:child!),
+      home:EditorAnotacao(nota:nota),
+    )));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('Salvar anotação')).bottom,lessThan(608));
+    expect(find.text('Excluir anotação'),findsNothing);
+    await tester.tap(find.byTooltip('Mais opções'));
+    await tester.pumpAndSettle();
+    expect(find.text('Excluir anotação'),findsOneWidget);
   });
 }

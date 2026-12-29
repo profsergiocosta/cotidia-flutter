@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'caderno_screen.dart';
 import 'anotacoes_screen.dart';
+import '../biblioteca/biblioteca_screen.dart';
+import '../biblioteca/link_item.dart';
 
 const _canal = MethodChannel('cotidia/compartilhar');
 
@@ -23,21 +25,42 @@ const limiteTextoCompartilhado = 50000;
   if (texto.trim().isEmpty || texto.length > limiteTextoCompartilhado) {
     throw const FormatException('Selecione um texto de até 50.000 caracteres.');
   }
-  final linha = texto.trimLeft().split(RegExp(r'\r?\n')).first.trim()
-      .replaceFirst(RegExp(r'^#{1,6}\s+'), '');
-  final titulo = String.fromCharCodes(linha.runes.take(80)).trim();
-  return (titulo: titulo.isEmpty ? 'Anotação compartilhada' : titulo, texto: texto);
+  return (titulo: '', texto: texto);
 }
 
-enum _DestinoTexto { cartao, anotacao }
+/// Reconhece links HTTP/HTTPS compartilhados sozinhos ou junto de um título.
+/// Não faz requisições de rede nem altera os parâmetros do endereço.
+({String url, String titulo})? rascunhoItemCompartilhado(String texto, {String? assunto}) {
+  final limpo = texto.trim();
+  final match = RegExp(r'https?://[^\s<>"\u0000-\u001f]+', caseSensitive: false).firstMatch(limpo);
+  if (match == null) return null;
+  var candidato = match.group(0)!;
+  if (candidato.endsWith(')') &&
+      '('.allMatches(candidato).length < ')'.allMatches(candidato).length) {
+    candidato = candidato.substring(0, candidato.length - 1);
+  }
+  final uri = urlDeEstudo(candidato);
+  if (uri == null) return null;
+  var titulo = (assunto ?? '').trim();
+  if (titulo.isEmpty || titulo == candidato) {
+    titulo = limpo.replaceRange(match.start, match.end, '').trim();
+    titulo = titulo.split(RegExp(r'\r?\n')).first.trim();
+  }
+  if (titulo.isEmpty) titulo = uri.host;
+  return (url: candidato, titulo: String.fromCharCodes(titulo.runes.take(250)));
+}
+
+enum _DestinoTexto { cartao, anotacao, item }
 
 /// A escolha precede a edição; o usuário pode cancelar sem criar registros.
-Future<void> abrirTextoCompartilhado(BuildContext context, String texto, {String? destinoPreferido}) async {
+Future<void> abrirTextoCompartilhado(BuildContext context, String texto, {String? destinoPreferido, String? assunto}) async {
   final nota = rascunhoAnotacaoCompartilhada(texto);
+  final item = rascunhoItemCompartilhado(texto, assunto: assunto);
   final trechos = texto.trim().runes.take(241).toList();
   final previa = String.fromCharCodes(trechos.take(240)) + (trechos.length > 240 ? '…' : '');
   final cabeCartao = texto.trim().length <= 5000;
-  final destino = destinoPreferido == 'anotacao' ? _DestinoTexto.anotacao :
+  final destino = destinoPreferido == 'item' && item != null ? _DestinoTexto.item :
+      destinoPreferido == 'anotacao' ? _DestinoTexto.anotacao :
       destinoPreferido == 'cartao' && cabeCartao ? _DestinoTexto.cartao :
       await showModalBottomSheet<_DestinoTexto>(
     context: context,
@@ -63,6 +86,11 @@ Future<void> abrirTextoCompartilhado(BuildContext context, String texto, {String
             title: const Text('Nova anotação'),
             subtitle: const Text('Para guardar ideias, textos e referências'),
             onTap: () => Navigator.pop(ctx, _DestinoTexto.anotacao)),
+          if (item != null) ListTile(leading: const Icon(Icons.link),
+            title: const Text('Novo item'), subtitle: const Text('Guardar o link na biblioteca'),
+            onTap: () => Navigator.pop(ctx, _DestinoTexto.item)),
+          if (destinoPreferido == 'item' && item == null)
+            const Padding(padding: EdgeInsets.all(12), child: Text('Não foi encontrado um link HTTP ou HTTPS. Você pode guardar o texto como anotação.')),
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
         ]),
     )),
@@ -72,6 +100,9 @@ Future<void> abrirTextoCompartilhado(BuildContext context, String texto, {String
     final r = rascunhoCompartilhado(texto);
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
       EditorCartao(frente: r.frente, verso: r.verso)));
+  } else if (destino == _DestinoTexto.item && item != null) {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+      EditorItem(tituloInicial: item.titulo, urlInicial: item.url)));
   } else {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
       EditorAnotacao(tituloInicial: nota.titulo, textoInicial: nota.texto)));
@@ -112,7 +143,7 @@ class _CompartilharTextoHostState extends State<CompartilharTextoHost> with Widg
         final texto = recebido?['texto'];
         if (texto == null || !mounted) break;
         try {
-          await abrirTextoCompartilhado(context, texto, destinoPreferido: recebido?['destino']);
+          await abrirTextoCompartilhado(context, texto, destinoPreferido: recebido?['destino'], assunto: recebido?['assunto']);
         } on FormatException catch (e) {
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
         }

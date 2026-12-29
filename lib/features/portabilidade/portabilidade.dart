@@ -291,8 +291,9 @@ class PortabilidadeRepository {
         final id=localId(n);
         if(id==null) throw const FormatException('Anotação sem identificador.');
         if(!idsNotas.add(id)){r.existentes++;continue;}
-        final titulo=_str(n,'titulo',max:200,obrigatorio:true).trim();
+        final titulo=_str(n,'titulo',max:200).trim();
         final texto=_str(n,'texto',max:50000);
+        if(titulo.isEmpty&&texto.trim().isEmpty) throw const FormatException('Anotação sem conteúdo.');
         final tags=_topicos(n['topicos']);
         if(tags.length>30) throw const FormatException('Muitos tópicos na anotação.');
         await db.into(db.anotacoes).insert(AnotacoesCompanion.insert(id:id,titulo:titulo,texto:Value(texto),
