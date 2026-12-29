@@ -1,0 +1,39 @@
+---
+layout: manual
+title: "Início"
+permalink: /
+---
+
+# Coti·dia
+
+**Um espaço para aprender, produzir e crescer, um dia de cada vez.**
+
+O Coti·dia é um diário de aprendizagem e produção pessoal para Android. Organize o que estuda, acompanhe suas produções, registre sessões, desenvolva hábitos, escreva e revise o que aprendeu.
+
+**Livre, offline e privado.** Sem conta, anúncios ou servidor. Os registros permanecem no seu aparelho.
+
+## Comece por aqui
+
+| Quero… | Consulte |
+|---|---|
+| Instalar e começar a usar | [Instalação](instalacao.html) e [Primeiros passos](primeiros-passos.html) |
+| Organizar livros, artigos e cursos | [Biblioteca](biblioteca.html) |
+| Organizar uma disciplina, projeto ou trilha | [Coleções e produções](colecoes-producoes.html) |
+| Estudar com o cronômetro | [Sessões de estudo](estudo.html) |
+| Acompanhar minha constância | [Hábitos e progresso](progresso.html) |
+| Anotar e revisar o que aprendi | [Caderno e cartões](caderno.html) |
+| Trocar de aparelho sem perder registros | [Backup e portabilidade](backup.html) |
+
+## Um fluxo diário
+
+Escolha um material → estude → registre onde parou e o que aprendeu → revise seus cartões → acompanhe a constância.
+
+## O projeto
+
+Esta documentação descreve o Android offline, versão 0.26.1. A [versão web](https://profsergiocosta.github.io/cotidia/) tem documentação própria e funcionalidades diferentes. O Android não depende dela para funcionar.
+
+- [Código-fonte](https://github.com/profsergiocosta/cotidia-flutter)
+- [Política de privacidade](privacidade.html)
+- [Arquitetura e contribuições](projeto.html)
+
+Software livre sob a GNU AGPL-3.0. Desenvolvido por Sérgio Souza Costa.

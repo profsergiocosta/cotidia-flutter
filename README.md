@@ -9,6 +9,8 @@ voltado à aprendizagem contínua, à organização dos estudos, à produção p
 É um software livre, licenciado sob a GNU AGPL-3.0. Contato: [devsergiocosta@gmail.com](mailto:devsergiocosta@gmail.com).
 Consulte a [política de privacidade](docs/privacidade.md), também disponível offline no aplicativo.
 
+**[Manual do usuário](https://profsergiocosta.github.io/cotidia-flutter/)** · [Documentação da versão web](https://profsergiocosta.github.io/cotidia/)
+
 Esta é a versão Android offline, desenvolvida em Flutter, Dart, Drift/SQLite e Riverpod.
 Não exige conta, servidor, anúncios ou serviços de terceiros para funcionar.
 A [versão web original](https://github.com/profsergiocosta/cotidia), desenvolvida em Django,

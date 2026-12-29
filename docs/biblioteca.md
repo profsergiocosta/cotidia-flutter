@@ -1,0 +1,41 @@
+---
+layout: manual
+title: "Biblioteca"
+permalink: /biblioteca.html
+---
+
+# Biblioteca
+
+A biblioteca reúne o que você deseja estudar ou produzir: livros, artigos, capítulos, teses e dissertações, cursos, vídeos, palestras, podcasts, documentação, código, práticas e outros materiais.
+
+## Cadastrar e editar materiais
+
+1. Abra **Biblioteca → Itens** e toque em **+**.
+2. Informe o título e o tipo do material. Acrescente autores, ano, URL ou identificadores se tiver.
+3. Escolha o estado: **Quero fazer**, **Em andamento**, **Em espera** ou **Concluído**.
+4. Se fizer sentido, informe a unidade e o total para acompanhar o progresso, como páginas ou aulas.
+5. Salve.
+
+É possível cadastrar um livro impresso somente pelo título, sem URL. Não há busca automática de dados na internet.
+
+No detalhe do item, o lápis permite alterar os dados; **Alterar capa** permite selecionar uma imagem do aparelho ou usar uma capa simbólica. As capas ficam no armazenamento local e entram no ZIP completo, não no JSON.
+
+## Buscar, filtrar e visualizar
+
+Use a busca pelo campo de pesquisa. Toque no ícone de filtros para selecionar um ou mais tipos e estados e depois **Aplicar filtros**. Por exemplo, escolha **Livro** e **Artigo** para visualizar ambos. Seleções dentro de um grupo são alternativas; tipo, estado e pesquisa são combinados.
+
+Os filtros ativos aparecem abaixo da busca e podem ser removidos individualmente. **Limpar filtros** volta à biblioteca completa.
+
+Alterne entre **Lista** e **Estante** pelos ícones próximos ao filtro. A estante destaca as capas.
+
+## Acompanhar um item
+
+Abra o material para consultar progresso, notas e sessões. A partir dele você pode começar a estudar, registrar uma sessão manualmente, abrir o caderno e associar o item a uma coleção.
+
+Itens com link permitem abrir o endereço no navegador ou em outro aplicativo associado pelo Android. **Começar e abrir link** inicia o cronômetro antes de abrir o destino.
+
+## Arquivar ou excluir
+
+Arquivar retira o material da biblioteca ativa sem apagar suas sessões. Consulte **⋮ → Arquivados** para recuperá-lo.
+
+A exclusão definitiva apaga o item, suas sessões e vínculos. Anotações e cartões permanecem sem o vínculo com o item. Prefira arquivar quando quiser preservar o histórico.
