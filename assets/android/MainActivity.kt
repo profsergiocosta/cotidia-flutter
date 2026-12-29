@@ -78,6 +78,21 @@ class MainActivity : FlutterActivity() {
                     showTimer(requestPermission = true)
                     result.success(null)
                 }
+                "restore" -> {
+                    lastData = call.arguments as? Map<*, *>
+                    if (lastData == null) {
+                        result.success("inactive")
+                    } else if (!hasPermission() || !channelEnabled()) {
+                        result.success("blocked")
+                    } else {
+                        try {
+                            showTimer(requestPermission = false)
+                            result.success("sent")
+                        } catch (_: SecurityException) {
+                            result.success("blocked")
+                        }
+                    }
+                }
                 "cancel" -> {
                     lastData = null
                     manager.cancel(notificationId)
@@ -158,6 +173,24 @@ class MainActivity : FlutterActivity() {
         return Build.VERSION.SDK_INT < 24 || manager.areNotificationsEnabled()
     }
 
+    private fun channelEnabled(): Boolean =
+        Build.VERSION.SDK_INT < 26 ||
+            manager.getNotificationChannel(channelId)?.importance != NotificationManager.IMPORTANCE_NONE
+
+    // Ao voltar ao app, recupera uma notificação dispensada sem reiniciar o cronômetro.
+    override fun onResume() {
+        super.onResume()
+        if (lastData != null && hasPermission() && channelEnabled()) {
+            try {
+                val presente = Build.VERSION.SDK_INT >= 23 &&
+                    manager.activeNotifications.any { it.id == notificationId }
+                if (!presente) showTimer(requestPermission = false)
+            } catch (_: SecurityException) {
+                // A permissão pode ter mudado enquanto o app estava em segundo plano.
+            }
+        }
+    }
+
     private fun showTimer(requestPermission: Boolean) {
         val data = lastData ?: return
         if (!hasPermission()) {
@@ -170,6 +203,7 @@ class MainActivity : FlutterActivity() {
             }
             return
         }
+        if (!channelEnabled()) return
         val title = (data["titulo"] as? String)?.take(160) ?: "Sessão de estudo"
         val running = data["rodando"] == true
         val elapsed = ((data["segundos"] as? Number)?.toLong() ?: 0L).coerceIn(0L, 31536000L)

@@ -275,3 +275,8 @@ Cartões abrem por tópico, com contagem e revisão dos vencidos de cada grupo (
 ### Captura de links e anotações sem título (0.24.0)
 
 Compartilhar como Cotidia — Anotação abre o texto com o título vazio. É possível salvar sem título se houver conteúdo; o resumo é exibido apenas na lista. O backup mantém o título vazio. A migração da versão 5 para 6 do SQLite preserva as anotações. Cotidia — Item recebe links HTTP/HTTPS e abre o editor da biblioteca com URL e título editáveis, usando o assunto compartilhado ou o domínio, sem consulta à rede e sem salvar automaticamente. Os editores de anotações, cartões, sessões e itens têm área segura inferior e botão Salvar fixo; excluir anotação/cartão/sessão está no menu de mais opções, com confirmação.
+
+
+### Recuperação da notificação (0.24.1)
+
+Dispensar a notificação não interrompe a sessão: o tempo continua calculado a partir do SQLite. Ao retornar ao app, a notificação é sincronizada novamente. Na tela Cronômetro, Mostrar notificação solicita sua reexibição sem reiniciar a sessão; se o Android bloquear a permissão ou o canal, Configurar abre os ajustes. O app não tenta forçar a notificação imediatamente após uma dispensa enquanto estiver em segundo plano.

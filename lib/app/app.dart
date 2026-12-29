@@ -82,7 +82,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             configurarAutor(context, ref);
           } else if (opcao == 'sobre') {
             showAboutDialog(context: context, applicationName: 'Cotidia',
-              applicationVersion: '0.24.0', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
+              applicationVersion: '0.24.1', applicationIcon: const MarcaCotidia(somenteSimbolo: true));
           }
         }, itemBuilder: (_) => [
           PopupMenuItem(value: 'aparencia', enabled: !carregandoTema,

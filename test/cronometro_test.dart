@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/native.dart';
 import 'package:cotidia/core/database/app_database.dart';
@@ -6,9 +7,11 @@ import 'package:cotidia/features/biblioteca/biblioteca_repository.dart';
 import 'package:cotidia/features/biblioteca/regras_item.dart';
 import 'package:cotidia/features/estudo/cronometro_repository.dart';
 import 'package:cotidia/features/estudo/cronometro_notificacao.dart';
+import 'package:cotidia/features/estudo/cronometro_notificacao_config.dart';
 import 'package:cotidia/features/estudo/estudo_repository.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
   late BibliotecaRepository biblioteca;
   late CronometroRepository timer;
@@ -120,5 +123,34 @@ void main() {
     } finally {
       await dir.delete(recursive: true);
     }
+  });
+
+  test('restaurar notificação preserva sessão ativa, tempo e pausa', () async {
+    const canal = MethodChannel('cotidia/cronometro');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final chamadas = <MethodCall>[];
+    var resposta = 'sent';
+    messenger.setMockMethodCallHandler(canal, (call) async {
+      chamadas.add(call);
+      return resposta;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(canal, null));
+    await timer.iniciar(id);
+    agora = agora.add(const Duration(minutes: 7));
+    final c = (await timer.atual())!;
+    expect(await restaurarNotificacaoCronometro(c,'Cartografia',agora:agora),'sent');
+    expect(chamadas.single.method,'restore');
+    expect(chamadas.single.arguments['segundos'],420);
+    expect(chamadas.single.arguments['rodando'],isTrue);
+    expect((await timer.atual())!.token,c.token);
+    await timer.pausar(c.token);
+    agora = agora.add(const Duration(minutes: 3));
+    resposta = 'blocked';
+    final pausado = (await timer.atual())!;
+    expect(await restaurarNotificacaoCronometro(pausado,'Cartografia',agora:agora),'blocked');
+    expect(chamadas.last.arguments['segundos'],420);
+    expect(chamadas.last.arguments['rodando'],isFalse);
+    expect((await timer.atual())!.token,c.token);
+    expect(await EstudoRepository(db).observar(id).first,isEmpty);
   });
 }
