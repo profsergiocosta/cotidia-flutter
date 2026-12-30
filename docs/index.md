@@ -16,6 +16,15 @@ O Coti·dia é um diário de aprendizagem e produção pessoal para Android. Org
 
 [Versão 1.0.0 para Android](https://github.com/profsergiocosta/cotidia-flutter/releases/tag/v1.0.0) · Disponível por download direto.
 
+<h2 id="teste">Ajude a testar na Play Store</h2>
+<p>O Coti·dia está em teste fechado no Google Play. Para participar, envie o e-mail
+da conta Google que você usa na Play Store. Ele será usado para liberar seu acesso
+ao teste.</p>
+<p><a href="mailto:devsergiocosta@gmail.com?subject=Quero%20testar%20o%20Coti%C2%B7dia&body=Meu%20e-mail%20da%20Play%20Store%3A%20">Quero ser testador</a></p>
+<p>Depois da confirmação:
+<a href="https://play.google.com/apps/testing/org.lambdageo.cotidia">aceite o teste</a>,
+instale pela Play Store e permaneça no teste por pelo menos 14 dias.</p>
+
 ## Conheça o Coti·dia
 
 <video class="demo-video" controls preload="metadata" playsinline aria-label="Vídeo demonstrativo do Coti·dia">
