@@ -1,0 +1,76 @@
+name: Capturas Google Play - tablets
+on:
+  push:
+    branches: [assets/play-tablets]
+    paths: ['.github/workflows/play-tablets.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tablets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.4"
+          channel: stable
+      - run: bash scripts/bootstrap.sh
+      - run: flutter build apk --debug --target tool/demo_main.dart
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capturar app executado em duas configurações virtuais de tablet
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install build/app/outputs/flutter-apk/app-debug.apk
+            adb shell pm grant org.lambdageo.cotidia android.permission.POST_NOTIFICATIONS
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 0
+            mkdir -p play-tablets/7-polegadas play-tablets/10-polegadas
+            adb shell wm size 1080x1920
+            adb shell wm density 240
+            adb shell am force-stop org.lambdageo.cotidia
+            adb shell wm size
+            adb shell wm density
+            sleep 5
+            python3 scripts/capturar_demo.py || echo "Captura parcialmente concluída"
+            cp demo-output/screenshots/*.png play-tablets/7-polegadas/
+            rm -rf demo-output/screenshots
+            adb shell am force-stop org.lambdageo.cotidia
+            adb shell wm size 1440x2560
+            adb shell wm density 240
+            adb shell wm size
+            adb shell wm density
+            sleep 5
+            python3 scripts/capturar_demo.py || echo "Captura parcialmente concluída"
+            cp demo-output/screenshots/*.png play-tablets/10-polegadas/
+      - name: Verificar capturas reais
+        run: |
+          python3 - <<'PY'
+          import pathlib, struct
+          for folder, size in [('7-polegadas',(1080,1920)),('10-polegadas',(1440,2560))]:
+              files = list((pathlib.Path('play-tablets') / folder).glob('*.png'))
+              assert len(files) >= 4, (folder, len(files))
+              for file in files:
+                  data = file.read_bytes()
+                  actual = struct.unpack('>II',data[16:24])
+                  assert actual == size, (file, actual, size)
+                  print(file, actual)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cotidia-play-tablets
+          path: play-tablets/
+          if-no-files-found: error
