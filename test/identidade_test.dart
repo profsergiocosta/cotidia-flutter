@@ -29,6 +29,38 @@ void main() {
     }
   });
 
+  test('chips, bordas de formulário e texto de seleção têm contraste', () {
+    double contraste(Color a, Color b) {
+      final l1 = a.computeLuminance() + .05, l2 = b.computeLuminance() + .05;
+      return l1 > l2 ? l1 / l2 : l2 / l1;
+    }
+    for (final brilho in Brightness.values) {
+      final tema = temaCotidia(brilho);
+      final c = tema.colorScheme;
+      final chips = tema.chipTheme;
+      expect(chips.showCheckmark, isTrue);
+      expect(contraste(chips.selectedColor!, chips.labelStyle!.color!), greaterThanOrEqualTo(4.5));
+      expect(contraste(chips.selectedColor!, chips.checkmarkColor!), greaterThanOrEqualTo(3));
+      expect(contraste(c.surface, c.outline), greaterThanOrEqualTo(3));
+      expect(tema.materialTapTargetSize, MaterialTapTargetSize.padded);
+    }
+  });
+
+  testWidgets('ações compartilhadas oferecem área de toque de 48 dp', (tester) async {
+    await tester.pumpWidget(MaterialApp(theme: temaCotidia(Brightness.light),
+      home: Scaffold(body: Column(children: [
+        FilledButton(onPressed: () {}, child: const Text('Salvar')),
+        OutlinedButton(onPressed: () {}, child: const Text('Cancelar')),
+        TextButton(onPressed: () {}, child: const Text('Limpar')),
+        IconButton(onPressed: () {}, tooltip: 'Editar', icon: const Icon(Icons.edit)),
+      ]))));
+    for (final tipo in [FilledButton, OutlinedButton, TextButton, IconButton]) {
+      final tamanho = tester.getSize(find.byType(tipo));
+      expect(tamanho.height, greaterThanOrEqualTo(48));
+      expect(tamanho.width, greaterThanOrEqualTo(48));
+    }
+  });
+
   testWidgets('marca e estado vazio cabem em tela estreita com fonte ampliada', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
