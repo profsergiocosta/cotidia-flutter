@@ -157,9 +157,10 @@ class _BarraProgresso extends StatelessWidget {
 }
 
 class ListaBiblioteca extends StatelessWidget {
-  const ListaBiblioteca({super.key,required this.itens,required this.onAbrir,this.autores = const {}});
+  const ListaBiblioteca({super.key,required this.itens,required this.onAbrir,this.autores = const {},this.selecionado});
   final List<ItemLocal> itens;
   final Map<String,List<String>> autores;
+  final String? selecionado;
   final ValueChanged<String> onAbrir;
   @override
   Widget build(BuildContext context) => ListView.separated(
@@ -168,7 +169,9 @@ class ListaBiblioteca extends StatelessWidget {
     itemBuilder:(context,n){
       final i=itens[n];
       return Padding(padding:const EdgeInsets.symmetric(vertical:3),
-        child:ListTile(leading:CapaItem(tipo:i.tipo,id:i.id,titulo:i.titulo,largura:36),
+        child:ListTile(selected: i.id == selecionado,
+          selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
+          leading:CapaItem(tipo:i.tipo,id:i.id,titulo:i.titulo,largura:36),
           title:Text(i.titulo,maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.titleMedium),
           subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             if ((autores[i.id] ?? const <String>[]).isNotEmpty)
@@ -183,7 +186,8 @@ class ListaBiblioteca extends StatelessWidget {
 }
 
 class EstanteBiblioteca extends StatelessWidget {
-  const EstanteBiblioteca({super.key,required this.itens,required this.onAbrir});
+  const EstanteBiblioteca({super.key,required this.itens,required this.onAbrir,this.selecionado});
+  final String? selecionado;
   final List<ItemLocal> itens;
   final ValueChanged<String> onAbrir;
   @override
@@ -196,7 +200,8 @@ class EstanteBiblioteca extends StatelessWidget {
         crossAxisSpacing:10,mainAxisSpacing:10,mainAxisExtent: (220+math.max(0.0,escala-1)*130).toDouble()),
       itemCount:itens.length,itemBuilder:(context,n){
         final i=itens[n], tema=Theme.of(context);
-        return Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>onAbrir(i.id),
+        return Card(color: i.id == selecionado ? tema.colorScheme.secondaryContainer : null,
+          clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>onAbrir(i.id),
           child:Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,
             children:[
               Align(alignment:Alignment.center,child:CapaItem(tipo:i.tipo,id:i.id,titulo:i.titulo,largura:76)),

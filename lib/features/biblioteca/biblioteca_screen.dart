@@ -79,6 +79,7 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   OrdenacaoBiblioteca ordenacao = OrdenacaoBiblioteca.atualizados;
   final preferencias = const PreferenciaVisualizacao();
   bool selecionou = false;
+  String? itemSelecionado;
   Future<void> filaPreferencias = Future.value();
 
   @override
@@ -245,7 +246,9 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
     ordenarBiblioteca(filtrados, ordenacao, autores: autores, ultimasSessoes: ultimasSessoes);
     final ativos = filtrosTipo.length + filtrosEstado.length + filtrosTopicos.length + filtrosColecoes.length;
     final tema = Theme.of(context);
-    return Column(children: [
+    return LayoutBuilder(builder: (context, limites) {
+    final lado = limites.maxWidth >= 860 && MediaQuery.textScalerOf(context).scale(14) <= 18.2;
+    final painel = Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 0), child: TextField(
         controller: buscaController,
         decoration: InputDecoration(prefixIcon: const Icon(Icons.search, size: 21),
@@ -326,14 +329,26 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
                   ? FilledButton(onPressed: _limparBuscaEFiltros, child: const Text('Limpar busca e filtros'))
                   : null)));
         }
-        void abrir(String id) => abrirDetalhe(context,id);
+        void abrir(String id) {
+          if (lado) { setState(() => itemSelecionado = id); }
+          else { abrirDetalhe(context, id); }
+        }
         return switch(visao) {
-          VisaoBiblioteca.lista => ListaBiblioteca(itens:lista,onAbrir:abrir,autores:autores),
-          VisaoBiblioteca.estante => EstanteBiblioteca(itens:lista,onAbrir:abrir),
+          VisaoBiblioteca.lista => ListaBiblioteca(itens:lista,onAbrir:abrir,autores:autores,selecionado: lado ? itemSelecionado : null),
+          VisaoBiblioteca.estante => EstanteBiblioteca(itens:lista,onAbrir:abrir,selecionado: lado ? itemSelecionado : null),
         };
       },
     )),
   ]);
+    return Row(children: [
+      Expanded(key: const ValueKey('lista-biblioteca'), flex: 4, child: painel),
+      if (lado) const VerticalDivider(width: 1),
+      if (lado) Expanded(flex: 6, child: itemSelecionado == null
+        ? const Center(child: Text('Selecione um item para ver os detalhes.'))
+        : DetalheItem(key: ValueKey(itemSelecionado), id: itemSelecionado!,
+          onFechar: () => setState(() => itemSelecionado = null))),
+    ]);
+    });
   }
 }
 
@@ -628,7 +643,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
       TipoItem.documentacao, TipoItem.repositorio, TipoItem.palestra, TipoItem.outro];
     return Scaffold(appBar: AppBar(title: Text(widget.novaProducao ? 'Nova produção' : 'Novo item')),
       body: SafeArea(top: false, child: LayoutBuilder(builder: (context, limites) =>
-        ListView(padding: margemEditor, children: [
+        ListView(padding: margemEditorAdaptativa(context), children: [
           Text('O que você quer adicionar?', style: Theme.of(context).textTheme.headlineSmall),
           if (titulo.text.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8),
             child: Text(titulo.text, maxLines: 3, overflow: TextOverflow.ellipsis)),
@@ -679,7 +694,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
     appBar: AppBar(title: Text(widget.item == null ? (widget.novaProducao ? 'Nova produção' : 'Novo item') : 'Editar item')),
     bottomNavigationBar: BarraSalvarEditor(rotulo:salvando?'Salvando…':'Salvar',onPressed:salvando||consultando||carregandoTopicos?null:salvar),
     body: SafeArea(top:false,child: Form(key: form, child: ListView(
-      padding: margemEditor, children: [
+      padding: margemEditorAdaptativa(context), children: [
         DropdownButtonFormField<TipoItem>(key: ValueKey(tipo), initialValue: tipo,
           decoration: const InputDecoration(labelText: 'Tipo'),
           items: TipoItem.values.map((v) => DropdownMenuItem(value: v, child: Text(v.rotulo))).toList(),
@@ -793,17 +808,28 @@ class _EditorItemState extends ConsumerState<EditorItem> {
 }
 
 class DetalheItem extends ConsumerWidget {
-  const DetalheItem({super.key, required this.id});
+  const DetalheItem({super.key, required this.id, this.onFechar});
   final String id;
+  final VoidCallback? onFechar;
+  void fechar(BuildContext context) {
+    if (onFechar != null) { onFechar!(); } else { Navigator.pop(context); }
+  }
+  AppBar barra(BuildContext context) => AppBar(primary: onFechar == null,
+    automaticallyImplyLeading: onFechar == null,
+    leading: onFechar == null ? null : IconButton(tooltip: 'Fechar detalhes',
+      icon: const Icon(Icons.close), onPressed: () => fechar(context)));
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref.watch(itemProvider(id)).when(
-    loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
-    error: (e, _) => Scaffold(appBar: AppBar(), body: const Center(child: Text('Erro ao abrir item.'))),
+    loading: () => Scaffold(appBar: barra(context), body: const Center(child: CircularProgressIndicator())),
+    error: (e, _) => Scaffold(appBar: barra(context), body: const Center(child: Text('Erro ao abrir item.'))),
     data: (i) {
-      if (i == null) return Scaffold(appBar: AppBar(), body: const Center(child: Text('Item não encontrado.')));
+      if (i == null) return Scaffold(appBar: barra(context), body: const Center(child: Text('Item não encontrado.')));
       final frac = ProgressoItem(posicao: i.posicao, total: i.total).fracao;
       final topicos = ref.watch(topicosItensProvider).value?[id] ?? const <String>[];
       return DefaultTabController(length: 3, child: Scaffold(appBar: AppBar(
+        primary: onFechar == null, automaticallyImplyLeading: onFechar == null,
+        leading: onFechar == null ? null : IconButton(tooltip: 'Fechar detalhes',
+          icon: const Icon(Icons.close), onPressed: () => fechar(context)),
         title: const Text('Item'),
         bottom: const TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
           Tab(text: 'Resumo'), Tab(text: 'Histórico'), Tab(text: 'Referências'),
@@ -813,7 +839,7 @@ class DetalheItem extends ConsumerWidget {
           tooltip: i.arquivado ? 'Desarquivar' : 'Arquivar',
           onPressed: () async {
             await ref.read(bibliotecaProvider).arquivar(id, !i.arquivado);
-            if (context.mounted) Navigator.pop(context);
+            if (context.mounted) fechar(context);
           }),
         if (i.id != idPraticaRevisao) PopupMenuButton<String>(tooltip:'Mais opções',
           itemBuilder:(_)=>const [PopupMenuItem(value:'excluir',child:Text('Excluir item'))],
@@ -828,14 +854,14 @@ class DetalheItem extends ConsumerWidget {
             try{
               await repo.excluir(id);
               try{await CapasLocais.instancia.remover(id);}catch(_){ /* A exclusão do banco já foi concluída. */ }
-              if(context.mounted) Navigator.pop(context);
+              if(context.mounted) fechar(context);
             }catch(e){
               if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e is FormatException?e.message:'Não foi possível excluir o item.')));
             }
           }),
       ]),
       body: SafeArea(top: false, child: Column(children: [
-        const FaixaCronometro(),
+        if (onFechar == null) const FaixaCronometro(),
         Expanded(child: TabBarView(children: [
           Builder(builder: (abaContext) => ListView(
             key: PageStorageKey('resumo-$id'), padding: margemEditor, children: [
@@ -1119,7 +1145,7 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
         itemBuilder:(_)=>[PopupMenuItem(value:'excluir',child:Text('Excluir sessão',
           style:TextStyle(color:Theme.of(context).colorScheme.error)))],onSelected:(_)=>excluir()),
     ]),bottomNavigationBar:BarraSalvarEditor(rotulo:'Salvar sessão',onPressed:salvando?null:salvar),
-    body: SafeArea(top:false,child:ListView(padding: margemEditor, children: [
+    body: SafeArea(top:false,child:ListView(padding: margemEditorAdaptativa(context), children: [
       ListTile(contentPadding: EdgeInsets.zero, title: const Text('Data'),
         subtitle: Text(dataCivil(dia).split('-').reversed.join('/')),
         trailing: const Icon(Icons.calendar_today_outlined),

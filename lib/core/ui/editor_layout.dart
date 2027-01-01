@@ -12,6 +12,7 @@ Future<T?> mostrarPainelInferior<T>({
   useSafeArea: true,
   isScrollControlled: true,
   showDragHandle: true,
+  constraints: const BoxConstraints(maxWidth: 640),
   builder: (_) => SafeArea(top: false, child: Builder(builder: builder)),
 );
 
@@ -25,13 +26,91 @@ class BarraSalvarEditor extends StatelessWidget {
     color: Theme.of(context).colorScheme.surface,
     child: SafeArea(top: false, child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-      child: SizedBox(width: double.infinity,
+      child: LarguraConteudo(largura: 720,
         child: FilledButton(onPressed: onPressed, child: Text(rotulo))),
     )),
   );
 }
 
 const margemEditor = EdgeInsets.fromLTRB(20, 20, 20, 32);
+
+/// Limita formulários em rotas de tela inteira, sem mudar as margens no celular.
+EdgeInsets margemEditorAdaptativa(BuildContext context) {
+  final excesso = (MediaQuery.sizeOf(context).width - 760) / 2;
+  final lado = 20.0 + (excesso > 0 ? excesso : 0.0);
+  return EdgeInsets.fromLTRB(lado, 20, lado, 32);
+}
+
+class LarguraConteudo extends StatelessWidget {
+  const LarguraConteudo({super.key, required this.largura, required this.child});
+  final double largura;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter, heightFactor: 1,
+    child: ConstrainedBox(constraints: BoxConstraints(maxWidth: largura),
+      child: SizedBox(width: double.infinity, child: child)),
+  );
+}
+
+/// Seções em sequência no celular, lado a lado quando há espaço real.
+class SecoesAdaptativas extends StatelessWidget {
+  const SecoesAdaptativas({super.key, required this.primeira, required this.segunda});
+  final Widget primeira, segunda;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, limites) {
+    final escala = MediaQuery.textScalerOf(context).scale(14) / 14;
+    if (limites.maxWidth >= 760 && escala <= 1.3) {
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: primeira), const SizedBox(width: 20), Expanded(child: segunda),
+      ]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      primeira, const SizedBox(height: 20), segunda,
+    ]);
+  });
+}
+
+/// Mantém o conteúdo na mesma posição da árvore durante a rotação.
+class NavegacaoCotidia extends StatelessWidget {
+  const NavegacaoCotidia({super.key, required this.indice, required this.onSelecionar,
+    required this.child, this.appBar});
+  final int indice;
+  final ValueChanged<int> onSelecionar;
+  final Widget child;
+  final PreferredSizeWidget? appBar;
+  static const destinos = [
+    (Icons.home_outlined, Icons.home_rounded, 'Início'),
+    (Icons.local_library_outlined, Icons.local_library, 'Biblioteca'),
+    (Icons.article_outlined, Icons.article, 'Caderno'),
+    (Icons.insights_outlined, Icons.insights_outlined, 'Progresso'),
+  ];
+  @override
+  Widget build(BuildContext context) {
+    final tamanho = MediaQuery.sizeOf(context);
+    final lateral = tamanho.width >= 600 && tamanho.height >= 480 &&
+      MediaQuery.textScalerOf(context).scale(14) <= 18.2;
+    return Scaffold(appBar: appBar,
+      body: Row(children: [
+        if (lateral) SafeArea(top: false, right: false, child: NavigationRail(
+          minWidth: 88, labelType: NavigationRailLabelType.all,
+          selectedIndex: indice, onDestinationSelected: onSelecionar,
+          destinations: [for (final (icone, selecionado, nome) in destinos)
+            NavigationRailDestination(icon: Icon(icone), selectedIcon: Icon(selecionado),
+              label: Text(nome))],
+        )),
+        if (lateral) const VerticalDivider(width: 1),
+        Expanded(key: const ValueKey('conteudo-navegacao'), child: SafeArea(
+          top: false, left: false, right: lateral, bottom: lateral, child: child)),
+      ]),
+      bottomNavigationBar: lateral ? null : NavigationBar(
+        selectedIndex: indice, onDestinationSelected: onSelecionar,
+        destinations: [for (final (icone, selecionado, nome) in destinos)
+          NavigationDestination(icon: Icon(icone), selectedIcon: Icon(selecionado), label: nome)],
+      ),
+    );
+  }
+}
 
 
 /// Protege o conteúdo ainda não salvo, inclusive o texto recebido de outro app.

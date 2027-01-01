@@ -19,8 +19,9 @@ ItemLocal itemFiltro(String id, String titulo, String tipo, String estado,
 );
 
 Future<void> montarFiltros(WidgetTester tester, {bool arquivados = false,
-    Brightness brilho = Brightness.light, bool vazia = false}) async {
-  await tester.binding.setSurfaceSize(const Size(600, 1000));
+    Brightness brilho = Brightness.light, bool vazia = false,
+    Size tamanho = const Size(600, 1000)}) async {
+  await tester.binding.setSurfaceSize(tamanho);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final itens = vazia ? <ItemLocal>[] : [
     itemFiltro('1', 'Livro de redes', 'livro', 'estudando', arquivado: arquivados, isbn:'9780306406157'),
@@ -30,6 +31,7 @@ Future<void> montarFiltros(WidgetTester tester, {bool arquivados = false,
   ];
   await tester.pumpWidget(ProviderScope(overrides: [
     itensProvider(arquivados).overrideWith((ref) => Stream.value(itens)),
+    itemProvider('1').overrideWith((ref) => Stream.value(null)),
     colecoesProvider.overrideWith((ref) => Stream.value([])),
     dadosProducaoProvider.overrideWith((ref) => Stream.value(DadosProducao({'itens': {
       '1': {'autores': [{'nome':'João','sobrenome':'Gonçalves'}]},
@@ -55,6 +57,21 @@ Future<void> tocar(WidgetTester tester, Finder alvo) async {
 }
 
 void main() {
+  testWidgets('biblioteca larga abre e fecha detalhe sem navegar', (tester) async {
+    await montarFiltros(tester, tamanho: const Size(1100, 800));
+    expect(find.text('Selecione um item para ver os detalhes.'), findsOneWidget);
+    await tocar(tester, find.text('Livro de redes'));
+    expect(find.byType(DetalheItem), findsOneWidget);
+    expect(find.text('Item não encontrado.'), findsOneWidget);
+    expect(find.text('4 itens'), findsOneWidget);
+    await tocar(tester, find.byTooltip('Fechar detalhes'));
+    expect(find.byType(DetalheItem), findsNothing);
+    await tester.binding.setSurfaceSize(const Size(390, 800));
+    await tester.pumpAndSettle();
+    expect(find.text('Selecione um item para ver os detalhes.'), findsNothing);
+    expect(find.text('4 itens'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   for (final arquivados in [false, true]) {
     testWidgets('tipos e estados múltiplos combinados (arquivados: $arquivados)', (tester) async {
       await montarFiltros(tester, arquivados: arquivados);

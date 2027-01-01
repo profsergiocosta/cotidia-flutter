@@ -26,6 +26,7 @@ import 'providers.dart';
 import '../features/ajuda/guia_primeiros_passos.dart';
 import '../features/ajuda/sobre_cotidia.dart';
 import '../core/ui/identidade.dart';
+import '../core/ui/editor_layout.dart';
 import '../core/ui/aparencia.dart';
 import '../core/ui/mensagem_cotidia.dart';
 
@@ -80,7 +81,8 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     final carregandoTema = ref.watch(temaProvider).isLoading;
-    return Scaffold(
+    return NavegacaoCotidia(
+    indice: index, onSelecionar: (i) => setState(() => index = i),
     appBar: AppBar(
       title: index == 0 ? const MarcaCotidia() : Text(['Cotidia', 'Biblioteca', 'Caderno', 'Progresso'][index]),
       actions: [
@@ -127,7 +129,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
         ]),
       ],
     ),
-    body: Column(children: [const FaixaCronometro(), Expanded(child: IndexedStack(index: index, children: [
+    child: Column(children: [const FaixaCronometro(), Expanded(child: IndexedStack(index: index, children: [
       InicioScreen(onBiblioteca: () => setState(() => index = 1),
         onCaderno: () => abrirAbaCaderno(1), onRevisao: () => abrirAbaCaderno(2),
         onDiario: () => abrirAbaCaderno(0)),
@@ -135,16 +137,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
       CadernoScreen(controlador:abasCaderno),
       const ProgressoScreen(),
     ]))]),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: index,
-      onDestinationSelected: (i) => setState(() => index = i),
-      destinations: const [
-        NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Início'),
-        NavigationDestination(icon: Icon(Icons.local_library_outlined), selectedIcon: Icon(Icons.local_library), label: 'Biblioteca'),
-        NavigationDestination(icon: Icon(Icons.article_outlined), selectedIcon: Icon(Icons.article), label: 'Caderno'),
-        NavigationDestination(icon: Icon(Icons.insights_outlined), label: 'Progresso'),
-      ],
-    ),
+
   );
   }
 }
@@ -176,18 +169,17 @@ class InicioScreen extends ConsumerWidget {
           'sexta-feira','sábado','domingo'];
         const meses = ['janeiro','fevereiro','março','abril','maio','junho',
           'julho','agosto','setembro','outubro','novembro','dezembro'];
-        return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 24), children: [
+        return LarguraConteudo(largura: 1200, child: ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 24), children: [
           Text('Hoje', style: Theme.of(context).textTheme.headlineMedium),
           Text('${dias[hoje.weekday - 1]}, ${hoje.day} de ${meses[hoje.month - 1]}',
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: 12),
           const GuiaPrimeirosPassos(),
-          const ResumoSemanal(),
-          const SizedBox(height: 20),
-          HabitosHoje(itens: lista, onAbrir: (id) {
+          SecoesAdaptativas(primeira: const ResumoSemanal(), segunda: HabitosHoje(itens: lista, onAbrir: (id) {
             if (id == idPraticaRevisao) { onRevisao(); } else { abrirDetalhe(context, id); }
-          }),
+          })),
           const SizedBox(height: 20),
+          SecoesAdaptativas(primeira: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Continuar', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           if (emAndamento.isEmpty)
@@ -204,7 +196,7 @@ class InicioScreen extends ConsumerWidget {
                 trailing: IniciarRapido(item: i), onTap: () => abrirDetalhe(context, i.id)),
             ],
           ])),
-          const SizedBox(height: 20),
+          ]), segunda: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Caderno', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           Card(child: Column(children: [
@@ -232,6 +224,7 @@ class InicioScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right), onTap: onRevisao);
               }),
           ])),
+          ])),
           const SizedBox(height: 20),
           ProximosPrazos(prazos: listarPrazos(lista, ref.watch(colecoesProvider).value ?? []),
             hoje: hoje, onItem: (id) => abrirDetalhe(context, id),
@@ -246,7 +239,7 @@ class InicioScreen extends ConsumerWidget {
               trailing:const Icon(Icons.chevron_right),
               onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const PortabilidadeScreen())))),
           ],
-        ]);
+        ]));
       },
     );
   }
@@ -309,7 +302,7 @@ class ResumoSemanal extends ConsumerWidget {
 class ProgressoScreen extends ConsumerWidget {
   const ProgressoScreen({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ListView(
+  Widget build(BuildContext context, WidgetRef ref) => LarguraConteudo(largura: 900, child: ListView(
     padding: const EdgeInsets.all(20), children: [
       const ResumoSemanal(),
       const SizedBox(height: 12),
@@ -323,7 +316,7 @@ class ProgressoScreen extends ConsumerWidget {
       const SizedBox(height: 18),
       const AtividadeRecente(),
     ],
-  );
+  ));
 }
 
 class AtividadeRecente extends ConsumerWidget {
