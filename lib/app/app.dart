@@ -16,6 +16,7 @@ import '../features/estudo/cronometro_widget.dart';
 import '../features/estudo/cronometro_notificacao.dart';
 import '../features/habitos/habitos_widget.dart';
 import '../features/caderno/caderno_screen.dart';
+import '../features/caderno/anotacoes_screen.dart';
 import '../features/caderno/compartilhar_texto.dart';
 import '../features/cartoes/cartoes_repository.dart';
 import '../features/portabilidade/portabilidade_screen.dart';
@@ -56,7 +57,10 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
   late final TabController abasCaderno=TabController(length:3,vsync:this);
   @override
   void dispose(){abasCaderno.dispose();super.dispose();}
-  void abrirRevisao(){setState(()=>index=2);abasCaderno.animateTo(2);}
+  void abrirAbaCaderno(int aba) {
+    setState(() => index = 2);
+    abasCaderno.animateTo(aba);
+  }
 
   Future<void> _escolherTema() async {
     final atual = ref.read(temaProvider);
@@ -90,8 +94,10 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
           ],
           onSelected: (opcao) {
             if (opcao == 'item') abrirEditor(context);
-            if (opcao == 'bibliografia') Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const PortabilidadeScreen(somenteBibliografia: true)));
+            if (opcao == 'bibliografia') {
+              Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const PortabilidadeScreen(somenteBibliografia: true)));
+            }
           }),
         PopupMenuButton<String>(tooltip: 'Mais opções', onSelected: (opcao) {
           if (opcao == 'dados') {
@@ -122,7 +128,9 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
       ],
     ),
     body: Column(children: [const FaixaCronometro(), Expanded(child: IndexedStack(index: index, children: [
-      InicioScreen(onBiblioteca: () => setState(() => index = 1), onCaderno: abrirRevisao),
+      InicioScreen(onBiblioteca: () => setState(() => index = 1),
+        onCaderno: () => abrirAbaCaderno(1), onRevisao: () => abrirAbaCaderno(2),
+        onDiario: () => abrirAbaCaderno(0)),
       const BibliotecaComColecoes(),
       CadernoScreen(controlador:abasCaderno),
       const ProgressoScreen(),
@@ -142,8 +150,9 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
 }
 
 class InicioScreen extends ConsumerWidget {
-  const InicioScreen({super.key, required this.onBiblioteca, required this.onCaderno});
-  final VoidCallback onBiblioteca, onCaderno;
+  const InicioScreen({super.key, required this.onBiblioteca, required this.onCaderno,
+    required this.onRevisao, required this.onDiario});
+  final VoidCallback onBiblioteca, onCaderno, onRevisao, onDiario;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = ref.watch(itensProvider(false));
@@ -176,7 +185,7 @@ class InicioScreen extends ConsumerWidget {
           const ResumoSemanal(),
           const SizedBox(height: 20),
           HabitosHoje(itens: lista, onAbrir: (id) {
-            if (id == idPraticaRevisao) { onCaderno(); } else { abrirDetalhe(context, id); }
+            if (id == idPraticaRevisao) { onRevisao(); } else { abrirDetalhe(context, id); }
           }),
           const SizedBox(height: 20),
           Text('Continuar', style: Theme.of(context).textTheme.titleLarge),
@@ -198,18 +207,31 @@ class InicioScreen extends ConsumerWidget {
           const SizedBox(height: 20),
           Text('Caderno', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          ref.watch(cartoesProvider).when(
-            loading: () => const LinearProgressIndicator(),
-            error: (_, _) => const Text('Não foi possível carregar os cartões.'),
-            data: (cartoes) {
-              final n = cartoes.where((c) => venceHoje(c.cartao, hoje)).length;
-              return Card(child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                leading: Icon(Icons.style_outlined, color: Theme.of(context).colorScheme.primary),
-                title: Text(n == 0 ? 'Cartões e diário' : '$n cartões para revisar'),
-                subtitle: Text(n == 0 ? 'Abra suas anotações e cartões' : 'Continue sua revisão de hoje'),
-                trailing: const Icon(Icons.chevron_right), onTap: onCaderno));
-            }),
+          Card(child: Column(children: [
+            ListTile(
+              leading: const Icon(Icons.note_alt_outlined),
+              title: const Text('Anotações'),
+              trailing: IconButton(tooltip: 'Nova anotação', icon: const Icon(Icons.add),
+                onPressed: () => abrirAnotacao(context)), onTap: onCaderno),
+            const Divider(height: 1, indent: 56),
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Diário de estudo'),
+              trailing: const Icon(Icons.chevron_right), onTap: onDiario),
+            const Divider(height: 1, indent: 56),
+            ref.watch(cartoesProvider).when(
+              loading: () => const LinearProgressIndicator(),
+              error: (_, _) => ListTile(
+                title: const Text('Cartões'), subtitle: const Text('Contagem indisponível'),
+                onTap: onRevisao),
+              data: (cartoes) {
+                final n = cartoes.where((c) => venceHoje(c.cartao, hoje)).length;
+                return ListTile(
+                  leading: Icon(Icons.style_outlined, color: Theme.of(context).colorScheme.primary),
+                  title: Text(n == 0 ? 'Cartões' : '$n cartões para revisar'),
+                  trailing: const Icon(Icons.chevron_right), onTap: onRevisao);
+              }),
+          ])),
           const SizedBox(height: 20),
           ProximosPrazos(prazos: listarPrazos(lista, ref.watch(colecoesProvider).value ?? []),
             hoje: hoje, onItem: (id) => abrirDetalhe(context, id),
