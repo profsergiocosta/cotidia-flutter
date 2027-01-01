@@ -6,29 +6,39 @@ import 'package:cotidia/app/providers.dart';
 import 'package:cotidia/core/database/app_database.dart';
 import 'package:cotidia/core/ui/identidade.dart';
 import 'package:cotidia/features/biblioteca/biblioteca_screen.dart';
+import 'package:cotidia/features/biblioteca/visualizacoes.dart';
+import 'package:cotidia/features/producoes/producoes_repository.dart';
 
 ItemLocal itemFiltro(String id, String titulo, String tipo, String estado,
-    {bool arquivado = false}) => ItemLocal(
-  id: id, titulo: titulo, tipo: tipo, status: estado, grau: '', doi: null,
-  isbn: null, url: '', ano: null, notas: '', avaliacao: null, posicao: null,
+    {bool arquivado = false, String? doi, String? isbn}) => ItemLocal(
+  id: id, titulo: titulo, tipo: tipo, status: estado, grau: '', doi: doi,
+  isbn: isbn, url: '', ano: null, notas: '', avaliacao: null, posicao: null,
   total: null, medida: '', iniciadoEm: null, concluidoEm: null,
   metaSemanal: null, terminarAte: null, arquivado: arquivado, producao: false,
   criadoEm: DateTime(2026, 1, 1), atualizadoEm: DateTime(2026, 1, 1),
 );
 
 Future<void> montarFiltros(WidgetTester tester, {bool arquivados = false,
-    Brightness brilho = Brightness.light}) async {
+    Brightness brilho = Brightness.light, bool vazia = false}) async {
   await tester.binding.setSurfaceSize(const Size(600, 1000));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  final itens = [
-    itemFiltro('1', 'Livro de redes', 'livro', 'estudando', arquivado: arquivados),
-    itemFiltro('2', 'Artigo de redes', 'artigo', 'concluido', arquivado: arquivados),
+  final itens = vazia ? <ItemLocal>[] : [
+    itemFiltro('1', 'Livro de redes', 'livro', 'estudando', arquivado: arquivados, isbn:'9780306406157'),
+    itemFiltro('2', 'Artigo de redes', 'artigo', 'concluido', arquivado: arquivados, doi:'10.1234/redes'),
     itemFiltro('3', 'Livro de dados', 'livro', 'pausado', arquivado: arquivados),
     itemFiltro('4', 'Curso de redes', 'curso', 'estudando', arquivado: arquivados),
   ];
   await tester.pumpWidget(ProviderScope(overrides: [
     itensProvider(arquivados).overrideWith((ref) => Stream.value(itens)),
     colecoesProvider.overrideWith((ref) => Stream.value([])),
+    dadosProducaoProvider.overrideWith((ref) => Stream.value(DadosProducao({'itens': {
+      '1': {'autores': [{'nome':'João','sobrenome':'Gonçalves'}]},
+      '2': {'autores': [{'nome':'Ana','sobrenome':'Silva'}]},
+    }}))),
+    todasSessoesProvider.overrideWith((ref) => Stream.value([
+      SessaoLocal(id:'s1',itemId:'1',data:'2026-12-20',minutos:5,nota:'',posicao:null,inicioUtc:null,criadaEm:DateTime(2026,12,20)),
+      SessaoLocal(id:'s2',itemId:'3',data:'2026-12-24',minutos:10,nota:'',posicao:null,inicioUtc:null,criadaEm:DateTime(2026,12,24)),
+    ])),
     topicosItensProvider.overrideWith((ref) => Stream.value({'1':['redes'], '2':['redes','pesquisa'], '3':['dados']})),
   ], child: MaterialApp(theme: temaCotidia(brilho), home: Scaffold(
     body: BibliotecaScreen(arquivados: arquivados),
@@ -131,4 +141,63 @@ void main() {
       expect(tester.widget<FilterChip>(opcaoFiltro('Livro')).selected, isFalse);
     });
   }
+
+  test('busca normaliza acentos, autor, identificadores e tópicos', () {
+    final i = itemFiltro('1','Introdução à ciência','livro','estudando',
+      isbn:'9780306406157',doi:'10.1234/ciencia');
+    expect(correspondeBuscaBiblioteca(i,'INTRODUCAO ciencia'),isTrue);
+    expect(correspondeBuscaBiblioteca(i,'joao ciencia',autores:['João Costa']),isTrue);
+    expect(correspondeBuscaBiblioteca(i,'https://doi.org/10.1234/ciencia'),isTrue);
+    expect(correspondeBuscaBiblioteca(i,'978-0-306-40615-7'),isTrue);
+    expect(correspondeBuscaBiblioteca(i,'0-306-40615-2'),isTrue);
+    expect(correspondeBuscaBiblioteca(i,'geoinformacao',topicos:['geoinformação']),isTrue);
+    expect(correspondeBuscaBiblioteca(i,'termo inexistente'),isFalse);
+  });
+
+  testWidgets('busca por autor, DOI, ISBN e recuperação sem resultados', (tester) async {
+    await montarFiltros(tester);
+    for (final (termo,titulo) in [
+      ('joao goncalves','Livro de redes'),
+      ('https://doi.org/10.1234/redes','Artigo de redes'),
+      ('978-0-306-40615-7','Livro de redes'),
+      ('pesquisa','Artigo de redes'),
+    ]) {
+      await tester.enterText(find.byType(TextField),termo);
+      await tester.pumpAndSettle();
+      expect(find.text('1 item'),findsOneWidget);
+      expect(find.text(titulo),findsOneWidget);
+    }
+    await tester.enterText(find.byType(TextField),'não existe');
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum item encontrado'),findsOneWidget);
+    await tocar(tester,find.text('Limpar busca e filtros'));
+    expect(find.text('4 itens'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('ordenação por autor e última sessão funciona na biblioteca', (tester) async {
+    await montarFiltros(tester);
+    await tocar(tester,find.byTooltip('Ordenar biblioteca'));
+    await tocar(tester,find.text('Autor (A–Z)'));
+    expect(tester.widget<ListaBiblioteca>(find.byType(ListaBiblioteca)).itens.map((i)=>i.id),
+      ['2','1','4','3']);
+    await tocar(tester,find.byTooltip('Ordenar biblioteca'));
+    await tocar(tester,find.text('Última sessão'));
+    expect(tester.widget<ListaBiblioteca>(find.byType(ListaBiblioteca)).itens.map((i)=>i.id),
+      ['3','1','2','4']);
+    await tocar(tester,find.byTooltip('Estante'));
+    expect(tester.widget<EstanteBiblioteca>(find.byType(EstanteBiblioteca)).itens.map((i)=>i.id),
+      ['3','1','2','4']);
+    expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('biblioteca vazia oferece acesso direto à importação bibliográfica', (tester) async {
+    await montarFiltros(tester, vazia:true);
+    await tocar(tester,find.text('Importar bibliografia'));
+    expect(find.text('Importar BibTeX'),findsOneWidget);
+    expect(find.text('Importar RIS'),findsOneWidget);
+    expect(find.text('Backup completo'),findsNothing);
+    expect(tester.takeException(),isNull);
+  });
+
 }
