@@ -20,7 +20,7 @@ CartaoComTopicos cartao(String id, List<String> tags, {String? data}) =>
 
 AnotacaoLocal nota(String id, String tags, {bool fixada = false}) => AnotacaoLocal(
   id:id, titulo:'Nota $id', texto:'Conteúdo', topicosJson:tags, fixada:fixada,
-  criadoEm:hoje, atualizadoEm:hoje, itemId:null, colecaoId:null);
+  criadoEm:hoje, atualizadoEm:hoje.add(Duration(days:id.codeUnitAt(0)-65)), itemId:null, colecaoId:null);
 
 Future<void> montar(WidgetTester tester, Widget tela, {bool fixada = false}) async {
   await tester.binding.setSurfaceSize(const Size(420, 1200));
@@ -85,6 +85,9 @@ void main(){
 
   testWidgets('anotações agrupam por tópico, abrem lista e sugerem tópico ao criar',(tester)async{
     await montar(tester,const AnotacoesScreen());
+    expect(find.text('Nota C'),findsOneWidget);
+    await tester.tap(find.text('Tópicos'));
+    await tester.pumpAndSettle();
     final ingles=find.widgetWithText(GrupoCadernoLinha,'inglês');
     expect(find.descendant(of:ingles,matching:find.text('2 anotações')),findsOneWidget);
     await tester.tap(find.text('inglês'));
@@ -97,7 +100,7 @@ void main(){
     expect(tester.widget<EditorAnotacao>(find.byType(EditorAnotacao)).topicosIniciais,['inglês']);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lista'));
+    await tester.tap(find.text('Recentes'));
     await tester.pumpAndSettle();
     expect(find.text('Nota C'),findsOneWidget);
   });
@@ -106,10 +109,31 @@ void main(){
     await montar(tester,const AnotacoesScreen(),fixada:true);
     expect(find.text('Fixadas'),findsOneWidget);
     expect(find.text('Nota A'),findsOneWidget);
+    expect(find.text('Nota B'),findsOneWidget);
+    await tester.tap(find.text('Tópicos'));
+    await tester.pumpAndSettle();
     expect(find.text('Nota B'),findsNothing);
     await tester.enterText(find.byType(TextField),'conteudo');
     await tester.pumpAndSettle();
     expect(find.text('3 anotações'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('anotações recentes ordenadas, troca de grade e filtro de tópico', (tester) async {
+    await montar(tester,const AnotacoesScreen(),fixada:true);
+    expect(tester.getTopLeft(find.text('Nota A')).dy,lessThan(tester.getTopLeft(find.text('Nota C')).dy));
+    await tester.tap(find.byTooltip('Ver em lista'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Nota C')).dy,lessThan(tester.getTopLeft(find.text('Nota B')).dy));
+    await tester.tap(find.byTooltip('Filtros de anotações'));
+    await tester.pumpAndSettle();
+    final seletor=find.widgetWithText(SeletorCaderno,'Tópico');
+    await tester.tap(seletor);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile,'inglês'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nota C'),findsNothing);
+    expect(find.text('Nota A'),findsOneWidget);
     expect(tester.takeException(),isNull);
   });
 
