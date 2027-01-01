@@ -2,6 +2,8 @@
 
 ## 1.2.0 — em desenvolvimento (branch de paridade acadêmica)
 
+- Checklists Markdown interativas na leitura das anotações: marcar e desmarcar tarefas salva diretamente no banco local, preservando o texto, os vínculos e os tópicos. Caixas em exemplos de código não são modificadas.
+
 - Cadastro de itens por tipo: seleção visual inicial, título em destaque, ISBN/câmera para livros, DOI para artigos e teses, meta semanal para práticas e unidades de progresso sugeridas. Identificadores existentes continuam acessíveis; compartilhamento abre diretamente o formulário preenchido. Sem migração de banco.
 
 - Consultas de estudo: registrar links avulsos, vincular itens existentes, consultar vínculos inversos, editar notas e retirar vínculos; adicionar um link à biblioteca somente mediante ação explícita. Compatível com o campo `consultas` do JSON/ZIP da web, sem migração de banco.

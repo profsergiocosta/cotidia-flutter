@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import '../biblioteca/link_item.dart';
+import 'tarefas_markdown.dart';
 
 /// Resumo de leitura: extrai texto da árvore Markdown, sem alterar o original.
 String resumoMarkdown(String fonte){
@@ -40,23 +41,37 @@ String resumoMarkdown(String fonte){
 }
 
 class MarkdownAnotacao extends StatelessWidget {
-  const MarkdownAnotacao({super.key,required this.fonte,this.contextMenuBuilder,this.selecionavel=true,this.estiloTexto});
+  const MarkdownAnotacao({super.key,required this.fonte,this.contextMenuBuilder,this.selecionavel=true,this.estiloTexto,this.onTarefa,this.tarefasOcupadas=false});
   final String fonte;
   final bool selecionavel;
   final TextStyle? estiloTexto;
+  final void Function(int indice, bool marcado)? onTarefa;
+  final bool tarefasOcupadas;
   final EditableTextContextMenuBuilder? contextMenuBuilder;
 
   @override
   Widget build(BuildContext context){
     final tema=Theme.of(context);
     final esquema=tema.colorScheme;
+    final estados = onTarefa == null ? <bool>[] : estadosTarefasMarkdown(fonte);
+    var proxima = 0;
     return MarkdownBody(
+      key: onTarefa == null ? null : ValueKey((fonte, tarefasOcupadas)),
       data:fonte,
+      checkboxBuilder: onTarefa == null || estados.isEmpty ? null : (marcado) {
+        final indice = proxima++ % estados.length;
+        return SizedBox(width:48,height:48,child:Checkbox(
+          value:marcado,
+          onChanged:tarefasOcupadas || estados[indice] != marcado ? null :
+            (valor) { if (valor != null) onTarefa!(indice,valor); },
+        ));
+      },
       selectable:selecionavel,
       contextMenuBuilder:contextMenuBuilder??((ctx,estado)=>AdaptiveTextSelectionToolbar.editableText(editableTextState:estado)),
       extensionSet:md.ExtensionSet.gitHubFlavored,
       styleSheet:MarkdownStyleSheet.fromTheme(tema).copyWith(
         p:estiloTexto??tema.textTheme.bodyLarge?.copyWith(height:1.55,color:esquema.onSurface),
+        listIndent:onTarefa == null || estados.isEmpty ? null : 48,
         h1:tema.textTheme.headlineSmall,
         h2:tema.textTheme.titleLarge,
         h3:tema.textTheme.titleMedium,

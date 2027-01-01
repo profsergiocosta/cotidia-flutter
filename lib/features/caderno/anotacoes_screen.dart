@@ -16,6 +16,7 @@ import '../biblioteca/regras_item.dart';
 import 'anotacoes_repository.dart';
 import 'rascunhos_anotacoes.dart';
 import 'markdown_anotacao.dart';
+import 'tarefas_markdown.dart';
 import 'caderno_screen.dart';
 import 'grupos_caderno.dart';
 
@@ -146,6 +147,7 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao> with WidgetsBin
   late bool fixada=widget.nota?.fixada??false;
   bool ocupado=false,previa=false;
   late bool lendo=widget.nota!=null;
+  late String textoSalvo=widget.nota?.texto??widget.textoInicial;
   final focoTexto=FocusNode();
   late final RascunhosAnotacoes rascunhos=ref.read(rascunhosAnotacoesProvider);
   Timer? _espera;
@@ -243,7 +245,7 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao> with WidgetsBin
   bool temAlteracao(){
     final n=widget.nota;
     if(n==null) return titulo.text.trim().isNotEmpty||texto.text.trim().isNotEmpty;
-    return titulo.text!=n.titulo||texto.text!=n.texto||
+    return titulo.text!=n.titulo||texto.text!=textoSalvo||
       topicos.text!=topicosAnotacao(n).join(', ')||itemId!=n.itemId||
       colecaoId!=n.colecaoId||fixada!=n.fixada;
   }
@@ -292,7 +294,29 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao> with WidgetsBin
       }),
     ]);
 
-  Widget visualizar()=>MarkdownAnotacao(fonte:texto.text,contextMenuBuilder:_menuSelecao);
+  Future<void> marcarTarefa(int indice, bool marcado) async {
+    if (!lendo || ocupado || widget.nota == null) return;
+    setState(() => ocupado = true);
+    try {
+      final anterior = texto.text;
+      final novo = alternarTarefaMarkdown(anterior, indice, marcado);
+      if (novo == anterior) return;
+      if (await rascunhos.ler(widget.nota!.id) != null) {
+        throw const FormatException('Existe um rascunho anterior. Abra Editar para recuperá-lo ou descartá-lo antes de marcar tarefas.');
+      }
+      if (!mounted) return;
+      await ref.read(anotacoesRepositoryProvider).atualizarChecklist(widget.nota!.id, anterior, novo);
+      if (!mounted) return;
+      setState(() { texto.text = novo; textoSalvo = novo; });
+    } catch (e) {
+      if (mounted) _erroNota(context,e);
+    } finally {
+      if (mounted) setState(() => ocupado = false);
+    }
+  }
+
+  Widget visualizar()=>MarkdownAnotacao(fonte:texto.text,contextMenuBuilder:_menuSelecao,
+    onTarefa:lendo?marcarTarefa:null,tarefasOcupadas:ocupado);
 
   void formatar(String antes,String depois,{String exemplo='texto'}){
     final selecao=texto.selection;
@@ -339,7 +363,7 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao> with WidgetsBin
         ...topicos.text.split(',').map((s)=>s.trim()).where((s)=>s.isNotEmpty),
       ];
       return Scaffold(appBar:AppBar(title:const Text('Anotação'),actions:[
-        TextButton.icon(onPressed:(){setState(()=>lendo=false);unawaited(_prepararRascunho());},icon:const Icon(Icons.edit_outlined),label:const Text('Editar')),
+        TextButton.icon(onPressed:ocupado?null:(){setState(()=>lendo=false);unawaited(_prepararRascunho());},icon:const Icon(Icons.edit_outlined),label:const Text('Editar')),
         _menuExcluir(),
       ]),body:SafeArea(top:false,child:ListView(padding:margemEditor,children:[
         if(titulo.text.trim().isNotEmpty) Text(titulo.text,style:tema.textTheme.headlineMedium),

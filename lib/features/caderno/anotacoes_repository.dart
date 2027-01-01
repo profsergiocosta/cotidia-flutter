@@ -35,6 +35,15 @@ class AnotacoesRepository {
     }
     return nid;
   });
+  /// Persiste só o texto, sem sobrescrever título, tópicos ou vínculos.
+  Future<void> atualizarChecklist(String id, String anterior, String novo) async {
+    final n = await (db.update(db.anotacoes)
+      ..where((t) => t.id.equals(id) & t.texto.equals(anterior))).write(
+        AnotacoesCompanion(texto:Value(novo), atualizadoEm:Value(clock().toUtc())));
+    if (n != 1) {
+      throw const FormatException('A anotação mudou. Reabra antes de marcar tarefas.');
+    }
+  }
   Future<void> remover(String id)async{
     await (db.delete(db.anotacoes)..where((t)=>t.id.equals(id))).go();
   }
