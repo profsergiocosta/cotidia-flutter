@@ -424,7 +424,10 @@ class _EditorItemState extends ConsumerState<EditorItem> {
       return true;
     }
     final i=widget.item;
-    if(i==null) return metaSemanal != null || [titulo,notas,doi,isbn,url,posicao,total].any((c)=>c.text.trim().isNotEmpty);
+    if(i==null) {
+      return metaSemanal != null || status != StatusItem.queroEstudar ||
+        novaProducao != widget.novaProducao || [titulo,notas,doi,isbn,url,posicao,total].any((c)=>c.text.trim().isNotEmpty);
+    }
     return titulo.text!=i.titulo||notas.text!=i.notas||
       doi.text!=(i.doi??'')||isbn.text!=(i.isbn??'')||url.text!=i.url||
       posicao.text!=(i.posicao?.toString()??'')||total.text!=(i.total?.toString()??'')||
@@ -535,13 +538,18 @@ class _EditorItemState extends ConsumerState<EditorItem> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content:Text('Não foi possível abrir os dados bibliográficos.')));
+          const SnackBar(content:Text('Não foi possível abrir os detalhes do item.')));
       }
     } finally { if (mounted) setState(() => consultando = false); }
   }
 
   Future<void> salvar() async {
-    if (!tipoEscolhido || consultando || carregandoTopicos || !form.currentState!.validate()) return;
+    if (!tipoEscolhido || consultando || carregandoTopicos) return;
+    if (validarNumero(posicao.text) != null || validarNumero(total.text, minimo: 1) != null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Confira os valores de progresso.')));
+      return;
+    }
+    if (!form.currentState!.validate()) return;
     setState(() => salvando = true);
     try {
       final dados = _consultaAtual();
@@ -671,7 +679,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
           items: TipoItem.values.map((v) => DropdownMenuItem(value: v, child: Text(v.rotulo))).toList(),
           onChanged: salvando || consultando ? null : (v) {if (v != null) _escolherTipo(v);}),
         const SizedBox(height: 12),
-        TextFormField(controller: titulo, decoration: const InputDecoration(labelText: 'Título'),
+        TextFormField(controller: titulo, decoration: InputDecoration(labelText: rotuloTituloItem(tipo)),
           maxLength: 500, validator: (v) => (v ?? '').trim().isEmpty ? 'Informe o título' : null),
         if (mostraIsbn(tipo) || mostraDoi(tipo)) ...[
           const SizedBox(height: 8),
@@ -684,13 +692,13 @@ class _EditorItemState extends ConsumerState<EditorItem> {
         if (tipo != TipoItem.pratica) ...[
           const SizedBox(height: 12),
           TextFormField(controller: url, keyboardType: TextInputType.url,
-            decoration: const InputDecoration(labelText: 'URL (opcional)')),
+            decoration: InputDecoration(labelText: rotuloLinkItem(tipo))),
         ],
         if (tipo == TipoItem.pratica)
           ExpansionTile(tilePadding: EdgeInsets.zero, initiallyExpanded: url.text.isNotEmpty,
             title: const Text('Link opcional'),
             children: [TextFormField(controller: url, keyboardType: TextInputType.url,
-              decoration: const InputDecoration(labelText: 'URL (opcional)'))]),
+              decoration: InputDecoration(labelText: rotuloLinkItem(tipo)))]),
         if ((!mostraIsbn(tipo) && isbn.text.isNotEmpty) ||
             (!mostraDoi(tipo) && doi.text.isNotEmpty) || tipo == TipoItem.livro || tipo == TipoItem.artigo)
           ExpansionTile(tilePadding: EdgeInsets.zero, title: const Text('Outros identificadores'),
@@ -701,7 +709,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
         const SizedBox(height: 8),
         ListTile(contentPadding:EdgeInsets.zero,
           leading:const Icon(Icons.description_outlined),
-          title:Text(tipo == TipoItem.pratica ? 'Detalhes opcionais' : 'Dados bibliográficos'),
+          title:Text(rotuloDetalhesItem(tipo)),
           subtitle:metadadosManuais.isNotEmpty?const Text('Alterações para salvar'):null,
           trailing:const Icon(Icons.chevron_right),
           onTap:consultando||salvando?null:_editarMetadados),
@@ -722,7 +730,10 @@ class _EditorItemState extends ConsumerState<EditorItem> {
           title: const Text('Minha produção'), value: novaProducao,
           onChanged: (v) => setState(() => novaProducao = v)),
         const SizedBox(height: 18),
-        Text('Tópicos', style: Theme.of(context).textTheme.titleMedium),
+        ExpansionTile(tilePadding: EdgeInsets.zero, maintainState: true,
+          title: const Text('Tópicos (opcional)'),
+          subtitle: topicos.isEmpty ? null : Text('${topicos.length} selecionados'),
+          children: [
         if (carregandoTopicos) const LinearProgressIndicator()
         else if (topicosIndisponiveis) const Text('Não foi possível carregar os tópicos; serão preservados.')
         else ...[
@@ -743,9 +754,11 @@ class _EditorItemState extends ConsumerState<EditorItem> {
                 ActionChip(label: Text(t), onPressed: salvando ? null : () => _adicionarTopico(t)),
             ]),
         ],
+          ]),
         const SizedBox(height: 18),
-        if (tipo != TipoItem.pratica || posicao.text.isNotEmpty || total.text.isNotEmpty) ...[
-        Text('Progresso', style: Theme.of(context).textTheme.titleMedium),
+        ExpansionTile(key: ValueKey('progresso-${tipo.name}'), tilePadding: EdgeInsets.zero,
+          maintainState: true, initiallyExpanded: posicao.text.isNotEmpty || total.text.isNotEmpty,
+          title: const Text('Acompanhar progresso (opcional)'), children: [
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(key: ValueKey(medida), initialValue: medida,
           decoration: const InputDecoration(labelText: 'Medida'),
@@ -760,10 +773,12 @@ class _EditorItemState extends ConsumerState<EditorItem> {
             enabled: medida != 'percentual', decoration: InputDecoration(labelText: rotuloTotal(medida)),
             validator: (v) => validarNumero(v, minimo: 1))),
         ]),
-        ],
-        const SizedBox(height: 18),
-        TextFormField(controller: notas, minLines: 4, maxLines: 10,
-          decoration: const InputDecoration(labelText: 'Anotações', alignLabelWithHint: true)),
+        ]),
+        const SizedBox(height: 8),
+        ExpansionTile(tilePadding: EdgeInsets.zero, maintainState: true,
+          initiallyExpanded: notas.text.isNotEmpty, title: const Text('Anotações do item (opcional)'),
+          children: [TextFormField(controller: notas, minLines: 4, maxLines: 10,
+            decoration: const InputDecoration(labelText: 'Anotações', alignLabelWithHint: true))]),
 
       ],
     ))),
