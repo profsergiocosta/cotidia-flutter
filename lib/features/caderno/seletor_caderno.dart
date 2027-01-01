@@ -58,14 +58,15 @@ class SeletorCaderno extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    enabled: onChanged != null,
     child: InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onChanged == null ? null : () => _abrir(context),
-      child: InputDecorator(
+      child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: InputDecorator(
         decoration: InputDecoration(labelText: rotulo, enabled: onChanged != null,
           suffixIcon: const Icon(Icons.arrow_drop_down)),
         child: Text(nomeAtual, maxLines: 2, overflow: TextOverflow.ellipsis),
-      ),
+      )),
     ),
   );
 }
