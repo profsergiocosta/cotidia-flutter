@@ -38,10 +38,12 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     try {
       await acao();
     } catch (e) {
-      if (mounted) setState(() {
-        erro = true;
-        resultado = e is FormatException ? e.message : 'Não foi possível concluir a operação. Confira os registros e tente novamente.';
-      });
+      if (mounted) {
+        setState(() {
+          erro = true;
+          resultado = e is FormatException ? e.message : 'Não foi possível concluir a operação. Confira os registros e tente novamente.';
+        });
+      }
     } finally {
       if (mounted) setState(() => ocupado = false);
     }
