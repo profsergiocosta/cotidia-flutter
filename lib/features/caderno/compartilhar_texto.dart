@@ -9,6 +9,7 @@ import 'caderno_screen.dart';
 import 'anotacoes_screen.dart';
 import '../biblioteca/biblioteca_screen.dart';
 import '../biblioteca/link_item.dart';
+import '../biblioteca/regras_item.dart';
 
 const _canal = MethodChannel('cotidia/compartilhar');
 
@@ -49,6 +50,64 @@ const limiteTextoCompartilhado = 50000;
   }
   if (titulo.isEmpty) titulo = uri.host;
   return (url: candidato, titulo: String.fromCharCodes(titulo.runes.take(250)));
+}
+
+class RascunhoItemCompartilhado {
+  const RascunhoItemCompartilhado({this.titulo='',this.url='',this.isbn='',this.doi='',this.notas=''});
+  final String titulo,url,isbn,doi,notas;
+  bool get escolherTipo => isbn.isEmpty&&doi.isEmpty&&url.isEmpty;
+  String get descricao => isbn.isNotEmpty?'Livro · ISBN $isbn':
+    doi.isNotEmpty?'Artigo · DOI $doi':url.isNotEmpty?'Guardar o link na biblioteca':'Escolher tipo e cadastrar título';
+}
+
+String _limitarTitulo(String texto) {
+  final valor=texto.trim();
+  if(valor.length<=250) return valor;
+  var limite=250;
+  if(valor.codeUnitAt(limite-1)>=0xd800&&valor.codeUnitAt(limite-1)<=0xdbff) limite--;
+  return valor.substring(0,limite).trimRight();
+}
+
+/// Reconhecimento exclusivamente local, sem consulta ou criação automática.
+RascunhoItemCompartilhado rascunhoBibliotecaCompartilhada(String texto,{String? assunto}) {
+  final limpo=texto.trim();
+  final link=rascunhoItemCompartilhado(texto,assunto:assunto);
+  final uri=link==null?null:Uri.tryParse(link.url);
+  String tituloRestante(String trecho) {
+    final a=(assunto??'').trim();
+    if(a.isNotEmpty&&a!=trecho&&a!=limpo) return _limitarTitulo(a);
+    final resto=limpo.replaceFirst(trecho,'').trim().replaceFirst(RegExp(r'^(?:ISBN(?:-1[03])?|DOI)\s*:?\s*$',caseSensitive:false),'').trim();
+    return _limitarTitulo(resto.split(RegExp(r'\r?\n')).first);
+  }
+  String? doi;
+  String? trechoDoi;
+  if(uri!=null&&{'doi.org','dx.doi.org'}.contains(uri.host.toLowerCase())){
+    trechoDoi=link!.url;
+    try{doi=normalizarDoi(uri.pathSegments.join('/'));}on FormatException{/* Link comum. */}
+  }else{
+    final m=RegExp(r'(?:^|\n|DOI\s*:\s*)(10\.\d{4,9}/[^\s<>"]+)',caseSensitive:false).firstMatch(limpo);
+    if(m!=null){
+      trechoDoi=m.group(0)!.trim();
+      try{doi=normalizarDoi(m.group(1));}on FormatException{/* Texto comum. */}
+    }
+  }
+  if(doi!=null&&trechoDoi!=null) {
+    return RascunhoItemCompartilhado(titulo:tituloRestante(trechoDoi),doi:doi,url:link?.url??'');
+  }
+  final m=RegExp(r'(?:^|\n)\s*(?:ISBN(?:-1[03])?\s*:?\s*)?([0-9Xx][0-9Xx -]{8,24})\s*(?:$|\n)',caseSensitive:false).firstMatch(limpo);
+  if(m!=null){
+    final trecho=m.group(1)!.trim();
+    try{
+      final isbn=normalizarIsbn(trecho);
+      if(isbn!=null&&(isbn.startsWith('978')||isbn.startsWith('979'))) {
+        return RascunhoItemCompartilhado(titulo:tituloRestante(m.group(0)!.trim()),isbn:isbn,url:link?.url??'');
+      }
+    }on FormatException{/* Um código inválido é tratado como texto, sem consulta. */}
+  }
+  if(link!=null) return RascunhoItemCompartilhado(titulo:link.titulo,url:link.url);
+  final linha=limpo.split(RegExp(r'\r?\n')).first;
+  final titulo=_limitarTitulo((assunto??'').trim().isEmpty?linha:assunto!);
+  return RascunhoItemCompartilhado(titulo:titulo,notas:limpo==titulo?'':texto);
 }
 
 enum _DestinoTexto { cartao, anotacao, item }
