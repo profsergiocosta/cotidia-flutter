@@ -21,6 +21,9 @@ void main() {
     expect(medidaSugerida(TipoItem.curso), 'aulas');
     expect(medidaSugerida(TipoItem.podcast), 'minutos');
     expect(rotuloTotal('paginas'), 'Total de páginas');
+    expect(rotuloTituloItem(TipoItem.pratica), 'Nome da prática');
+    expect(rotuloDetalhesItem(TipoItem.curso), 'Dados do curso');
+    expect(rotuloDetalhesItem(TipoItem.artigo), 'Dados bibliográficos');
   });
   test('meta semanal pode ser gravada, preservada e removida', () async {
     final db = AppDatabase(NativeDatabase.memory());
@@ -52,10 +55,26 @@ void main() {
     expect(find.text('O que você quer adicionar?'), findsOneWidget);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Prática'));
     await tester.pumpAndSettle();
-    expect(find.text('Título'), findsOneWidget);
+    expect(find.text('Nome da prática'), findsOneWidget);
     expect(find.text('ISBN'), findsNothing);
     expect(find.text('DOI'), findsNothing);
     expect(find.text('Meta semanal (opcional)'), findsOneWidget);
+    final progresso = find.text('Acompanhar progresso (opcional)');
+    await tester.scrollUntilVisible(progresso, 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Medida'), findsNothing);
+    await tester.tap(progresso);
+    await tester.pumpAndSettle();
+    expect(find.text('Medida'), findsOneWidget);
+    final campo = find.widgetWithText(TextField,'Onde parei');
+    await tester.ensureVisible(campo);
+    await tester.enterText(campo,'3');
+    await tester.ensureVisible(progresso);
+    await tester.tap(progresso);
+    await tester.pumpAndSettle();
+    await tester.tap(progresso);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(campo).controller!.text,'3');
+    expect(tester.takeException(),isNull);
   });
   testWidgets('livro exibe busca ISBN e leitor da câmera', (tester) async {
     await abrir(tester);
