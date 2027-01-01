@@ -19,3 +19,31 @@ String rotuloTotal(String medida) => switch (medida) {
   'secoes' => 'Total de seções',
   _ => 'Total',
 };
+
+String rotuloTituloItem(TipoItem tipo) => switch (tipo) {
+  TipoItem.pratica => 'Nome da prática',
+  TipoItem.curso => 'Nome do curso',
+  TipoItem.repositorio => 'Nome do repositório',
+  _ => 'Título',
+};
+
+String rotuloDetalhesItem(TipoItem tipo) => switch (tipo) {
+  TipoItem.pratica => 'Detalhes opcionais',
+  TipoItem.curso => 'Dados do curso',
+  TipoItem.video => 'Dados do vídeo',
+  TipoItem.podcast => 'Dados do podcast',
+  TipoItem.palestra => 'Dados da palestra',
+  TipoItem.documentacao => 'Dados da documentação',
+  TipoItem.repositorio => 'Dados do repositório',
+  TipoItem.outro => 'Detalhes opcionais',
+  _ => 'Dados bibliográficos',
+};
+
+String rotuloLinkItem(TipoItem tipo) => switch (tipo) {
+  TipoItem.pratica => 'Link da prática (opcional)',
+  TipoItem.curso => 'Link do curso (opcional)',
+  TipoItem.video => 'Link do vídeo (opcional)',
+  TipoItem.podcast => 'Link do podcast (opcional)',
+  TipoItem.repositorio => 'Link do repositório (opcional)',
+  _ => 'URL (opcional)',
+};
