@@ -559,21 +559,53 @@ class DetalheItem extends ConsumerWidget {
         const SizedBox(height: 8),
         SelectableText(i.notas.isEmpty ? 'Nenhuma anotação.' : i.notas),
         const SizedBox(height: 24),
-        Text('Sessões de estudo', style: Theme.of(context).textTheme.titleLarge),
-        ref.watch(sessoesProvider(id)).when(
-          loading: () => const LinearProgressIndicator(),
-          error: (e, _) => const Text('Erro ao carregar sessões.'),
-          data: (lista) => lista.isEmpty ? const Text('Nenhuma sessão registrada.') :
-            Column(children: lista.map((s) => ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('${s.data.split('-').reversed.join('/')} · ${s.minutos} min'),
-              subtitle: s.nota.isEmpty ? null : Text(s.nota),
-              trailing: const Icon(Icons.edit_outlined,size:18),
-              onTap:()=>abrirSessao(context,s))).toList()),
-        ),
+        ResumoSessoesItem(itemId: id),
       ]))])));
     },
   );
+}
+
+/// O detalhe é um resumo: a tela dedicada mantém acesso a todas as sessões.
+class ResumoSessoesItem extends ConsumerWidget {
+  const ResumoSessoesItem({super.key, required this.itemId});
+  final String itemId;
+  static const limite = 5;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('Sessões de estudo', style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 8),
+      ref.watch(sessoesProvider(itemId)).when(
+        loading: () => const LinearProgressIndicator(),
+        error: (_, _) => const Text('Erro ao carregar sessões.'),
+        data: (sessoes) {
+          if (sessoes.isEmpty) return const Text('Nenhuma sessão registrada.');
+          final lista = filtrarHistorico(sessoes);
+          final total = lista.fold(0, (n, s) => n + s.minutos);
+          return Card(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 8), child: Text(
+              '${lista.length} ${lista.length == 1 ? 'sessão' : 'sessões'} · ${duracaoHistorico(total)}',
+              style: Theme.of(context).textTheme.bodyMedium)),
+            for (final s in lista.take(limite))
+              ListTile(
+                visualDensity: VisualDensity.compact,
+                title: Text('${s.data.split('-').reversed.join('/')} · ${duracaoHistorico(s.minutos)}'),
+                subtitle: s.nota.isEmpty ? null : Text(s.nota, maxLines: 2, overflow: TextOverflow.ellipsis),
+                trailing: const Icon(Icons.edit_outlined, size: 18),
+                onTap: () => abrirSessao(context, s)),
+            if (lista.length > limite)
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(
+                'Últimas $limite sessões de ${lista.length}',
+                style: Theme.of(context).textTheme.bodySmall)),
+            Padding(padding: const EdgeInsets.all(8), child: TextButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => HistoricoSessoesScreen(itemId: itemId))),
+              icon: const Icon(Icons.history), label: const Text('Ver histórico completo'))),
+          ]));
+        },
+      ),
+    ]);
 }
 
 void abrirSessao(BuildContext context,SessaoLocal sessao)=>Navigator.of(context).push(MaterialPageRoute<void>(
@@ -680,8 +712,8 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
 }
 
 class HistoricoSessoesScreen extends ConsumerStatefulWidget{
-  const HistoricoSessoesScreen({super.key,this.dia});
-  final String? dia;
+  const HistoricoSessoesScreen({super.key,this.dia,this.itemId});
+  final String? dia, itemId;
   @override
   ConsumerState<HistoricoSessoesScreen> createState()=>_HistoricoSessoesScreenState();
 }
@@ -701,10 +733,12 @@ class _HistoricoSessoesScreenState extends ConsumerState<HistoricoSessoesScreen>
     final arquivados=ref.watch(itensProvider(true)).value??[];
     final titulos={for(final i in [...ativos,...arquivados])i.id:i.titulo};
     final dia=widget.dia;
-    return Scaffold(appBar:AppBar(title:Text(dia==null?'Histórico de sessões':dia.split('-').reversed.join('/'))),
+    final itemFixo=widget.itemId;
+    final dados= itemFixo == null ? ref.watch(todasSessoesProvider) : ref.watch(sessoesProvider(itemFixo));
+    return Scaffold(appBar:AppBar(title:Text(itemFixo!=null?'Histórico do item':dia==null?'Histórico de sessões':dia.split('-').reversed.join('/'))),
       body:SafeArea(top:false,child:Column(children:[
         const FaixaCronometro(),
-        Expanded(child:ref.watch(todasSessoesProvider).when(
+        Expanded(child:dados.when(
           loading:()=>const Center(child:CircularProgressIndicator()),
           error:(_,_)=>const Center(child:Text('Não foi possível carregar as sessões.')),
           data:(sessoes){
@@ -712,7 +746,7 @@ class _HistoricoSessoesScreenState extends ConsumerState<HistoricoSessoesScreen>
             final ids=sessoes.map((s)=>s.itemId).toSet().toList()..sort((a,b)=>
               (titulos[a]??a).toLowerCase().compareTo((titulos[b]??b).toLowerCase()));
             final selecionadoMes=meses.contains(mes)?mes:'';
-            final selecionadoItem=ids.contains(item)?item:'';
+            final selecionadoItem=itemFixo??(ids.contains(item)?item:'');
             final lista=filtrarHistorico(sessoes,dia:dia,mes:selecionadoMes,item:selecionadoItem);
             final totais=<String,int>{};
             for(final s in lista){
@@ -732,6 +766,8 @@ class _HistoricoSessoesScreenState extends ConsumerState<HistoricoSessoesScreen>
               itemBuilder:(context,n){
                 if(n==0){
                   return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                  if(itemFixo!=null) Padding(padding:const EdgeInsets.only(bottom:12),
+                    child:Text(titulos[itemFixo]??'Item',style:Theme.of(context).textTheme.titleLarge)),
                   if(dia==null)...[
                     DropdownButtonFormField<String>(
                       key:ValueKey('mes:$selecionadoMes'),initialValue:selecionadoMes,isExpanded:true,
@@ -740,7 +776,7 @@ class _HistoricoSessoesScreenState extends ConsumerState<HistoricoSessoesScreen>
                         for(final m in meses)DropdownMenuItem(value:m,child:Text(rotuloMesHistorico(m)))],
                       onChanged:(v)=>setState((){mes=v??'';limite=tamanhoPagina;})),
                     const SizedBox(height:10),
-                    DropdownButtonFormField<String>(
+                    if(itemFixo==null) DropdownButtonFormField<String>(
                       key:ValueKey('item:$selecionadoItem'),initialValue:selecionadoItem,isExpanded:true,
                       decoration:const InputDecoration(labelText:'Item'),
                       items:[const DropdownMenuItem(value:'',child:Text('Todos os itens')),
@@ -771,8 +807,11 @@ class _HistoricoSessoesScreenState extends ConsumerState<HistoricoSessoesScreen>
                 }
                 final s=linha as SessaoLocal;
                 return Card(child:ListTile(
-                  title:Text(titulos[s.itemId]??'Item',maxLines:2,overflow:TextOverflow.ellipsis),
-                  subtitle:Text('${s.data.split('-').reversed.join('/')} · ${duracaoHistorico(s.minutos)}${s.nota.isEmpty?'':'\n${s.nota}'}',
+                  title:Text(itemFixo==null?(titulos[s.itemId]??'Item'):
+                    '${s.data.split('-').reversed.join('/')} · ${duracaoHistorico(s.minutos)}',
+                    maxLines:2,overflow:TextOverflow.ellipsis),
+                  subtitle:itemFixo!=null&&s.nota.isEmpty?null:Text(itemFixo!=null?s.nota:
+                    '${s.data.split('-').reversed.join('/')} · ${duracaoHistorico(s.minutos)}${s.nota.isEmpty?'':'\n${s.nota}'}',
                     maxLines:3,overflow:TextOverflow.ellipsis),
                   trailing:const Icon(Icons.edit_outlined),onTap:()=>abrirSessao(context,s)));
               });

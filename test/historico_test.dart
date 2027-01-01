@@ -23,6 +23,7 @@ Future<void> montar(WidgetTester tester,Widget tela,List<SessaoLocal> sessoes)as
   addTearDown(()=>tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(ProviderScope(overrides:[
     todasSessoesProvider.overrideWith((ref)=>Stream.value(sessoes)),
+    sessoesProvider('a').overrideWith((ref)=>Stream.value(sessoes.where((s)=>s.itemId=='a').toList())),
     itensProvider(false).overrideWith((ref)=>Stream.value([material('a','Livro A')])),
     itensProvider(true).overrideWith((ref)=>Stream.value([material('b','Livro B',arquivado:true)])),
     cronometroProvider.overrideWith((ref)=>Stream<CronometroLocal?>.value(null)),
@@ -60,6 +61,30 @@ void main(){
     await tester.tap(find.text('Ver histórico completo'));await tester.pumpAndSettle();
     expect(find.byType(HistoricoSessoesScreen),findsOneWidget);
     expect(find.text('7 sessões · 1h 10min'),findsOneWidget);
+  });
+
+  testWidgets('detalhe limita a cinco sessões e abre histórico somente do item',(tester)async{
+    await montar(tester,const ResumoSessoesItem(itemId:'a'),[
+      sessao(1,'2026-11-30'),
+      for(var n=2;n<=7;n++)sessao(n,'2026-12-0$n'),
+      sessao(8,'2026-12-08',item:'b'),
+    ]);
+    expect(find.byType(ListTile),findsNWidgets(5));
+    expect(find.text('7 sessões · 1h 10min'),findsOneWidget);
+    expect(find.text('Últimas 5 sessões de 7'),findsOneWidget);
+    expect(find.text('Nota 1'),findsNothing);
+    expect(tester.widget<Text>(find.text('Nota 7')).maxLines,2);
+    await tester.tap(find.text('Ver histórico completo'));await tester.pumpAndSettle();
+    expect(find.text('Histórico do item'),findsOneWidget);
+    expect(find.text('Livro A'),findsOneWidget);
+    expect(find.text('Todos os itens'),findsNothing);
+    expect(find.text('7 sessões · 1h 10min'),findsOneWidget);
+    expect(find.text('Nota 8'),findsNothing);
+    await tester.tap(find.text('Todos os meses'));await tester.pumpAndSettle();
+    await tester.tap(find.text('Novembro de 2026').last);await tester.pumpAndSettle();
+    expect(find.text('1 sessão · 10 min'),findsOneWidget);
+    expect(find.text('Nota 1'),findsOneWidget);
+    expect(tester.takeException(),isNull);
   });
 
   testWidgets('histórico agrupa por mês e permite filtrar item arquivado',(tester)async{
