@@ -44,8 +44,15 @@ class AnotacoesScreen extends ConsumerStatefulWidget {
   ConsumerState<AnotacoesScreen> createState()=>_AnotacoesScreenState();
 }
 class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
-  String busca='',colecao='';
-  ModoCaderno modo=ModoCaderno.topico;
+  String busca='',colecao='',fonte='',topico='';
+  final buscaController = TextEditingController();
+  ModoCaderno modo=ModoCaderno.lista;
+  bool grade = true, mostrarFiltros = false;
+  @override
+  void dispose() {
+    buscaController.dispose();
+    super.dispose();
+  }
   bool grupoAberto=false;
   String? chaveGrupo;
   Future<void> importarMarkdown()async{
@@ -71,73 +78,139 @@ class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
     final nomes={for(final c in cs)c.id:c.nome};
     final titulos={for(final i in itens)i.id:i.titulo};
     final filtro=colecao==':sem'||nomes.containsKey(colecao)?colecao:'';
+    final filtroFonte=fonte==':sem'||titulos.containsKey(fonte)?fonte:'';
     return ref.watch(anotacoesProvider).when(
       loading:()=>const Center(child:CircularProgressIndicator()),
       error:(_,_)=>const Center(child:Text('Não foi possível carregar as anotações.')),
       data:(notas){
-        final lista=notas.where((n)=>(widget.itemId==null||n.itemId==widget.itemId)&&
-          (widget.colecaoId==null||n.colecaoId==widget.colecaoId)&&
+        final escopo=notas.where((n)=>(widget.itemId==null||n.itemId==widget.itemId)&&
+          (widget.colecaoId==null||n.colecaoId==widget.colecaoId)).toList();
+        final tags={...escopo.expand(topicosAnotacao)}.toList()..sort();
+        final filtroTopico=topico==':sem'||tags.contains(topico)?topico:'';
+        final ativos=[filtro,filtroFonte,filtroTopico].where((v)=>v.isNotEmpty).length;
+        final lista=escopo.where((n)=>
           (!grupoAberto||pertenceAoGrupo(topicosAnotacao(n),chaveGrupo))&&
           (filtro.isEmpty||(filtro==':sem'?n.colecaoId==null:n.colecaoId==filtro))&&
-          [n.titulo,n.texto,...topicosAnotacao(n)].any((v)=>normalizarBuscaBiblioteca(v).contains(busca))).toList();
+          (filtroFonte.isEmpty||(filtroFonte==':sem'?n.itemId==null:n.itemId==filtroFonte))&&
+          (filtroTopico.isEmpty||(filtroTopico==':sem'?topicosAnotacao(n).isEmpty:topicosAnotacao(n).contains(filtroTopico)))&&
+          busca.split(' ').every(normalizarBuscaBiblioteca([n.titulo,n.texto,...topicosAnotacao(n)].join(' ')).contains)).toList()
+          ..sort((a,b){final ordem=b.atualizadoEm.compareTo(a.atualizadoEm);return ordem==0?a.id.compareTo(b.id):ordem;});
         final grupos=agruparCaderno<AnotacaoLocal>(lista,topicosAnotacao,(chave)=>chave??'Sem tópico');
+        final fixadas=lista.where((n)=>n.fixada).toList();
+        final recentes=lista.where((n)=>!n.fixada).toList();
+        final tema=Theme.of(context);
+        String resumo(AnotacaoLocal n)=>resumoMarkdown(n.texto);
+        String titulo(AnotacaoLocal n)=>n.titulo.isNotEmpty?n.titulo:(resumo(n).isEmpty?'Sem título':resumo(n));
+        String metadados(AnotacaoLocal n)=>[if(nomes[n.colecaoId]!=null) nomes[n.colecaoId]!,
+          if(titulos[n.itemId]!=null) titulos[n.itemId]!,...topicosAnotacao(n)].join(' · ');
+        String data(AnotacaoLocal n)=>dataCivil(n.atualizadoEm.toLocal()).split('-').reversed.join('/');
         Widget linha(AnotacaoLocal n) => Card(child:ListTile(
-            leading:Icon(n.fixada?Icons.push_pin:Icons.description_outlined),
-            title:Text(n.titulo.isNotEmpty?n.titulo:(resumoMarkdown(n.texto).isEmpty?'Sem título':resumoMarkdown(n.texto)),maxLines:2,overflow:TextOverflow.ellipsis),
-            subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              if(n.titulo.isNotEmpty&&n.texto.isNotEmpty) Text(resumoMarkdown(n.texto),maxLines:3,overflow:TextOverflow.ellipsis),
-              Text([if(n.fixada) 'Fixada',if(nomes[n.colecaoId]!=null) nomes[n.colecaoId]!,if(titulos[n.itemId]!=null) titulos[n.itemId]!,
-                ...topicosAnotacao(n)].join(' · '),maxLines:2,overflow:TextOverflow.ellipsis),
+          leading:Icon(n.fixada?Icons.push_pin:Icons.description_outlined),
+          title:Text(titulo(n),maxLines:2,overflow:TextOverflow.ellipsis),
+          subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            if(n.titulo.isNotEmpty&&n.texto.isNotEmpty) Text(resumo(n),maxLines:3,overflow:TextOverflow.ellipsis),
+            if(metadados(n).isNotEmpty) Text(metadados(n),maxLines:2,overflow:TextOverflow.ellipsis),
+            Text(data(n),style:tema.textTheme.bodySmall),
+          ]),trailing:const Icon(Icons.chevron_right),onTap:()=>abrirAnotacao(context,nota:n)));
+        Widget bloco(AnotacaoLocal n)=>Card(clipBehavior:Clip.antiAlias,child:InkWell(
+          onTap:()=>abrirAnotacao(context,nota:n),
+          child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Expanded(child:Text(titulo(n),style:tema.textTheme.titleMedium,maxLines:3,overflow:TextOverflow.ellipsis)),
+              if(n.fixada) const Padding(padding:EdgeInsets.only(left:4),child:Icon(Icons.push_pin,size:16,semanticLabel:'Fixada')),
             ]),
-            trailing:const Icon(Icons.chevron_right),onTap:()=>abrirAnotacao(context,nota:n)));
-        return ListView(padding:const EdgeInsets.all(16),children:[
-          Row(children:[
-            Expanded(child:Text('${lista.length} ${lista.length==1?'anotação':'anotações'}',style:Theme.of(context).textTheme.titleMedium)),
-            IconButton(tooltip:'Exportar anotações filtradas',icon:const Icon(Icons.download_outlined),
-              onPressed:lista.isEmpty?null:()=>_exportarNotas(context,lista)),
-            FilledButton.icon(onPressed:()=>abrirAnotacao(context,itemId:widget.itemId,
-              colecaoId:widget.colecaoId??(filtro.isNotEmpty&&filtro!=':sem'?filtro:null),
-              topicos:[if(grupoAberto&&chaveGrupo!=null) chaveGrupo!]),
-              icon:const Icon(Icons.add),label:const Text('Nova')),
-          ]),
-          const SizedBox(height:10),
-          TextField(decoration:const InputDecoration(hintText:'Buscar anotações',prefixIcon:Icon(Icons.search)),
-            onChanged:(v)=>setState(()=>busca=normalizarBuscaBiblioteca(v))),
-          if(widget.colecaoId==null&&cs.isNotEmpty) ...[
-            const SizedBox(height:8),
-            SeletorCaderno(rotulo:'Coleção',valor:filtro,
-              opcoes:[const OpcaoCaderno('','Todas'),const OpcaoCaderno(':sem','Sem coleção'),
-                for(final c in cs) OpcaoCaderno(c.id,c.nome)],
-              onChanged:(v)=>setState(()=>colecao=v)),
-          ],
-          const SizedBox(height:10),
-          SeletorModoCaderno(modo:modo,onChanged:(v)=>setState((){modo=v;grupoAberto=false;chaveGrupo=null;})),
-          if(grupoAberto) Row(children:[
-            IconButton(tooltip:'Voltar aos grupos',onPressed:()=>setState(()=>grupoAberto=false),icon:const Icon(Icons.arrow_back)),
-            Expanded(child:Text(chaveGrupo??'Sem tópico',style:Theme.of(context).textTheme.titleLarge)),
-          ]),
-          const SizedBox(height:8),
-          if(lista.isEmpty) EstadoVazio(icone:Icons.note_alt_outlined,
-            titulo:busca.isNotEmpty||filtro.isNotEmpty||grupoAberto?'Nenhuma anotação encontrada':'Anotações livres',
-            mensagem:busca.isNotEmpty||filtro.isNotEmpty||grupoAberto?'Altere a busca ou os filtros.':'Use Nova para guardar ideias, reflexões e listas em Markdown.'),
-          if(!grupoAberto&&modo==ModoCaderno.topico&&lista.any((n)=>n.fixada)) ...[
-            Text('Fixadas',style:Theme.of(context).textTheme.titleMedium),
-            for(final n in lista.where((n)=>n.fixada)) linha(n),
-            const SizedBox(height:8),
-          ],
-          if(!grupoAberto&&modo==ModoCaderno.topico&&grupos.isNotEmpty)
-            Card(child:Column(children:[
-              for(final (i,g) in grupos.indexed) ...[
-                if(i>0) const Divider(height:1),
-                GrupoCadernoLinha(titulo:g.titulo,contagem:'${g.registros.length} ${g.registros.length==1?'anotação':'anotações'}',
-                  onTap:()=>setState((){grupoAberto=true;chaveGrupo=g.chave;})),
+            const SizedBox(height:6),
+            Expanded(child:Align(alignment:Alignment.topLeft,child:Text(n.titulo.isNotEmpty?resumo(n):'',maxLines:4,overflow:TextOverflow.ellipsis))),
+            if(metadados(n).isNotEmpty) Text(metadados(n),style:tema.textTheme.bodySmall,maxLines:1,overflow:TextOverflow.ellipsis),
+            Text(data(n),style:tema.textTheme.bodySmall,maxLines:1,overflow:TextOverflow.ellipsis),
+          ]))));
+        Widget cabecalho(String texto)=>Padding(padding:const EdgeInsets.fromLTRB(0,12,0,4),
+          child:Semantics(header:true,child:Text(texto,style:tema.textTheme.titleMedium)));
+        return LayoutBuilder(builder:(context,limites){
+          final colunas=limites.maxWidth>=680?3:limites.maxWidth>=350?2:1;
+          final escala=MediaQuery.textScalerOf(context).scale(14)/14;
+          final usarGrade=grade&&colunas>1&&escala<=1.4;
+          Widget notasSliver(List<AnotacaoLocal> dados)=> usarGrade
+            ? SliverGrid(delegate:SliverChildBuilderDelegate((_,i)=>bloco(dados[i]),childCount:dados.length),
+                gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:colunas,
+                  crossAxisSpacing:8,mainAxisSpacing:4,mainAxisExtent:210.0*escala.clamp(1.0,1.4)))
+            : SliverList(delegate:SliverChildBuilderDelegate((_,i)=>linha(dados[i]),childCount:dados.length));
+          return CustomScrollView(slivers:[
+            SliverPadding(padding:const EdgeInsets.fromLTRB(16,16,16,0),sliver:SliverToBoxAdapter(child:Column(
+              crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                Row(children:[
+                  Expanded(child:Text('${lista.length} ${lista.length==1?'anotação':'anotações'}',style:tema.textTheme.titleMedium)),
+                  IconButton(tooltip:'Exportar anotações filtradas',icon:const Icon(Icons.download_outlined),
+                    onPressed:lista.isEmpty?null:()=>_exportarNotas(context,lista)),
+                  FilledButton.icon(onPressed:()=>abrirAnotacao(context,
+                    itemId:widget.itemId??(filtroFonte.isNotEmpty&&filtroFonte!=':sem'?filtroFonte:null),
+                    colecaoId:widget.colecaoId??(filtro.isNotEmpty&&filtro!=':sem'?filtro:null),
+                    topicos:{if(grupoAberto&&chaveGrupo!=null) chaveGrupo!,
+                      if(filtroTopico.isNotEmpty&&filtroTopico!=':sem') filtroTopico}.toList()),
+                    icon:const Icon(Icons.add),label:const Text('Nova')),
+                ]),
+                const SizedBox(height:10),
+                TextField(controller:buscaController,decoration:InputDecoration(hintText:'Buscar anotações',prefixIcon:const Icon(Icons.search),
+                  suffixIcon:busca.isEmpty?null:IconButton(tooltip:'Limpar busca',icon:const Icon(Icons.close),
+                    onPressed:(){buscaController.clear();setState(()=>busca='');})),
+                  onChanged:(v)=>setState(()=>busca=normalizarBuscaBiblioteca(v))),
+                Wrap(spacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:[
+                  ChoiceChip(label:const Text('Recentes'),selected:modo==ModoCaderno.lista,
+                    onSelected:(_)=>setState((){modo=ModoCaderno.lista;grupoAberto=false;chaveGrupo=null;})),
+                  ChoiceChip(label:const Text('Tópicos'),selected:modo==ModoCaderno.topico,
+                    onSelected:(_)=>setState((){modo=ModoCaderno.topico;grupoAberto=false;chaveGrupo=null;})),
+                  IconButton(tooltip:'Filtros de anotações',isSelected:mostrarFiltros||ativos>0,
+                    onPressed:()=>setState(()=>mostrarFiltros=!mostrarFiltros),
+                    icon:Badge(isLabelVisible:ativos>0,label:Text('$ativos'),child:const Icon(Icons.tune))),
+                  if(colunas>1&&escala<=1.4) IconButton(tooltip:grade?'Ver em lista':'Ver em grade',
+                    onPressed:()=>setState(()=>grade=!grade),icon:Icon(grade?Icons.view_list_outlined:Icons.grid_view_outlined)),
+                ]),
+                if(mostrarFiltros) ...[
+                  if(widget.colecaoId==null) SeletorCaderno(rotulo:'Coleção',valor:filtro,
+                    opcoes:[const OpcaoCaderno('','Todas'),const OpcaoCaderno(':sem','Sem coleção'),
+                      for(final c in cs) OpcaoCaderno(c.id,c.nome)],onChanged:(v)=>setState(()=>colecao=v)),
+                  if(widget.itemId==null) ...[const SizedBox(height:8),SeletorCaderno(rotulo:'Item de origem',valor:filtroFonte,
+                    opcoes:[const OpcaoCaderno('','Todos'),const OpcaoCaderno(':sem','Sem item'),
+                      for(final i in itens) OpcaoCaderno(i.id,i.titulo)],onChanged:(v)=>setState(()=>fonte=v))],
+                  const SizedBox(height:8),
+                  SeletorCaderno(rotulo:'Tópico',valor:filtroTopico,opcoes:[const OpcaoCaderno('','Todos'),
+                    const OpcaoCaderno(':sem','Sem tópico'),for(final t in tags) OpcaoCaderno(t,t)],
+                    onChanged:(v)=>setState(()=>topico=v)),
+                  if(ativos>0) TextButton(onPressed:()=>setState((){colecao='';fonte='';topico='';}),child:const Text('Limpar filtros')),
+                ],
+                if(grupoAberto) Row(children:[
+                  IconButton(tooltip:'Voltar aos grupos',onPressed:()=>setState(()=>grupoAberto=false),icon:const Icon(Icons.arrow_back)),
+                  Expanded(child:Text(chaveGrupo??'Sem tópico',style:tema.textTheme.titleLarge)),
+                ]),
+                if(lista.isEmpty) EstadoVazio(icone:Icons.note_alt_outlined,
+                  titulo:busca.isNotEmpty||ativos>0||grupoAberto?'Nenhuma anotação encontrada':'Anotações livres',
+                  mensagem:busca.isNotEmpty||ativos>0||grupoAberto?'Altere a busca ou os filtros.':'Use Nova para guardar ideias, reflexões e listas em Markdown.'),
+              ]))),
+            if(lista.isNotEmpty) SliverPadding(padding:const EdgeInsets.symmetric(horizontal:16),sliver:SliverMainAxisGroup(slivers:[
+              if(fixadas.isNotEmpty) ...[
+                SliverToBoxAdapter(child:cabecalho('Fixadas')),
+                notasSliver(fixadas),
               ],
-            ]))
-          else for(final n in lista) linha(n),
-        ]);
+              if(!grupoAberto&&modo==ModoCaderno.topico) ...[
+                SliverToBoxAdapter(child:cabecalho('Por tópico')),
+                SliverList(delegate:SliverChildBuilderDelegate((_,i){
+                  final g=grupos[i];
+                  return Card(child:GrupoCadernoLinha(titulo:g.titulo,
+                    contagem:'${g.registros.length} ${g.registros.length==1?'anotação':'anotações'}',
+                    onTap:()=>setState((){grupoAberto=true;chaveGrupo=g.chave;})));
+                },childCount:grupos.length)),
+              ]else if(recentes.isNotEmpty) ...[
+                SliverToBoxAdapter(child:cabecalho('Últimas anotações')),
+                notasSliver(recentes),
+              ],
+            ])),
+            const SliverToBoxAdapter(child:SizedBox(height:24)),
+          ]);
+        });
       });
   }
 }
+
 
 class EditorAnotacao extends ConsumerStatefulWidget{
   const EditorAnotacao({super.key,this.nota,this.itemId,this.colecaoId,this.tituloInicial='',this.textoInicial='',this.topicosIniciais=const []});
