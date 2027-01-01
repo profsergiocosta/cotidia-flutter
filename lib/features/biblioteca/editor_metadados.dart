@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../../core/ui/editor_layout.dart';
 import 'metadados_bibliograficos.dart';
 import 'regras_item.dart';
+import 'cadastro_tipo.dart';
 
 class EditorMetadados extends StatefulWidget {
   const EditorMetadados({super.key, required this.tipo, required this.dados});
@@ -130,7 +131,7 @@ class _EditorMetadadosState extends State<EditorMetadados> {
   Widget build(BuildContext context) => ProtegerRascunho(
     campos:campos.values.toList(),temAlteracao:()=>mudancas().isNotEmpty,
     child:Scaffold(
-      appBar:AppBar(title:const Text('Dados bibliográficos')),
+      appBar:AppBar(title:Text(rotuloDetalhesItem(widget.tipo))),
       bottomNavigationBar:BarraSalvarEditor(rotulo:'Aplicar dados',onPressed:aplicar),
       body:SafeArea(top:false,child:Form(key:form,child:ListView(padding:margemEditor,children:[
         const Text('Campos opcionais. As mudanças serão salvas junto com o item.'),
