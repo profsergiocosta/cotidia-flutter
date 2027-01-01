@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import '../../core/ui/identidade.dart';
 import '../biblioteca/regras_item.dart';
+import '../biblioteca/visualizacoes.dart';
 import '../estudo/cronometro_widget.dart';
 import 'colecoes_repository.dart';
 import '../caderno/caderno_screen.dart';
@@ -60,10 +61,24 @@ Future<void> adicionarItemAColecao(BuildContext context, WidgetRef ref, String i
       ? 'Crie uma coleção na Biblioteca.' : 'Este item já está em todas as coleções.')));
     return;
   }
-  final id = await showDialog<String>(context: context, builder: (ctx) => SimpleDialog(
-    title: const Text('Adicionar à coleção'), children: [
-      for (final c in disponiveis) SimpleDialogOption(onPressed: () => Navigator.pop(ctx,c.id), child: Text(c.nome)),
-    ]));
+  disponiveis.sort((a,b) => normalizarBuscaBiblioteca(a.nome).compareTo(normalizarBuscaBiblioteca(b.nome)));
+  String busca = '';
+  final id = await showDialog<String>(context: context, builder: (ctx) => StatefulBuilder(
+    builder: (ctx, alterar) {
+      final visiveis = disponiveis.where((c) => normalizarBuscaBiblioteca(c.nome).contains(busca)).toList();
+      return AlertDialog(title: const Text('Adicionar à coleção'),
+        content: SizedBox(width: double.maxFinite, height: 320, child: Column(children: [
+          TextField(decoration: const InputDecoration(hintText: 'Buscar coleção', prefixIcon: Icon(Icons.search)),
+            onChanged: (v) => alterar(() => busca = normalizarBuscaBiblioteca(v))),
+          const SizedBox(height: 8),
+          Expanded(child: visiveis.isEmpty ? const Center(child: Text('Nenhuma coleção encontrada.'))
+            : ListView.builder(itemCount: visiveis.length, itemBuilder: (_,n) {
+                final c = visiveis[n];
+                return ListTile(title: Text(c.nome), onTap: () => Navigator.pop(ctx,c.id));
+              })),
+        ])),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar'))]);
+    }));
   if (id != null && context.mounted) {
     await _executar(context, () async {
       await repo.adicionar(id,[itemId]);
@@ -140,26 +155,33 @@ class _ProgressoColecao extends StatelessWidget {
   }
 }
 
-Future<void> _adicionarItens(BuildContext context, ColecoesRepository repo, ColecaoLocal c, List<ItemLocal> itens) async {
+Future<void> _adicionarItens(BuildContext context, ColecoesRepository repo, ColecaoLocal c, List<ItemLocal> itens,
+    {Map<String,List<String>> autores = const {}}) async {
   final disponiveis = itens.where((i) => !c.pertence(i.id)).toList();
+  ordenarBiblioteca(disponiveis, OrdenacaoBiblioteca.titulo);
   final escolhidos = <String>{};
   var busca = '';
-  final ids = await mostrarPainelInferior<List<String>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,alterar)=>Padding(
+  final ids = await mostrarPainelInferior<List<String>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,alterar){
+    final visiveis = disponiveis.where((i) => correspondeBuscaBiblioteca(i,busca,autores:autores[i.id] ?? [])).toList();
+    return Padding(
       padding:EdgeInsets.fromLTRB(16,0,16,16+MediaQuery.viewInsetsOf(ctx).bottom),
       child:SizedBox(height:MediaQuery.sizeOf(ctx).height*.65,child:Column(children:[
         Text('Adicionar itens',style:Theme.of(ctx).textTheme.headlineSmall),
         const SizedBox(height:8),
-        TextField(decoration:const InputDecoration(hintText:'Buscar itens',prefixIcon:Icon(Icons.search)),
-          onChanged:(v)=>alterar(()=>busca=v.trim().toLowerCase())),
-        Expanded(child:ListView(children:[
-          for(final i in disponiveis.where((i)=>i.titulo.toLowerCase().contains(busca)))
-            CheckboxListTile(value:escolhidos.contains(i.id),title:Text(i.titulo,maxLines:2,overflow:TextOverflow.ellipsis),
-              onChanged:(v)=>alterar(()=>v==true?escolhidos.add(i.id):escolhidos.remove(i.id))),
-          if(disponiveis.isEmpty) const Padding(padding:EdgeInsets.all(16),child:Text('Todos os itens disponíveis já estão nesta coleção.')),
-        ])),
+        TextField(decoration:const InputDecoration(hintText:'Título, autor, DOI ou ISBN',prefixIcon:Icon(Icons.search)),
+          onChanged:(v)=>alterar(()=>busca=normalizarBuscaBiblioteca(v))),
+        Expanded(child:visiveis.isEmpty
+          ? Center(child:Text(disponiveis.isEmpty ? 'Todos os itens disponíveis já estão nesta coleção.' : 'Nenhum item encontrado.'))
+          : ListView.builder(itemCount:visiveis.length,itemBuilder:(_,n){
+              final i=visiveis[n];
+              return CheckboxListTile(value:escolhidos.contains(i.id),title:Text(i.titulo,maxLines:2,overflow:TextOverflow.ellipsis),
+                subtitle:(autores[i.id] ?? []).isEmpty?null:Text(autores[i.id]!.join(', '),maxLines:1,overflow:TextOverflow.ellipsis),
+                onChanged:(v)=>alterar(()=>v==true?escolhidos.add(i.id):escolhidos.remove(i.id)));
+            })),
         SizedBox(width:double.infinity,child:FilledButton(onPressed:escolhidos.isEmpty?null:()=>Navigator.pop(ctx,escolhidos.toList()),
           child:Text('Adicionar (${escolhidos.length})'))),
-      ])))));
+      ])));
+    }));
   if(ids!=null && context.mounted) {
     await _executar(context,()=>repo.adicionar(c.id,ids));
   }
@@ -262,7 +284,10 @@ class ColecaoDetalhe extends ConsumerWidget {
             ])),
             const SizedBox(height:8),
             Wrap(spacing:8,runSpacing:6,children:[
-              FilledButton.icon(onPressed:()=>_adicionarItens(context,repo,c,itens),icon:const Icon(Icons.add),label:const Text('Adicionar itens')),
+              FilledButton.icon(onPressed:(){
+                final dados = ref.read(dadosProducaoProvider).value;
+                _adicionarItens(context,repo,c,itens, autores: {for(final i in itens) i.id: dados?.autores(i.id) ?? const <String>[]});
+              },icon:const Icon(Icons.add),label:const Text('Adicionar itens')),
               OutlinedButton.icon(onPressed:()=>_editarSecao(context,repo,c),icon:const Icon(Icons.create_new_folder_outlined),label:const Text('Nova seção')),
             ]),
             const SizedBox(height:12),
