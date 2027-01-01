@@ -30,12 +30,18 @@ class PortabilidadeScreen extends ConsumerStatefulWidget {
 class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
   bool ocupado = false;
   String? resultado;
-  Future<void> _acao(Future<void> Function() acao) async {
-    setState(() { ocupado = true; resultado = null; });
+  String operacao = '';
+  bool erro = false;
+  Future<void> _acao(String descricao, Future<void> Function() acao) async {
+    if (ocupado) return;
+    setState(() { ocupado = true; resultado = null; erro = false; operacao = descricao; });
     try {
       await acao();
     } catch (e) {
-      if (mounted) setState(() => resultado = e is FormatException ? e.message : 'Não foi possível concluir a operação. Os dados não foram sobrescritos.');
+      if (mounted) setState(() {
+        erro = true;
+        resultado = e is FormatException ? e.message : 'Não foi possível concluir a operação. Confira os registros e tente novamente.';
+      });
     } finally {
       if (mounted) setState(() => ocupado = false);
     }
@@ -43,7 +49,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
 
   BackupRepository get _backup => BackupRepository(ref.read(portabilidadeProvider),CapasLocais.instancia);
 
-  Future<void> _exportarZip()=>_acao(()async{
+  Future<void> _exportarZip()=>_acao('Criando backup ZIP', ()async{
     final tema=ref.read(temaProvider).value??ThemeMode.system;
     final bytes=await _backup.exportar(tema.name);
     if(!mounted) return;
@@ -59,7 +65,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     }
   });
 
-  Future<void> _restaurarZip()=>_acao(()async{
+  Future<void> _restaurarZip()=>_acao('Restaurando backup ZIP', ()async{
     final escolha=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['zip'],withData:false);
     if(escolha==null||!mounted) return;
     final f=escolha.files.single;
@@ -92,7 +98,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     if(mounted) setState(()=>resultado='Restauração concluída.\n${r.resumo.descricao}\n${r.capasNovas} capas restauradas · ${r.capasPreservadas} preservadas$aviso');
   });
 
-  Future<void> _exportar() => _acao(() async {
+  Future<void> _exportar() => _acao('Exportando JSON', () async {
     final texto = await ref.read(portabilidadeProvider).exportar();
     final caminho = await FilePicker.platform.saveFile(
       dialogTitle: 'Salvar backup Cotidia', fileName: 'cotidia-${dataCivil(DateTime.now())}.json',
@@ -100,7 +106,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     if (caminho != null && mounted) setState(() => resultado = 'Arquivo JSON exportado.');
   });
 
-  Future<void> _exportarExterno(String formato) => _acao(() async {
+  Future<void> _exportarExterno(String formato) => _acao('Exportando $formato', () async {
     final dados = lerArquivoWeb(utf8.encode(await ref.read(portabilidadeProvider).exportar()));
     final (texto, extensao) = switch (formato) {
       'Anki' => (exportarAnki(dados), 'txt'),
@@ -115,7 +121,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     if (caminho != null && mounted) setState(() => resultado = 'Arquivo $formato exportado.');
   });
 
-  Future<void> _exportarBibliografia() => _acao(() async {
+  Future<void> _exportarBibliografia() => _acao('Exportando BibTeX', () async {
     final dados=lerArquivoWeb(utf8.encode(await ref.read(portabilidadeProvider).exportar()));
     if(!mounted) return;
     final colecoes=(dados['colecoes'] as List? ?? []).whereType<Map<String,dynamic>>().toList();
@@ -131,7 +137,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     if(caminho!=null&&mounted) setState(()=>resultado='Bibliografia BibTeX exportada.');
   });
 
-  Future<void> _importarBibliografia(String formato) => _acao(() async {
+  Future<void> _importarBibliografia(String formato) => _acao('Importando $formato', () async {
     final escolha=await FilePicker.platform.pickFiles(type:FileType.custom,
       allowedExtensions:formato=='BibTeX'?['bib','bibtex']:['ris'],withData:false);
     if(escolha==null||!mounted)return;
@@ -151,7 +157,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     if(mounted)setState(()=>resultado='Importação bibliográfica concluída.\n${r.novos} itens novos · ${r.ignorados} ignorados na conferência final.');
   });
 
-  Future<void> _importar([String formato = 'JSON']) => _acao(() async {
+  Future<void> _importar([String formato = 'JSON']) => _acao('Importando $formato', () async {
     final markdown=formato=='Markdown';
     final limite=markdown?limiteZip:limiteArquivoWeb;
     final escolha = await FilePicker.platform.pickFiles(type: FileType.custom,
@@ -201,7 +207,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     try{
       await ref.read(preferenciaBackupProvider).definirLembrete(valor);
       if(mounted)ref.invalidate(estadoBackupProvider);
-    }catch(_){if(mounted)setState(()=>resultado='Não foi possível salvar a preferência de lembrete.');}
+    }catch(_){if(mounted)setState(() { erro=true; resultado='Não foi possível salvar a preferência de lembrete.'; });}
   }
   Widget _cartaoBibliografia() => Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(
         crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -217,19 +223,51 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
           ]),
         ])));
 
+  Widget _estadoOperacao() {
+    final cores = Theme.of(context).colorScheme;
+    if (ocupado) {
+      return Semantics(liveRegion: true, child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('$operacao…'),
+          const SizedBox(height: 8),
+          const LinearProgressIndicator(),
+        ]),
+      ));
+    }
+    if (resultado == null) return const SizedBox.shrink();
+    return Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: Card(color: erro ? cores.errorContainer : cores.secondaryContainer,
+        child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.only(top: 8, right: 8),
+              child: Icon(erro ? Icons.error_outline : Icons.check_circle_outline,
+                color: erro ? cores.onErrorContainer : cores.onSecondaryContainer)),
+            Expanded(child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 144),
+              child: SingleChildScrollView(child: Semantics(liveRegion: true,
+                child: SelectableText(resultado!, style: TextStyle(
+                  color: erro ? cores.onErrorContainer : cores.onSecondaryContainer)))))),
+            IconButton(tooltip: 'Dispensar mensagem', icon: const Icon(Icons.close),
+              onPressed: () => setState(() => resultado = null)),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => widget.somenteBibliografia
     ? Scaffold(
       appBar: AppBar(title: const Text('Importar bibliografia')),
-      body: SafeArea(top: false, child: ListView(padding: const EdgeInsets.all(20), children: [
-        _cartaoBibliografia(),
-        if (ocupado) const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator()),
-        if (resultado != null) Padding(padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Semantics(liveRegion: true, child: SelectableText(resultado!))),
+      body: SafeArea(top: false, child: Column(children: [
+        _estadoOperacao(),
+        Expanded(child: ListView(padding: const EdgeInsets.all(20), children: [_cartaoBibliografia()])),
       ])))
     : Scaffold(
     appBar: AppBar(title: const Text('Importação e exportação')),
-    body: SafeArea(top:false,child:ListView(padding: const EdgeInsets.fromLTRB(20,20,20,32), children: [
+    body: SafeArea(top:false,child:Column(children: [
+      _estadoOperacao(),
+      Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(20,20,20,32), children: [
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Backup completo', style: Theme.of(context).textTheme.titleLarge),
@@ -248,18 +286,24 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
           const SizedBox(height:8),
           FilledButton.icon(onPressed:ocupado?null:_exportarZip,icon:const Icon(Icons.download_outlined),label:const Text('Criar backup ZIP')),
           OutlinedButton.icon(onPressed:ocupado?null:_restaurarZip,icon:const Icon(Icons.restore),label:const Text('Restaurar ZIP')),
-          const Divider(height:28),
+          const SizedBox(height: 8),
+          const Text('Guarde o ZIP fora do aparelho. O arquivo não é criptografado.'),
+        ]))),
+      const SizedBox(height: 8),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('Intercâmbio JSON',style:Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 6),
-          const Text('JSON compatível com Cotidia Web. Funciona offline; as capas personalizadas não entram no arquivo.'),
+          const Text('Para transferir registros entre o Coti·dia Web, desktop e mobile. Não inclui capas personalizadas; para isso use o ZIP.'),
           const SizedBox(height: 16),
-          FilledButton.icon(onPressed: ocupado ? null : _exportar,
+          OutlinedButton.icon(onPressed: ocupado ? null : _exportar,
             icon: const Icon(Icons.download_outlined), label: const Text('Exportar JSON')),
           OutlinedButton.icon(onPressed: ocupado ? null : _importar,
             icon: const Icon(Icons.upload_file), label: const Text('Importar JSON')),
         ]))),
       const SizedBox(height: 16),
-      Text('Outros aplicativos', style: Theme.of(context).textTheme.titleLarge),
+      Text('Outras integrações', style: Theme.of(context).textTheme.titleLarge),
+      _cartaoBibliografia(),
       for (final (nome, desc, formato) in [
         ('Anki', 'Cartões em texto, sem histórico de revisão', 'Anki'),
         ('CSV de cartões', 'Colunas Frente e Verso, para planilhas e outros aplicativos', 'CSV de cartões'),
@@ -288,19 +332,16 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
               icon:const Icon(Icons.download_outlined,size:18),label:const Text('Exportar caderno')),
           ]),
         ]))),
-      _cartaoBibliografia(),
       Card(child:ListTile(leading:const Icon(Icons.table_chart_outlined),title:const Text('Sessões CSV'),
         subtitle:const Text('Planilhas e análise de dados'),trailing:const Icon(Icons.download_outlined),onTap:ocupado?null:()=>_exportarExterno('Sessões CSV'))),
       Card(child:ListTile(leading:const Icon(Icons.calendar_month_outlined),title:const Text('Sessões iCalendar (.ics)'),
         subtitle:const Text('Calendários; sessões sem horário aparecem no dia inteiro'),trailing:const Icon(Icons.download_outlined),onTap:ocupado?null:()=>_exportarExterno('Calendário'))),
-      if (ocupado) const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator()),
-      if (resultado != null) Padding(padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Semantics(liveRegion:true,child:SelectableText(resultado!))),
       const Divider(height: 32),
       const Text('Formato: academic-tracker, versão 1.'),
       const SizedBox(height: 8),
       const Text('Inclui biblioteca, registros, sessões, anotações, hábitos, cartões e agenda de revisão. Metadados, coleções e consultas importados da Web são preservados para reexportação. Dados sociais e cronômetro ativo não entram no arquivo.'),
       const SizedBox(height: 8),
-      const Text('Guarde o ZIP em local seguro, fora do aparelho, antes de desinstalar ou trocar de celular. O arquivo não é criptografado; não compartilhe dados pessoais sem necessidade.'),
+      const Text('Não compartilhe dados pessoais sem necessidade.'),
+    ])),
     ])));
 }
