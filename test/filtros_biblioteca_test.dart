@@ -28,6 +28,8 @@ Future<void> montarFiltros(WidgetTester tester, {bool arquivados = false,
   ];
   await tester.pumpWidget(ProviderScope(overrides: [
     itensProvider(arquivados).overrideWith((ref) => Stream.value(itens)),
+    colecoesProvider.overrideWith((ref) => Stream.value([])),
+    topicosItensProvider.overrideWith((ref) => Stream.value({'1':['redes'], '2':['redes','pesquisa'], '3':['dados']})),
   ], child: MaterialApp(theme: temaCotidia(brilho), home: Scaffold(
     body: BibliotecaScreen(arquivados: arquivados),
   ))));
@@ -77,6 +79,19 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('filtros por tópicos combinam com tipos', (tester) async {
+    await montarFiltros(tester);
+    await tocar(tester, find.byTooltip('Filtros'));
+    await tocar(tester, opcaoFiltro('redes'));
+    await tocar(tester, opcaoFiltro('Livro'));
+    await tocar(tester, find.text('Aplicar filtros'));
+    expect(find.text('1 item'), findsOneWidget);
+    expect(find.text('Livro de redes'), findsOneWidget);
+    expect(find.text('Livro de dados'), findsNothing);
+    await tocar(tester, find.byTooltip('Remover tópico redes'));
+    expect(find.text('2 itens'), findsOneWidget);
+  });
 
   testWidgets('desmarcar, Tudo e cancelar não altera filtros aplicados', (tester) async {
     await montarFiltros(tester);

@@ -31,6 +31,7 @@ Future<void> abrirEscolha(WidgetTester tester, String texto, {String? destino,
       itensProvider(false).overrideWith((ref) => Stream.value(<ItemLocal>[])),
       itensProvider(true).overrideWith((ref) => Stream.value(<ItemLocal>[])),
       colecoesProvider.overrideWith((ref) => Stream.value(<ColecaoLocal>[])),
+      topicosItensProvider.overrideWith((ref) => Stream.value(<String,List<String>>{})),
     ],
     child: MaterialApp(home: Scaffold(body: Builder(builder: (context) =>
       TextButton(onPressed: () => abrirTextoCompartilhado(context, texto, destinoPreferido: destino),

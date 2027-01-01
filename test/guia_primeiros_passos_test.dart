@@ -57,6 +57,7 @@ class DadosGuia {
       anotacoesProvider.overrideWith((ref) => notas.stream),
       cartoesProvider.overrideWith((ref) => Stream.value([])),
       colecoesProvider.overrideWith((ref) => Stream.value([])),
+      topicosItensProvider.overrideWith((ref) => Stream.value(<String,List<String>>{})),
     ], child: MaterialApp(home: Scaffold(body: SingleChildScrollView(
       child: GuiaPrimeirosPassos(modoAjuda: ajuda),
     )))));
