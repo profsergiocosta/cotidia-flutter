@@ -7,6 +7,7 @@ import 'package:cotidia/core/database/app_database.dart';
 import 'package:cotidia/features/caderno/anotacoes_screen.dart';
 import 'package:cotidia/features/caderno/caderno_screen.dart';
 import 'package:cotidia/features/caderno/grupos_caderno.dart';
+import 'package:cotidia/features/caderno/seletor_caderno.dart';
 import 'package:cotidia/features/cartoes/cartoes_repository.dart';
 import 'package:cotidia/features/colecoes/colecoes_repository.dart';
 
@@ -17,11 +18,11 @@ CartaoComTopicos cartao(String id, List<String> tags, {String? data}) =>
     exemplo:'', referencia:'', chave:id, caixa:0, criadoEm:hoje, atualizadoEm:hoje,
     itemId:null, colecaoId:null, proximaRevisao:data, revisadoEm:null), tags);
 
-AnotacaoLocal nota(String id, String tags) => AnotacaoLocal(
-  id:id, titulo:'Nota $id', texto:'Conteúdo', topicosJson:tags, fixada:false,
+AnotacaoLocal nota(String id, String tags, {bool fixada = false}) => AnotacaoLocal(
+  id:id, titulo:'Nota $id', texto:'Conteúdo', topicosJson:tags, fixada:fixada,
   criadoEm:hoje, atualizadoEm:hoje, itemId:null, colecaoId:null);
 
-Future<void> montar(WidgetTester tester, Widget tela) async {
+Future<void> montar(WidgetTester tester, Widget tela, {bool fixada = false}) async {
   await tester.binding.setSurfaceSize(const Size(420, 1200));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(ProviderScope(overrides:[
@@ -35,7 +36,7 @@ Future<void> montar(WidgetTester tester, Widget tela) async {
       cartao('C',[]),
     ])),
     anotacoesProvider.overrideWith((ref)=>Stream.value([
-      nota('A','["inglês","verbos"]'), nota('B','["inglês"]'), nota('C','[]'),
+      nota('A','["inglês","verbos"]',fixada:fixada), nota('B','["inglês"]'), nota('C','[]'),
     ])),
   ],child:MaterialApp(home:Scaffold(body:tela))));
   await tester.pumpAndSettle();
@@ -100,4 +101,47 @@ void main(){
     await tester.pumpAndSettle();
     expect(find.text('Nota C'),findsOneWidget);
   });
+
+  testWidgets('anotação fixada aparece diretamente na visão por tópicos',(tester) async {
+    await montar(tester,const AnotacoesScreen(),fixada:true);
+    expect(find.text('Fixadas'),findsOneWidget);
+    expect(find.text('Nota A'),findsOneWidget);
+    expect(find.text('Nota B'),findsNothing);
+    await tester.enterText(find.byType(TextField),'conteudo');
+    await tester.pumpAndSettle();
+    expect(find.text('3 anotações'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('seletor pesquisa sem acento, conserva ao cancelar e permite remover vínculo',(tester) async {
+    String selecionado = '';
+    await tester.pumpWidget(MaterialApp(home:Scaffold(body:StatefulBuilder(builder:(ctx,alterar)=>
+      Padding(padding:const EdgeInsets.all(16),child:SeletorCaderno(
+        rotulo:'Item de origem',valor:selecionado,
+        opcoes:[const OpcaoCaderno('','Sem fonte'),
+          for(var n=1;n<=40;n++) OpcaoCaderno('i$n','Livro $n'),
+          const OpcaoCaderno('geo','Cartografia e geoinformação')],
+        onChanged:(v)=>alterar(()=>selecionado=v),
+      )),
+    ))));
+    await tester.tap(find.text('Sem fonte'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField),'geoinformacao');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cartografia e geoinformação'));
+    await tester.pumpAndSettle();
+    expect(selecionado,'geo');
+    await tester.tap(find.text('Cartografia e geoinformação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(selecionado,'geo');
+    await tester.tap(find.text('Cartografia e geoinformação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile,'Sem fonte'));
+    await tester.pumpAndSettle();
+    expect(selecionado,'');
+    expect(tester.takeException(),isNull);
+  });
+
 }
