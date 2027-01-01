@@ -14,13 +14,17 @@ class ConsultaLocal {
 
   static ConsultaLocal? ler(dynamic raw) {
     if (raw is! Map || raw['de'] is! String ||
-        (raw['para'] != null && raw['para'] is! String)) return null;
+        (raw['para'] != null && raw['para'] is! String)) {
+      return null;
+    }
     String texto(String chave) => raw[chave] is String ? raw[chave] as String : '';
     final de = raw['de'] as String;
     final para = raw['para'] as String?;
     final url = texto('url');
     if (de.isEmpty || para == de || para == '' ||
-        (para == null && (urlDeEstudo(url) == null || url.length > 1000))) return null;
+        (para == null && (urlDeEstudo(url) == null || url.length > 1000))) {
+      return null;
+    }
     return ConsultaLocal(de: de, para: para, url: url,
       titulo: texto('titulo'), nota: texto('nota'),
       criadaEm: raw['criada_em'] is String ? raw['criada_em'] as String : null);

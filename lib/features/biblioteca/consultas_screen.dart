@@ -44,8 +44,10 @@ class _ConsultasScreenState extends ConsumerState<ConsultasScreen> {
     try {
       await acao();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(e is FormatException ? e.message : 'Não foi possível salvar a consulta.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(e is FormatException ? e.message : 'Não foi possível salvar a consulta.')));
+      }
     } finally {
       if (mounted) setState(() => ocupado = false);
     }
@@ -98,8 +100,9 @@ class _ConsultasScreenState extends ConsumerState<ConsultasScreen> {
         FilledButton(onPressed: () {if (form.currentState!.validate()) Navigator.pop(ctx,true);},
           child: const Text('Salvar')),
       ]));
-    if (ok == true && mounted) await executar(() =>
-      repo.adicionar(de: widget.itemId, url: url, titulo: titulo, nota: nota));
+    if (ok == true && mounted) {
+      await executar(() => repo.adicionar(de: widget.itemId, url: url, titulo: titulo, nota: nota));
+    }
   }
 
   Future<void> editar(ConsultaLocal c) async {
