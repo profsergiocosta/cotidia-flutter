@@ -192,12 +192,16 @@ class _ReferenciasScreenState extends ConsumerState<ReferenciasScreen> {
                   itemBuilder: (_, n) {
                     final tamanho = filtradas.isEmpty ? 1 : filtradas.length;
                     if (n < tamanho) {
-                      if (filtradas.isEmpty) return Padding(padding: const EdgeInsets.all(12),
-                        child: Text(minhas.isEmpty ? 'Nenhuma referência. Consulte o Crossref quando houver DOI ou ligue uma obra da biblioteca.' : 'Nenhuma referência corresponde à busca.'));
+                      if (filtradas.isEmpty) {
+                        return Padding(padding: const EdgeInsets.all(12),
+                          child: Text(minhas.isEmpty ? 'Nenhuma referência. Consulte o Crossref quando houver DOI ou ligue uma obra da biblioteca.' : 'Nenhuma referência corresponde à busca.'));
+                      }
                       return _linha(filtradas[n], itens);
                     }
-                    if (n == tamanho) return Padding(padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text('Citado por (${citantes.length})', style: Theme.of(context).textTheme.titleLarge));
+                    if (n == tamanho) {
+                      return Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text('Citado por (${citantes.length})', style: Theme.of(context).textTheme.titleLarge));
+                    }
                     final c = citantes[n-tamanho-1];
                     return Card(child: ListTile(title: Text(c.titulo), trailing: const Icon(Icons.chevron_right),
                       onTap: () => widget.onAbrir(c.id)));

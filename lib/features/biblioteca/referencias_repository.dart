@@ -20,7 +20,9 @@ class ReferenciaLocal {
     if (v is! Map<String, dynamic> || v['item'] is! String ||
         v['texto'] is! String || (v['texto'] as String).length > 4000 ||
         (v['titulo'] != null && (v['titulo'] is! String || (v['titulo'] as String).length > 500)) ||
-        (v['alvo'] != null && v['alvo'] is! String)) return null;
+        (v['alvo'] != null && v['alvo'] is! String)) {
+      return null;
+    }
     final doi = doiValido(v['doi']);
     final texto = (v['texto'] as String).trim();
     final titulo = (v['titulo'] as String? ?? '').trim();
