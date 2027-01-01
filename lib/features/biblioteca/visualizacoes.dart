@@ -8,6 +8,79 @@ import '../../core/database/app_database.dart';
 import '../../core/ui/identidade.dart';
 import 'regras_item.dart';
 
+/// Busca local tolerante à acentuação, sem alterar os valores armazenados.
+String normalizarBuscaBiblioteca(String texto) {
+  var s = texto.toLowerCase().replaceAll(RegExp(r'[\u0300-\u036f]'), '');
+  const grupos = {'a':'[áàâãäå]', 'e':'[éèêë]', 'i':'[íìîï]',
+    'o':'[óòôõö]', 'u':'[úùûü]', 'c':'ç', 'n':'ñ', 'y':'[ýÿ]'};
+  for (final e in grupos.entries) {
+    s = s.replaceAll(RegExp(e.value), e.key);
+  }
+  return s.trim().replaceAll(RegExp(r'\s+'), ' ');
+}
+
+bool correspondeBuscaBiblioteca(ItemLocal item, String consulta, {
+  List<String> autores = const [], List<String> topicos = const [],
+}) {
+  final termo = normalizarBuscaBiblioteca(consulta);
+  if (termo.isEmpty) return true;
+  final isbnTermo = termo.replaceAll(RegExp(r'[\s-]'), '');
+  if (RegExp(r'^\d{3,}[x]?$').hasMatch(isbnTermo) && item.isbn != null) {
+    final isbn = item.isbn!.toLowerCase().replaceAll(RegExp(r'[\s-]'), '');
+    if (isbn.contains(isbnTermo)) return true;
+    try {
+      if (normalizarIsbn(isbnTermo) == normalizarIsbn(isbn)) return true;
+    } on FormatException { /* A busca também aceita fragmentos. */ }
+  }
+  final doiTermo = termo.replaceFirst(RegExp(r'^(https?://(?:dx\.)?doi\.org/|doi:\s*)'), '');
+  if (doiTermo.isNotEmpty && doiTermo != termo &&
+      normalizarBuscaBiblioteca(item.doi ?? '').contains(doiTermo)) return true;
+  final campos = normalizarBuscaBiblioteca([
+    item.titulo, ...autores, item.doi ?? '', item.isbn ?? '', ...topicos, item.url,
+  ].join(' '));
+  return termo.split(' ').every(campos.contains);
+}
+
+enum OrdenacaoBiblioteca {
+  atualizados('Atualizados recentemente'),
+  titulo('Título (A–Z)'),
+  autor('Autor (A–Z)'),
+  cadastro('Cadastro mais recente'),
+  sessao('Última sessão');
+  const OrdenacaoBiblioteca(this.rotulo);
+  final String rotulo;
+}
+
+void ordenarBiblioteca(List<ItemLocal> itens, OrdenacaoBiblioteca ordem, {
+  Map<String,List<String>> autores = const {}, Map<String,String> ultimasSessoes = const {},
+}) {
+  int compararTitulo(ItemLocal a, ItemLocal b) {
+    final c = normalizarBuscaBiblioteca(a.titulo).compareTo(normalizarBuscaBiblioteca(b.titulo));
+    return c != 0 ? c : a.id.compareTo(b.id);
+  }
+  String primeiroAutor(ItemLocal i) {
+    final nomes = autores[i.id] ?? const <String>[];
+    return nomes.isEmpty ? '' : normalizarBuscaBiblioteca(nomes.first);
+  }
+  itens.sort((a,b) {
+    var c = 0;
+    switch (ordem) {
+      case OrdenacaoBiblioteca.atualizados:
+        c = b.atualizadoEm.compareTo(a.atualizadoEm);
+      case OrdenacaoBiblioteca.titulo:
+        return compararTitulo(a,b);
+      case OrdenacaoBiblioteca.autor:
+        final x = primeiroAutor(a), y = primeiroAutor(b);
+        c = x.isEmpty != y.isEmpty ? (x.isEmpty ? 1 : -1) : x.compareTo(y);
+      case OrdenacaoBiblioteca.cadastro:
+        c = b.criadoEm.compareTo(a.criadoEm);
+      case OrdenacaoBiblioteca.sessao:
+        c = (ultimasSessoes[b.id] ?? '').compareTo(ultimasSessoes[a.id] ?? '');
+    }
+    return c != 0 ? c : compararTitulo(a,b);
+  });
+}
+
 enum VisaoBiblioteca {
   estante('Estante', Icons.grid_view_rounded),
   lista('Lista', Icons.view_list_outlined);
@@ -82,8 +155,9 @@ class _BarraProgresso extends StatelessWidget {
 }
 
 class ListaBiblioteca extends StatelessWidget {
-  const ListaBiblioteca({super.key,required this.itens,required this.onAbrir});
+  const ListaBiblioteca({super.key,required this.itens,required this.onAbrir,this.autores = const {}});
   final List<ItemLocal> itens;
+  final Map<String,List<String>> autores;
   final ValueChanged<String> onAbrir;
   @override
   Widget build(BuildContext context) => ListView.separated(
@@ -95,6 +169,9 @@ class ListaBiblioteca extends StatelessWidget {
         child:ListTile(leading:CapaItem(tipo:i.tipo,id:i.id,titulo:i.titulo,largura:36),
           title:Text(i.titulo,maxLines:2,overflow:TextOverflow.ellipsis,style:Theme.of(context).textTheme.titleMedium),
           subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            if ((autores[i.id] ?? const <String>[]).isNotEmpty)
+              Text(autores[i.id]!.join(', '),maxLines:1,overflow:TextOverflow.ellipsis,
+                style:Theme.of(context).textTheme.bodySmall),
             Text('${TipoItem.values.byName(i.tipo).rotulo} · ${StatusItem.fromCode(i.status).rotulo}',
               style:Theme.of(context).textTheme.bodySmall),
             if(_progresso(i)!=null) ...[const SizedBox(height:8),_BarraProgresso(item:i)],
