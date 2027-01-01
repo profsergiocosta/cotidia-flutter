@@ -736,7 +736,12 @@ class DetalheItem extends ConsumerWidget {
     data: (i) {
       if (i == null) return Scaffold(appBar: AppBar(), body: const Center(child: Text('Item não encontrado.')));
       final frac = ProgressoItem(posicao: i.posicao, total: i.total).fracao;
-      return Scaffold(appBar: AppBar(title: const Text('Item'), actions: [
+      final topicos = ref.watch(topicosItensProvider).value?[id] ?? const <String>[];
+      return DefaultTabController(length: 3, child: Scaffold(appBar: AppBar(
+        title: const Text('Item'),
+        bottom: const TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
+          Tab(text: 'Resumo'), Tab(text: 'Histórico'), Tab(text: 'Referências'),
+        ]), actions: [
         IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Editar', onPressed: () => abrirEditor(context, i)),
         IconButton(icon: Icon(i.arquivado ? Icons.unarchive_outlined : Icons.archive_outlined),
           tooltip: i.arquivado ? 'Desarquivar' : 'Arquivar',
@@ -763,67 +768,137 @@ class DetalheItem extends ConsumerWidget {
             }
           }),
       ]),
-      body: SafeArea(top:false,child:Column(children: [const FaixaCronometro(), Expanded(child: ListView(padding: margemEditor, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          CapaItem(tipo: i.tipo, largura: 66, titulo: i.titulo, id: i.id),
-          const SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(i.titulo, style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 6),
-            Text('${TipoItem.values.byName(i.tipo).rotulo}${i.ano == null ? '' : ' · ${i.ano}'}',
-              style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 6),
-            SeloCotidia(texto: StatusItem.fromCode(i.status).rotulo,
-              cor: corEstadoCotidia(context, StatusItem.fromCode(i.status))),
-          ])),
-        ]),
-        Align(alignment: Alignment.centerLeft, child: TextButton.icon(
-          onPressed: () => abrirEditorCapa(context, id: i.id, tipo: i.tipo, titulo: i.titulo),
-          icon: const Icon(Icons.image_outlined, size: 18), label: const Text('Alterar capa'))),
-        if ((ref.watch(topicosItensProvider).value?[id] ?? []).isNotEmpty)
-          Padding(padding: const EdgeInsets.only(bottom: 8), child: Wrap(spacing: 6, runSpacing: 3,
-            children: [for (final t in ref.watch(topicosItensProvider).value![id]!)
-              Chip(label: Text(t))])),
-        _ResumoDadosBibliograficos(item:i),
-        ControleProducao(item: i),
-        if (frac != null) ...[
-          const SizedBox(height: 16),
-          Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Text('${(frac * 100).round()}%', style: Theme.of(context).textTheme.headlineMedium)),
-                Flexible(child: Text('${i.posicao ?? 0} de ${i.total}${i.medida.isEmpty ? '' : ' ${i.medida == 'secoes' ? 'seções' : i.medida == 'paginas' ? 'páginas' : i.medida == 'capitulos' ? 'capítulos' : i.medida == 'percentual' ? '%' : i.medida}'}',
-                  style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.end)),
+      body: SafeArea(top: false, child: Column(children: [
+        const FaixaCronometro(),
+        Expanded(child: TabBarView(children: [
+          Builder(builder: (abaContext) => ListView(
+            key: PageStorageKey('resumo-$id'), padding: margemEditor, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              CapaItem(tipo: i.tipo, largura: 66, titulo: i.titulo, id: i.id),
+              const SizedBox(width: 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(i.titulo, style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 6),
+                Text('${TipoItem.values.byName(i.tipo).rotulo}${i.ano == null ? '' : ' · ${i.ano}'}',
+                  style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 6),
+                SeloCotidia(texto: StatusItem.fromCode(i.status).rotulo,
+                  cor: corEstadoCotidia(context, StatusItem.fromCode(i.status))),
+              ])),
+            ]),
+            if (frac != null) ...[
+              const SizedBox(height: 12),
+              Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text('${(frac * 100).round()}%', style: Theme.of(context).textTheme.headlineMedium)),
+                    Flexible(child: Text('${i.posicao ?? 0} de ${i.total}${i.medida.isEmpty ? '' : ' ${i.medida == 'secoes' ? 'seções' : i.medida == 'paginas' ? 'páginas' : i.medida == 'capitulos' ? 'capítulos' : i.medida == 'percentual' ? '%' : i.medida}'}',
+                      style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.end)),
+                  ]),
+                  const SizedBox(height: 10), LinearProgressIndicator(value: frac),
+                ]))),
+            ],
+            const SizedBox(height: 16),
+            if (i.id != idPraticaRevisao) BotoesCronometro(item: i),
+            if (i.id != idPraticaRevisao)
+              OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => RegistrarSessao(itemId: id))), icon: const Icon(Icons.add),
+                label: const Text('Registrar sessão')),
+            OutlinedButton.icon(onPressed: () => abrirCaderno(context, id),
+              icon: const Icon(Icons.menu_book_outlined), label: const Text('Caderno e cartões')),
+            AbrirLinkItem(url: i.url),
+            const SizedBox(height: 12),
+            _ResumoTempoItem(itemId: id,
+              onAbrir: () => DefaultTabController.of(abaContext).animateTo(1)),
+            const SizedBox(height: 12),
+            _ResumoDadosBibliograficos(item: i),
+            if (i.producao) ControleProducao(item: i),
+            ExpansionTile(
+              key: PageStorageKey('organizacao-$id'),
+              tilePadding: EdgeInsets.zero,
+              title: const Text('Organização'),
+              leading: const Icon(Icons.folder_outlined),
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (topicos.isNotEmpty)
+                  Padding(padding: const EdgeInsets.only(bottom: 8), child: Wrap(spacing: 6, runSpacing: 3,
+                    children: [for (final t in topicos)
+                      Chip(label: Text(t))])),
+                if (!i.arquivado) OutlinedButton.icon(onPressed: () => adicionarItemAColecao(context, ref, id),
+                  icon: const Icon(Icons.create_new_folder_outlined), label: const Text('Adicionar à coleção')),
+                OutlinedButton.icon(onPressed: () => abrirEditorCapa(context, id: i.id, tipo: i.tipo, titulo: i.titulo),
+                  icon: const Icon(Icons.image_outlined), label: const Text('Alterar capa')),
+                if (!i.producao) ControleProducao(item: i),
               ]),
-              const SizedBox(height: 10), LinearProgressIndicator(value: frac),
-            ]))),
-        ],
-        const SizedBox(height: 20),
-        if (i.id != idPraticaRevisao) BotoesCronometro(item: i),
-        AbrirLinkItem(url: i.url),
-        if (i.id != idPraticaRevisao) OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => RegistrarSessao(itemId: id))), icon: const Icon(Icons.add),
-          label: const Text('Registrar sessão')),
-        OutlinedButton.icon(onPressed: () => abrirCaderno(context, id),
-          icon: const Icon(Icons.menu_book_outlined), label: const Text('Caderno e cartões')),
-        if (!i.arquivado) OutlinedButton.icon(onPressed: () => adicionarItemAColecao(context, ref, id),
-          icon: const Icon(Icons.create_new_folder_outlined), label: const Text('Adicionar à coleção')),
-        const SizedBox(height: 16),
-        MetaHabitoItem(item: i),
-        PrazoItem(item: i),
-        ResumoReferencias(item: i, onAbrir: (id) => abrirDetalhe(context, id),
-          onAdicionar: (r) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-            EditorItem(doiInicial: r.doi ?? '', tituloInicial: r.titulo)))),
-        if (i.id != idPraticaRevisao) ResumoConsultas(itemId: id, onAbrir: (id) => abrirDetalhe(context, id)),
-        const SizedBox(height: 12),
-        CalendarioConstancia(itemId: id, dias: 183),
-        const SizedBox(height: 24),
-        Text('Anotações', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
-        SelectableText(i.notas.isEmpty ? 'Nenhuma anotação.' : i.notas),
-        const SizedBox(height: 24),
-        ResumoSessoesItem(itemId: id),
-      ]))])));
+            ExpansionTile(
+              key: PageStorageKey('habitos-prazos-$id'),
+              tilePadding: EdgeInsets.zero,
+              leading: const Icon(Icons.event_outlined),
+              title: const Text('Hábitos e prazos'),
+              subtitle: (i.metaSemanal == null && i.terminarAte == null) ? null : Text([
+                if (i.metaSemanal != null) '${i.metaSemanal} dias por semana',
+                if (i.terminarAte != null) 'Prazo: ${i.terminarAte!.split('-').reversed.join('/')}',
+              ].join(' · ')),
+              children: [MetaHabitoItem(item: i), PrazoItem(item: i)],
+            ),
+            if (i.notas.isNotEmpty) ExpansionTile(
+              key: PageStorageKey('notas-$id'),
+              tilePadding: EdgeInsets.zero,
+              leading: const Icon(Icons.notes_outlined),
+              title: const Text('Anotações do item'),
+              children: [Align(alignment: Alignment.centerLeft, child: SelectableText(i.notas))],
+            ),
+          ])),
+          ListView(key: PageStorageKey('historico-$id'), padding: margemEditor, children: [
+            Text(i.titulo, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 16),
+            ResumoSessoesItem(itemId: id),
+            const SizedBox(height: 16),
+            ExpansionTile(
+              key: PageStorageKey('constancia-$id'),
+              tilePadding: EdgeInsets.zero,
+              leading: const Icon(Icons.calendar_month_outlined),
+              title: const Text('Constância'),
+              children: [CalendarioConstancia(itemId: id, dias: 183)],
+            ),
+          ]),
+          ListView(key: PageStorageKey('referencias-$id'), padding: margemEditor, children: [
+            Text(i.titulo, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            ResumoReferencias(item: i, onAbrir: (id) => abrirDetalhe(context, id),
+              onAdicionar: (r) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+                EditorItem(doiInicial: r.doi ?? '', tituloInicial: r.titulo)))),
+            if (i.id != idPraticaRevisao) ResumoConsultas(itemId: id, onAbrir: (id) => abrirDetalhe(context, id)),
+            if (i.id == idPraticaRevisao)
+              const Text('As revisões de cartões são registradas no Caderno.'),
+          ]),
+        ])),
+      ]))));
+    },
+  );
+}
+
+class _ResumoTempoItem extends ConsumerWidget {
+  const _ResumoTempoItem({required this.itemId, required this.onAbrir});
+  final String itemId;
+  final VoidCallback onAbrir;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ref.watch(sessoesProvider(itemId)).when(
+    loading: () => const LinearProgressIndicator(),
+    error: (_, _) => const Text('Não foi possível carregar sessões.'),
+    data: (sessoes) {
+      final lista = filtrarHistorico(sessoes);
+      final total = lista.fold(0, (n, s) => n + s.minutos);
+      return Card(child: ListTile(
+        leading: const Icon(Icons.history),
+        title: Text('${lista.length} ${lista.length == 1 ? 'sessão' : 'sessões'} · ${duracaoHistorico(total)}'),
+        subtitle: Text(lista.isEmpty ? 'Nenhuma sessão registrada' :
+          'Última sessão: ${lista.first.data.split('-').reversed.join('/')}'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onAbrir,
+      ));
     },
   );
 }
