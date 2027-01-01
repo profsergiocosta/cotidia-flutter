@@ -14,6 +14,8 @@ import 'diario.dart';
 import 'anotacoes_screen.dart';
 import 'markdown_anotacao.dart';
 import 'grupos_caderno.dart';
+import 'seletor_caderno.dart';
+import '../biblioteca/visualizacoes.dart';
 
 void abrirCaderno(BuildContext context, String itemId) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
@@ -76,8 +78,8 @@ class _DiarioScreenState extends ConsumerState<DiarioScreen> {
             return d == 0 ? b.criadaEm.compareTo(a.criadaEm) : d;
           });
         return ListView(padding: const EdgeInsets.all(16), children: [
-          TextField(decoration: const InputDecoration(hintText: 'Buscar anotações',
-            prefixIcon: Icon(Icons.search)), onChanged: (v) => setState(() => busca = v.trim().toLowerCase())),
+          TextField(decoration: const InputDecoration(hintText: 'Buscar no diário',
+            prefixIcon: Icon(Icons.search)), onChanged: (v) => setState(() => busca = normalizarBuscaBiblioteca(v))),
           const SizedBox(height: 8),
           Wrap(spacing: 6, children: [
             ChoiceChip(label: const Text('Todas'), selected: filtro == null,
@@ -91,7 +93,7 @@ class _DiarioScreenState extends ConsumerState<DiarioScreen> {
           ...lista.map((s) {
             final titulo = itens[s.itemId] ?? 'Item de estudo';
             final blocos = blocosNota(s.nota).where((b) => (filtro == null || b.tipo == filtro) &&
-              (b.texto.toLowerCase().contains(busca) || titulo.toLowerCase().contains(busca))).toList();
+              (normalizarBuscaBiblioteca(b.texto).contains(busca) || normalizarBuscaBiblioteca(titulo).contains(busca))).toList();
             if (blocos.isEmpty) return const SizedBox.shrink();
             return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
               crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -175,7 +177,7 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
           (colecao.isEmpty||(colecao==':sem'?c.cartao.colecaoId==null:c.cartao.colecaoId==colecao)) &&
           (fonte.isEmpty || (fonte == ':sem' ? c.cartao.itemId == null : c.cartao.itemId == fonte)) &&
           (selecionado.isEmpty || (selecionado == ':sem' ? c.topicos.isEmpty : c.topicos.contains(selecionado))) &&
-          [c.cartao.frente, c.cartao.verso, c.cartao.exemplo, ...c.topicos].any((t) => t.toLowerCase().contains(busca))).toList();
+          [c.cartao.frente, c.cartao.verso, c.cartao.exemplo, ...c.topicos].any((t) => normalizarBuscaBiblioteca(t).contains(busca))).toList();
         final vencidos = lista.where((c) => venceHoje(c.cartao, hoje)).length;
         final visiveis = somenteHoje ? lista.where((c) => venceHoje(c.cartao, hoje)).toList() : lista;
         final grupos = agruparCaderno<CartaoComTopicos>(visiveis,chaves,rotulo);
@@ -194,7 +196,8 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
                   Text('$vencidos', style: Theme.of(context).textTheme.headlineMedium),
                   Text('para revisar · ${lista.length} cartões', style: Theme.of(context).textTheme.bodySmall),
                 ])),
-                OutlinedButton.icon(onPressed: () => abrirCartao(context, itemId: widget.itemId??(grupoAberto&&modo==ModoCaderno.fonte?chaveGrupo:null),colecaoId:widget.colecaoId,
+                OutlinedButton.icon(onPressed: () => abrirCartao(context, itemId: widget.itemId??(grupoAberto&&modo==ModoCaderno.fonte?chaveGrupo:(fonte.isNotEmpty&&fonte!=':sem'?fonte:null)),
+                    colecaoId:widget.colecaoId??(colecao.isNotEmpty&&colecao!=':sem'?colecao:null),
                     topicos: [if(grupoAberto&&modo==ModoCaderno.topico&&chaveGrupo!=null) chaveGrupo!]),
                   icon: const Icon(Icons.add), label: const Text('Novo')),
               ]),
@@ -206,32 +209,27 @@ class _CartoesScreenState extends ConsumerState<CartoesScreen> {
             ]))),
           const SizedBox(height: 8),
           TextField(decoration: const InputDecoration(hintText: 'Buscar cartões',
-            prefixIcon: Icon(Icons.search)), onChanged: (v) => setState(() => busca = v.toLowerCase().trim())),
+            prefixIcon: Icon(Icons.search)), onChanged: (v) => setState(() => busca = normalizarBuscaBiblioteca(v))),
           const SizedBox(height: 8),
           ExpansionTile(title: const Text('Filtros de cartões'), tilePadding: EdgeInsets.zero,
             initiallyExpanded: fonte.isNotEmpty || topico.isNotEmpty || filtroColecao.isNotEmpty || somenteHoje,
             maintainState: true, children: [
-          if (widget.itemId == null) DropdownButtonFormField<String>(
-            isExpanded: true, initialValue: fonte, decoration: const InputDecoration(labelText: 'Fonte'),
-            items: [const DropdownMenuItem(value: '', child: Text('Todas')),
-              const DropdownMenuItem(value: ':sem', child: Text('Sem fonte')),
-              ...itens.map((i) => DropdownMenuItem(value: i.id, child: Text(i.titulo, overflow: TextOverflow.ellipsis)))],
-            onChanged: (v) => setState(() => fonte = v ?? '')),
-          if(widget.colecaoId==null&&cs.isNotEmpty) DropdownButtonFormField<String>(
-            key:ValueKey(cs.map((c)=>c.id).join('|')),isExpanded:true,initialValue:colecao,
-            decoration:const InputDecoration(labelText:'Coleção'),
-            items:[const DropdownMenuItem(value:'',child:Text('Todas')),const DropdownMenuItem(value:':sem',child:Text('Sem coleção')),
-              for(final c in cs) DropdownMenuItem(value:c.id,child:Text(c.nome,overflow:TextOverflow.ellipsis))],
-            onChanged:(v)=>setState(()=>filtroColecao=v??'')),
+          if (widget.itemId == null) SeletorCaderno(rotulo:'Fonte',valor:fonte,
+            opcoes:[const OpcaoCaderno('','Todas'),const OpcaoCaderno(':sem','Sem fonte'),
+              for(final i in itens) OpcaoCaderno(i.id,i.titulo,termos:[i.doi??'',i.isbn??''].join(' '))],
+            onChanged:(v)=>setState(()=>fonte=v)),
+          if(widget.colecaoId==null&&cs.isNotEmpty) ...[
+            const SizedBox(height:8),
+            SeletorCaderno(rotulo:'Coleção',valor:colecao,
+              opcoes:[const OpcaoCaderno('','Todas'),const OpcaoCaderno(':sem','Sem coleção'),
+                for(final c in cs) OpcaoCaderno(c.id,c.nome)],
+              onChanged:(v)=>setState(()=>filtroColecao=v)),
+          ],
           const SizedBox(height: 8),
-          DropdownButtonFormField<String>(key: ValueKey(topicos.join('|')), isExpanded: true,
-            initialValue: selecionado,
-            decoration: const InputDecoration(labelText: 'Tópico'),
-            items: [const DropdownMenuItem(value: '', child: Text('Todos')),
-              const DropdownMenuItem(value: ':sem', child: Text('Sem tópico')),
-              ...topicos.where((t) => t != ':sem').map((t) => DropdownMenuItem(value: t,
-                child: Text(t, overflow: TextOverflow.ellipsis)))],
-            onChanged: (v) => setState(() => topico = v ?? '')),
+          SeletorCaderno(rotulo:'Tópico',valor:selecionado,
+            opcoes:[const OpcaoCaderno('','Todos'),const OpcaoCaderno(':sem','Sem tópico'),
+              for(final t in topicos.where((t)=>t!=':sem')) OpcaoCaderno(t,t)],
+            onChanged:(v)=>setState(()=>topico=v)),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Somente para revisar hoje'),
             value: somenteHoje, onChanged: (v) => setState(() => somenteHoje = v)),
             ]),
@@ -397,17 +395,14 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
           const Text('Use Markdown: **negrito**, *itálico*, listas e código.'),
         ],
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(isExpanded: true,
-          initialValue: itens.any((i) => i.id == itemId) ? itemId : '',
-          decoration: const InputDecoration(labelText: 'Item de origem'),
-          items: [const DropdownMenuItem(value: '', child: Text('Sem fonte')),
-            ...itens.map((i) => DropdownMenuItem(value: i.id, child: Text(i.titulo, overflow: TextOverflow.ellipsis)))],
-          onChanged: (v) => setState(() => itemId = v == '' ? null : v)),
+        SeletorCaderno(rotulo:'Item de origem (opcional)',valor:itemId??'',
+          opcoes:[const OpcaoCaderno('','Sem fonte'),
+            for(final i in itens) OpcaoCaderno(i.id,i.titulo,termos:[i.doi??'',i.isbn??''].join(' '))],
+          onChanged:salvando?null:(v)=>setState(()=>itemId=v.isEmpty?null:v)),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(key:ValueKey(cs.map((c)=>c.id).join('|')),isExpanded:true,
-          initialValue:cs.any((c)=>c.id==colecaoId)?colecaoId:'',decoration:const InputDecoration(labelText:'Coleção (opcional)'),
-          items:[const DropdownMenuItem(value:'',child:Text('Sem coleção')),for(final c in cs) DropdownMenuItem(value:c.id,child:Text(c.nome,overflow:TextOverflow.ellipsis))],
-          onChanged:(v)=>setState(()=>colecaoId=v==''?null:v)),
+        SeletorCaderno(rotulo:'Coleção (opcional)',valor:colecaoId??'',
+          opcoes:[const OpcaoCaderno('','Sem coleção'),for(final c in cs) OpcaoCaderno(c.id,c.nome)],
+          onChanged:salvando?null:(v)=>setState(()=>colecaoId=v.isEmpty?null:v)),
         const SizedBox(height:12),
         TextField(controller: referencia, maxLength: 100,
           decoration: const InputDecoration(labelText: 'Referência (página, capítulo...)')),
