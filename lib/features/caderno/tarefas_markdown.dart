@@ -3,17 +3,19 @@ import 'package:markdown/markdown.dart' as md;
 
 /// A versão de flutter_markdown_plus usada pelo app constrói a caixa ao
 /// finalizar o elemento li (pós-ordem: tarefas filhas antes da tarefa pai).
-List<({bool marcado, int ordemFonte})> _tarefas(String fonte) {
+List<({bool marcado, int ordemFonte, String rotulo})> _tarefas(String fonte) {
   final document = md.Document(extensionSet: md.ExtensionSet.gitHubFlavored);
   final nodes = document.parseLines(const LineSplitter().convert(fonte));
-  final estados = <({bool marcado, int ordemFonte})>[];
+  final estados = <({bool marcado, int ordemFonte, String rotulo})>[];
   var proxima = 0;
   void visitar(md.Node node) {
     if (node is! md.Element) return;
     final filhos = node.children ?? <md.Node>[];
     final caixa = node.tag == 'li' && filhos.isNotEmpty ? filhos.first : null;
     final tarefa = caixa is md.Element && caixa.attributes['type'] == 'checkbox'
-      ? (marcado: caixa.attributes.containsKey('checked'), ordemFonte: proxima++) : null;
+      ? (marcado: caixa.attributes.containsKey('checked'), ordemFonte: proxima++,
+          rotulo: filhos.skip(1).where((f) => f is! md.Element || !{'ul', 'ol'}.contains(f.tag))
+            .map((f) => f.textContent).join(' ').replaceAll(RegExp(r'\s+'), ' ').trim()) : null;
     for (final filho in filhos) {
       visitar(filho);
     }
@@ -26,6 +28,10 @@ List<({bool marcado, int ordemFonte})> _tarefas(String fonte) {
 }
 
 List<bool> estadosTarefasMarkdown(String fonte) => _tarefas(fonte).map((t) => t.marcado).toList();
+
+List<({bool marcado, String rotulo})> descreverTarefasMarkdown(String fonte) =>
+  _tarefas(fonte).map((t) => (marcado: t.marcado,
+    rotulo: t.rotulo.isEmpty ? 'Tarefa ${t.ordemFonte + 1}' : 'Tarefa: ${t.rotulo}')).toList();
 
 /// Modifica somente o caractere dentro da caixa. A árvore Markdown confirma
 /// que o candidato representa uma tarefa real, não texto de exemplo/código.
