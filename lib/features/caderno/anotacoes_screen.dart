@@ -19,6 +19,8 @@ import 'markdown_anotacao.dart';
 import 'tarefas_markdown.dart';
 import 'caderno_screen.dart';
 import 'grupos_caderno.dart';
+import 'seletor_caderno.dart';
+import '../biblioteca/visualizacoes.dart';
 
 void _erroNota(BuildContext context,Object e)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(
   content:Text(e is FormatException?e.message:'Não foi possível concluir a operação.')));
@@ -77,27 +79,36 @@ class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
           (widget.colecaoId==null||n.colecaoId==widget.colecaoId)&&
           (!grupoAberto||pertenceAoGrupo(topicosAnotacao(n),chaveGrupo))&&
           (filtro.isEmpty||(filtro==':sem'?n.colecaoId==null:n.colecaoId==filtro))&&
-          [n.titulo,n.texto,...topicosAnotacao(n)].any((v)=>v.toLowerCase().contains(busca))).toList();
+          [n.titulo,n.texto,...topicosAnotacao(n)].any((v)=>normalizarBuscaBiblioteca(v).contains(busca))).toList();
         final grupos=agruparCaderno<AnotacaoLocal>(lista,topicosAnotacao,(chave)=>chave??'Sem tópico');
+        Widget linha(AnotacaoLocal n) => Card(child:ListTile(
+            leading:Icon(n.fixada?Icons.push_pin:Icons.description_outlined),
+            title:Text(n.titulo.isNotEmpty?n.titulo:(resumoMarkdown(n.texto).isEmpty?'Sem título':resumoMarkdown(n.texto)),maxLines:2,overflow:TextOverflow.ellipsis),
+            subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              if(n.titulo.isNotEmpty&&n.texto.isNotEmpty) Text(resumoMarkdown(n.texto),maxLines:3,overflow:TextOverflow.ellipsis),
+              Text([if(n.fixada) 'Fixada',if(nomes[n.colecaoId]!=null) nomes[n.colecaoId]!,if(titulos[n.itemId]!=null) titulos[n.itemId]!,
+                ...topicosAnotacao(n)].join(' · '),maxLines:2,overflow:TextOverflow.ellipsis),
+            ]),
+            trailing:const Icon(Icons.chevron_right),onTap:()=>abrirAnotacao(context,nota:n)));
         return ListView(padding:const EdgeInsets.all(16),children:[
           Row(children:[
             Expanded(child:Text('${lista.length} ${lista.length==1?'anotação':'anotações'}',style:Theme.of(context).textTheme.titleMedium)),
             IconButton(tooltip:'Exportar anotações filtradas',icon:const Icon(Icons.download_outlined),
               onPressed:lista.isEmpty?null:()=>_exportarNotas(context,lista)),
-            FilledButton.icon(onPressed:()=>abrirAnotacao(context,itemId:widget.itemId,colecaoId:widget.colecaoId,
+            FilledButton.icon(onPressed:()=>abrirAnotacao(context,itemId:widget.itemId,
+              colecaoId:widget.colecaoId??(filtro.isNotEmpty&&filtro!=':sem'?filtro:null),
               topicos:[if(grupoAberto&&chaveGrupo!=null) chaveGrupo!]),
               icon:const Icon(Icons.add),label:const Text('Nova')),
           ]),
           const SizedBox(height:10),
           TextField(decoration:const InputDecoration(hintText:'Buscar anotações',prefixIcon:Icon(Icons.search)),
-            onChanged:(v)=>setState(()=>busca=v.trim().toLowerCase())),
+            onChanged:(v)=>setState(()=>busca=normalizarBuscaBiblioteca(v))),
           if(widget.colecaoId==null&&cs.isNotEmpty) ...[
             const SizedBox(height:8),
-            DropdownButtonFormField<String>(key:ValueKey(cs.map((c)=>c.id).join('|')),initialValue:filtro,isExpanded:true,
-              decoration:const InputDecoration(labelText:'Coleção'),
-              items:[const DropdownMenuItem(value:'',child:Text('Todas')),const DropdownMenuItem(value:':sem',child:Text('Sem coleção')),
-                for(final c in cs) DropdownMenuItem(value:c.id,child:Text(c.nome,overflow:TextOverflow.ellipsis))],
-              onChanged:(v)=>setState(()=>colecao=v??'')),
+            SeletorCaderno(rotulo:'Coleção',valor:filtro,
+              opcoes:[const OpcaoCaderno('','Todas'),const OpcaoCaderno(':sem','Sem coleção'),
+                for(final c in cs) OpcaoCaderno(c.id,c.nome)],
+              onChanged:(v)=>setState(()=>colecao=v)),
           ],
           const SizedBox(height:10),
           SeletorModoCaderno(modo:modo,onChanged:(v)=>setState((){modo=v;grupoAberto=false;chaveGrupo=null;})),
@@ -106,8 +117,14 @@ class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
             Expanded(child:Text(chaveGrupo??'Sem tópico',style:Theme.of(context).textTheme.titleLarge)),
           ]),
           const SizedBox(height:8),
-          if(lista.isEmpty) const EstadoVazio(icone:Icons.note_alt_outlined,titulo:'Anotações livres',
-            mensagem:'Use Nova para guardar ideias, reflexões e listas em Markdown, com ou sem vínculo a uma coleção ou item.'),
+          if(lista.isEmpty) EstadoVazio(icone:Icons.note_alt_outlined,
+            titulo:busca.isNotEmpty||filtro.isNotEmpty||grupoAberto?'Nenhuma anotação encontrada':'Anotações livres',
+            mensagem:busca.isNotEmpty||filtro.isNotEmpty||grupoAberto?'Altere a busca ou os filtros.':'Use Nova para guardar ideias, reflexões e listas em Markdown.'),
+          if(!grupoAberto&&modo==ModoCaderno.topico&&lista.any((n)=>n.fixada)) ...[
+            Text('Fixadas',style:Theme.of(context).textTheme.titleMedium),
+            for(final n in lista.where((n)=>n.fixada)) linha(n),
+            const SizedBox(height:8),
+          ],
           if(!grupoAberto&&modo==ModoCaderno.topico&&grupos.isNotEmpty)
             Card(child:Column(children:[
               for(final (i,g) in grupos.indexed) ...[
@@ -116,15 +133,7 @@ class _AnotacoesScreenState extends ConsumerState<AnotacoesScreen> {
                   onTap:()=>setState((){grupoAberto=true;chaveGrupo=g.chave;})),
               ],
             ]))
-          else for(final n in lista) Card(child:ListTile(
-            leading:Icon(n.fixada?Icons.push_pin:Icons.description_outlined),
-            title:Text(n.titulo.isNotEmpty?n.titulo:(resumoMarkdown(n.texto).isEmpty?'Sem título':resumoMarkdown(n.texto)),maxLines:2,overflow:TextOverflow.ellipsis),
-            subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              if(n.titulo.isNotEmpty&&n.texto.isNotEmpty) Text(resumoMarkdown(n.texto),maxLines:3,overflow:TextOverflow.ellipsis),
-              Text([if(nomes[n.colecaoId]!=null) nomes[n.colecaoId]!,if(titulos[n.itemId]!=null) titulos[n.itemId]!,
-                ...topicosAnotacao(n)].join(' · '),maxLines:2,overflow:TextOverflow.ellipsis),
-            ]),
-            trailing:const Icon(Icons.chevron_right),onTap:()=>abrirAnotacao(context,nota:n))),
+          else for(final n in lista) linha(n),
         ]);
       });
   }
@@ -399,15 +408,14 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao> with WidgetsBin
         Align(alignment:Alignment.centerLeft,child:TextButton.icon(
           onPressed:()=>criarCartao(texto.text),icon:const Icon(Icons.add_card),label:const Text('Criar cartão'))),
         const SizedBox(height:10),
-        DropdownButtonFormField<String>(key:ValueKey('${itens.map((i)=>i.id).join('|')}:$itemId'),initialValue:itens.any((i)=>i.id==itemId)?itemId:'',
-          isExpanded:true,decoration:const InputDecoration(labelText:'Item de origem (opcional)'),
-          items:[const DropdownMenuItem(value:'',child:Text('Sem item')),for(final i in itens) DropdownMenuItem(value:i.id,child:Text(i.titulo,overflow:TextOverflow.ellipsis))],
-          onChanged:(v){setState(()=>itemId=v==''?null:v);_agendarRascunho();}),
+        SeletorCaderno(rotulo:'Item de origem (opcional)',valor:itemId??'',
+          opcoes:[const OpcaoCaderno('','Sem item'),
+            for(final i in itens) OpcaoCaderno(i.id,i.titulo,termos:[i.doi??'',i.isbn??''].join(' '))],
+          onChanged:ocupado?null:(v){setState(()=>itemId=v.isEmpty?null:v);_agendarRascunho();}),
         const SizedBox(height:10),
-        DropdownButtonFormField<String>(key:ValueKey('${cs.map((c)=>c.id).join('|')}:$colecaoId'),initialValue:cs.any((c)=>c.id==colecaoId)?colecaoId:'',
-          isExpanded:true,decoration:const InputDecoration(labelText:'Coleção (opcional)'),
-          items:[const DropdownMenuItem(value:'',child:Text('Sem coleção')),for(final c in cs) DropdownMenuItem(value:c.id,child:Text(c.nome,overflow:TextOverflow.ellipsis))],
-          onChanged:(v){setState(()=>colecaoId=v==''?null:v);_agendarRascunho();}),
+        SeletorCaderno(rotulo:'Coleção (opcional)',valor:colecaoId??'',
+          opcoes:[const OpcaoCaderno('','Sem coleção'),for(final c in cs) OpcaoCaderno(c.id,c.nome)],
+          onChanged:ocupado?null:(v){setState(()=>colecaoId=v.isEmpty?null:v);_agendarRascunho();}),
         const SizedBox(height:10),
         CampoTopicos(controller:topicos),
         SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Fixar anotação'),value:fixada,onChanged:(v){setState(()=>fixada=v);_agendarRascunho();}),
