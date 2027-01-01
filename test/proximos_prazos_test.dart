@@ -38,7 +38,9 @@ void main() {
       .map((p) => p.itemId!).toList();
     expect(ids(FiltroPrazo.vencidos), ['atrasado']);
     expect(ids(FiltroPrazo.hoje), ['vence hoje']);
-    expect(ids(FiltroPrazo.proximos), ['amanhã', 'sete dias']);
+    expect(ids(FiltroPrazo.proximos), ['vence hoje', 'amanhã', 'sete dias']);
+    expect(ids(FiltroPrazo.mensal), ['vence hoje', 'amanhã', 'sete dias', 'oito dias']);
+    expect(ids(FiltroPrazo.trimestre), hasLength(4));
     expect(ids(FiltroPrazo.futuros), ['oito dias']);
     expect(ids(FiltroPrazo.todos), hasLength(5));
   });
@@ -58,7 +60,8 @@ void main() {
       prazos: listarPrazos(itens, []), hoje: hoje,
       onItem: (id) => aberto = id, onColecao: (_) {},
     )))));
-    expect(find.text('Artigo atrasado'), findsOneWidget);
+    expect(find.text('Artigo atrasado'), findsNothing);
+    expect(find.text('1 prazo vencido'), findsOneWidget);
     expect(find.text('Livro de hoje'), findsOneWidget);
     expect(find.text('Curso amanhã'), findsOneWidget);
     expect(find.text('Projeto futuro'), findsNothing);
@@ -77,7 +80,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Curso amanhã'), findsOneWidget);
     expect(find.text('Artigo atrasado'), findsNothing);
-    expect(find.text('Livro de hoje'), findsNothing);
+    expect(find.text('Livro de hoje'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
