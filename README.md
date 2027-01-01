@@ -50,6 +50,14 @@ O Coti·dia não nasceu para agradar a todos. Nasceu para atender às minhas pr�
 necessidades. Quero simplesmente compartilhar algo que me é útil e que, talvez,
 também seja útil para outras pessoas.
 
+## Desenvolvimento 1.1.0 (branch de teste)
+
+- Busca opcional de ISBN (Open Library, com fallback para Google Books) e DOI (Crossref), com prévia antes de preencher o cadastro.
+- Leitura de código de barras ISBN-13 pela câmera, local e offline. A busca online é uma ação separada.
+- Capa bibliográfica opcional quando fornecida pelo serviço; capas já existentes são preservadas. Metadados bibliográficos integram o JSON existente.
+- Próximos prazos no Início, com vencidos, itens e seções de coleções. Mostra até cinco e permite abrir todos.
+- Sem alteração no esquema SQLite. A versão 1.0.0 continua sendo a release pública.
+
 ## Funcionalidades atuais
 
 - Biblioteca de livros, artigos, cursos e práticas, com busca, filtros, progresso, Lista e Estante.

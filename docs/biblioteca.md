@@ -52,3 +52,9 @@ Itens com link permitem abrir o endereço no navegador ou em outro aplicativo as
 Arquivar retira o material da biblioteca ativa sem apagar suas sessões. Consulte **⋮ → Arquivados** para recuperá-lo.
 
 A exclusão definitiva apaga o item, suas sessões e vínculos. Anotações e cartões permanecem sem o vínculo com o item. Prefira arquivar quando quiser preservar o histórico.
+
+## Busca bibliográfica (1.1.0 em teste)
+
+No editor, informe o ISBN ou DOI e toque em Buscar. Para livros, o ícone de câmera lê o ISBN-13 impresso no código de barras, sem conexão. Depois, toque em Buscar livro para consultar Open Library ou Google Books; para DOI, a fonte é Crossref. Confira a prévia e escolha usar os dados ou, quando disponível, usar dados e capa. Campos existentes e capas locais são preservados. A consulta é opcional, exige conexão e pode não encontrar todos os materiais. O cadastro manual continua disponível.
+
+No Início, Próximos prazos reúne itens não concluídos e seções de coleção com prazo, em ordem de data. Vencidos também aparecem; toque para abrir o item ou coleção.

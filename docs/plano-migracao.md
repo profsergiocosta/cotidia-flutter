@@ -446,3 +446,7 @@ Decisões propostas sem confirmação explícita: unir Item/Registro; UUIDs; arq
 - Código fonte e documentação: https://github.com/profsergiocosta/cotidia
 
 **Próxima ação recomendada:** executar a fase 0: obter checkout somente leitura de um commit fixo, gerar fixtures de exportação reais com dados fictícios, portar testes das regras e formalizar três ADRs — arquitetura local, união Item/Registro e contrato de portabilidade. Só depois criar o projeto Flutter.
+
+## Evolução 1.1.0 — branch feature/bibliografia-prazos
+
+Implementação de busca ISBN/DOI sob demanda, leitor de ISBN-13 com câmera e processamento local (modelo ML Kit embarcado), prévia de metadados e capa opcional, mais painel de prazos. Preserva a release 1.0.0, banco e contrato de backup. Validação em aparelho real: permissões/negação, modo avião, consultas a livros e artigos, capa e exportação/importação. Atualizar declarações da Play Console antes da próxima release para refletir acesso opcional aos serviços bibliográficos. Sem PR ou merge até decisão do mantenedor.

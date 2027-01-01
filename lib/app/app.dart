@@ -5,6 +5,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/biblioteca/biblioteca_screen.dart';
 import '../features/biblioteca/regras_item.dart';
+import '../features/biblioteca/proximos_prazos.dart';
+import '../features/colecoes/colecoes_screen.dart';
 import '../features/progresso/ofensiva.dart';
 import '../features/progresso/historico.dart';
 import '../features/progresso/metas_widget.dart';
@@ -171,6 +173,10 @@ class InicioScreen extends ConsumerWidget {
           HabitosHoje(itens: lista, onAbrir: (id) {
             if (id == idPraticaRevisao) { onCaderno(); } else { abrirDetalhe(context, id); }
           }),
+          ProximosPrazos(prazos: listarPrazos(lista, ref.watch(colecoesProvider).value ?? []),
+            hoje: hoje, onItem: (id) => abrirDetalhe(context, id),
+            onColecao: (id) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+              ColecaoDetalhe(id: id, onAbrirItem: (item) => abrirDetalhe(context, item))))),
           const SizedBox(height: 20),
           Text('Caderno', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),

@@ -1,6 +1,6 @@
 # Política de privacidade — Coti·dia
 
-Atualizada em 29 de dezembro de 2026.
+Atualizada em 1 de janeiro de 2027.
 
 ## 1. Dados e funcionamento offline
 
@@ -13,6 +13,8 @@ Os materiais da biblioteca, coleções, produções, sessões de estudo, hábito
 ## 3. Permissões e compartilhamento
 
 O aplicativo utiliza notificações locais para o cronômetro, quando autorizadas. O seletor de arquivos do Android permite escolher imagens e importar ou exportar arquivos por iniciativa do usuário. Textos e links compartilhados de outros aplicativos são recebidos para criar registros editáveis. Nenhum desses conteúdos é enviado ao desenvolvedor.
+
+A leitura de ISBN pela câmera é realizada localmente, sem envio das imagens. Ao solicitar uma busca bibliográfica, o ISBN ou DOI é enviado por HTTPS aos serviços Open Library, Google Books ou Crossref, conforme a consulta. Esses serviços podem receber o endereço IP e dados técnicos da conexão, segundo suas políticas. Baixar uma capa é opcional; a imagem fica armazenada no aparelho. Nenhuma busca é necessária para o cadastro manual.
 
 ## 4. Backup e portabilidade
 

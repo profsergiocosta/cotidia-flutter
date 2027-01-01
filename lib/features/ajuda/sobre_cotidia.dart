@@ -66,14 +66,14 @@ class SobreCotidiaScreen extends StatelessWidget {
   }
 }
 
-const politicaAtualizadaEm = '29 de dezembro de 2026';
+const politicaAtualizadaEm = '1 de janeiro de 2027';
 const _secoes = <(String, String)>[
   ("1. Dados e funcionamento offline",
     "O Coti·dia é um aplicativo de organização do aprendizado e da produção pessoal. Não exige cadastro, conta ou servidor. O aplicativo não coleta nem transmite dados pessoais ao desenvolvedor, não contém anúncios e não utiliza ferramentas de análise de uso ou rastreamento."),
   ("2. Informações armazenadas no aparelho",
     "Os materiais da biblioteca, coleções, produções, sessões de estudo, hábitos, metas, anotações, cartões, capas, preferências e nome de autor opcional são armazenados localmente para oferecer as funcionalidades do aplicativo. O banco de dados utiliza o armazenamento privado do Android; não há criptografia adicional implementada pelo aplicativo. Você decide quais informações registrar."),
   ("3. Permissões e compartilhamento",
-    "O aplicativo utiliza notificações locais para o cronômetro, quando autorizadas. O seletor de arquivos do Android permite escolher imagens e importar ou exportar arquivos por iniciativa do usuário. Textos e links compartilhados de outros aplicativos são recebidos para criar registros editáveis. Nenhum desses conteúdos é enviado ao desenvolvedor."),
+    "O aplicativo utiliza notificações locais para o cronômetro, quando autorizadas. O seletor de arquivos do Android permite escolher imagens e importar ou exportar arquivos por iniciativa do usuário. Textos e links compartilhados de outros aplicativos são recebidos para criar registros editáveis. Nenhum desses conteúdos é enviado ao desenvolvedor. A leitura de ISBN pela câmera é realizada localmente, sem envio das imagens. Ao solicitar uma busca bibliográfica, o ISBN ou DOI é enviado por HTTPS aos serviços Open Library, Google Books ou Crossref, conforme a consulta. Esses serviços podem receber o endereço IP e dados técnicos da conexão, segundo suas políticas. Baixar uma capa é opcional; a imagem fica armazenada no aparelho. Nenhuma busca é necessária para o cadastro manual."),
   ("4. Backup e portabilidade",
     "Você pode exportar seus registros manualmente em formatos abertos, incluindo JSON e o backup completo ZIP. O aplicativo não sincroniza dados automaticamente com um servidor. Os arquivos exportados não são criptografados pelo aplicativo. Guarde-os em local privado; se escolher um provedor de nuvem ou compartilhar um arquivo, o destino será de sua escolha e terá suas próprias regras de privacidade."),
   ("5. Links externos e Google Play",

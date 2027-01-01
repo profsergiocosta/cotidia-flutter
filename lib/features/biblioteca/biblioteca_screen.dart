@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 // Mantém a API Material do SDK durante a migração para material_ui.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -10,6 +11,8 @@ import 'link_item.dart';
 import 'visualizacoes.dart';
 import 'editar_capa.dart';
 import 'prazo_widget.dart';
+import 'consulta_bibliografica.dart';
+import 'leitor_isbn.dart';
 import '../../core/ui/capas_locais.dart';
 import '../../core/ui/identidade.dart';
 import '../../core/ui/editor_layout.dart';
@@ -240,6 +243,11 @@ class _EditorItemState extends ConsumerState<EditorItem> {
   late StatusItem status;
   late String medida;
   bool salvando = false;
+  bool consultando = false;
+  DadosBibliograficos? bibliografia;
+  Uint8List? capaConsultada;
+  String? identificadorConsultado;
+  bool consultaIsbn = false;
   late bool novaProducao;
   static const medidas = {'': 'Conforme o tipo', 'percentual': 'Porcentagem',
     'posicoes': 'Posições Kindle', 'paginas': 'Páginas', 'capitulos': 'Capítulos',
@@ -268,6 +276,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
   }
 
   bool temAlteracao(){
+    if (bibliografia != null) return true;
     final i=widget.item;
     if(i==null) return [titulo,notas,doi,isbn,url,posicao,total].any((c)=>c.text.trim().isNotEmpty);
     return titulo.text!=i.titulo||notas.text!=i.notas||
@@ -276,15 +285,102 @@ class _EditorItemState extends ConsumerState<EditorItem> {
       tipo.name!=i.tipo||status!=StatusItem.fromCode(i.status)||medida!=i.medida;
   }
 
+  Future<void> lerIsbn() async {
+    final codigo = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const LeitorIsbn()));
+    if (codigo == null || !mounted) return;
+    setState(() => isbn.text = codigo);
+  }
+
+  Future<void> consultar(bool porIsbn) async {
+    if (consultando || salvando) return;
+    final campo = porIsbn ? isbn : doi;
+    setState(() => consultando = true);
+    try {
+      final codigo = porIsbn ? normalizarIsbn(campo.text) : normalizarDoi(campo.text);
+      if (codigo == null) throw const FormatException('Informe o identificador antes de buscar.');
+      final servico = ConsultaBibliografica();
+      final dados = porIsbn ? await servico.isbn(codigo) : await servico.doi(codigo);
+      if (!mounted) return;
+      if (dados == null) throw const FormatException('Nenhuma obra encontrada. Você pode cadastrar manualmente.');
+      final atual = porIsbn ? normalizarIsbn(campo.text) : normalizarDoi(campo.text);
+      if (atual != codigo) return;
+      final escolha = await showDialog<int>(context: context, builder: (context) => AlertDialog(
+        title: Text(dados.titulo),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Fonte: ${dados.fonte}'),
+            if (dados.autores.isNotEmpty) Text(dados.autores.join(', ')),
+            if (dados.ano != null) Text('Ano: ${dados.ano}'),
+            if (dados.paginas != null) Text('${dados.paginas} páginas'),
+            if (dados.metadados['editora'] is Map) Text('Editora: ${dados.metadados['editora']['nome']}'),
+            if (dados.metadados['onde'] is Map) Text('Publicação: ${dados.metadados['onde']['nome']}'),
+            const SizedBox(height: 12),
+            const Text('Preencher campos vazios. Dados já cadastrados serão preservados. Confira antes de salvar.'),
+          ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context, 1), child: const Text('Usar dados')),
+          if (dados.capa != null) FilledButton(onPressed: () => Navigator.pop(context, 2),
+            child: const Text('Dados e capa')),
+        ]));
+      if (!mounted || escolha == null) return;
+      setState(() {
+        bibliografia = dados;
+        identificadorConsultado = codigo;
+        consultaIsbn = porIsbn;
+        capaConsultada = null;
+        if (titulo.text.trim().isEmpty) titulo.text = dados.titulo;
+        if (url.text.trim().isEmpty) url.text = dados.url;
+        if (widget.item == null) tipo = dados.tipo;
+        if (total.text.trim().isEmpty && posicao.text.trim().isEmpty && dados.paginas != null &&
+            (medida.isEmpty || medida == 'paginas')) {
+          medida = 'paginas';
+          total.text = dados.paginas.toString();
+        }
+      });
+      if (escolha == 2 && dados.capa != null) {
+        try {
+          final bytes = await servico.baixarCapa(dados.capa!);
+          if (!mounted) return;
+          if (bytes == null) throw const FormatException('Capa indisponível.');
+          setState(() => capaConsultada = bytes);
+        } catch (_) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Dados preenchidos; não foi possível baixar a capa.')));
+        }
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+        e is FormatException ? e.message : 'Não foi possível consultar. Confira a conexão ou cadastre manualmente.')));
+    } finally {
+      if (mounted) setState(() => consultando = false);
+    }
+  }
+
   Future<void> salvar() async {
-    if (!form.currentState!.validate()) return;
+    if (consultando || !form.currentState!.validate()) return;
     setState(() => salvando = true);
     try {
-      await ref.read(bibliotecaProvider).salvar(id: widget.item?.id, titulo: titulo.text,
+      final dados = bibliografia != null &&
+        (consultaIsbn ? normalizarIsbn(isbn.text) : normalizarDoi(doi.text)) == identificadorConsultado
+        ? bibliografia : null;
+      final id = await ref.read(bibliotecaProvider).salvar(id: widget.item?.id, titulo: titulo.text,
         tipo: tipo, status: status, notas: notas.text, doi: doi.text, isbn: isbn.text,
         url: url.text, posicao: int.tryParse(posicao.text.trim()),
         total: int.tryParse(total.text.trim()), medida: medida,
-        producao: widget.item == null ? novaProducao : null);
+        producao: widget.item == null ? novaProducao : null,
+        anoBibliografico: dados?.ano, metadadosBibliograficos: dados?.metadados);
+      if (dados != null && capaConsultada != null) {
+        try {
+          if (!await CapasLocais.instancia.existe(id)) {
+            await CapasLocais.instancia.salvar(id, capaConsultada!);
+          }
+        } catch (_) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Item salvo; não foi possível guardar a capa.')));
+        }
+      }
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
@@ -306,18 +402,34 @@ class _EditorItemState extends ConsumerState<EditorItem> {
   @override
   Widget build(BuildContext context) => ProtegerRascunho(
     campos:[titulo,notas,doi,isbn,url,posicao,total],temAlteracao:temAlteracao,
-    ocupado:salvando,child:Scaffold(
+    ocupado:salvando||consultando,child:Scaffold(
     appBar: AppBar(title: Text(widget.item == null ? (widget.novaProducao ? 'Nova produção' : 'Novo item') : 'Editar item')),
-    bottomNavigationBar: BarraSalvarEditor(rotulo:salvando?'Salvando…':'Salvar',onPressed:salvando?null:salvar),
+    bottomNavigationBar: BarraSalvarEditor(rotulo:salvando?'Salvando…':'Salvar',onPressed:salvando||consultando?null:salvar),
     body: SafeArea(top:false,child: Form(key: form, child: ListView(
       padding: margemEditor, children: [
+        Text('Buscar dados bibliográficos', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        TextFormField(controller: isbn, enabled: !consultando && !salvando,
+          decoration: InputDecoration(labelText: 'ISBN', suffixIcon: IconButton(
+            tooltip: 'Ler ISBN pela câmera', icon: const Icon(Icons.qr_code_scanner),
+            onPressed: consultando || salvando ? null : lerIsbn))),
+        OutlinedButton.icon(onPressed: consultando || salvando ? null : () => consultar(true),
+          icon: const Icon(Icons.search), label: const Text('Buscar livro')),
+        TextFormField(controller: doi, enabled: !consultando && !salvando,
+          decoration: const InputDecoration(labelText: 'DOI')),
+        OutlinedButton.icon(onPressed: consultando || salvando ? null : () => consultar(false),
+          icon: const Icon(Icons.search), label: const Text('Buscar DOI')),
+        const Text('Consulta online opcional. O cadastro manual funciona offline.'),
+        if (consultando) const LinearProgressIndicator(),
+        if (bibliografia != null) Text('Dados de ${bibliografia!.fonte} selecionados'),
+        const SizedBox(height: 18),
         TextFormField(controller: titulo, decoration: const InputDecoration(labelText: 'Título'),
           maxLength: 500, validator: (v) => (v ?? '').trim().isEmpty ? 'Informe o título' : null),
         const SizedBox(height: 12),
         TextFormField(controller: url, keyboardType: TextInputType.url,
           decoration: const InputDecoration(labelText: 'URL')),
         const SizedBox(height: 12),
-        DropdownButtonFormField<TipoItem>(initialValue: tipo,
+        DropdownButtonFormField<TipoItem>(key: ValueKey(tipo), initialValue: tipo,
           decoration: const InputDecoration(labelText: 'Tipo'),
           items: TipoItem.values.map((v) => DropdownMenuItem(value: v, child: Text(v.rotulo))).toList(),
           onChanged: (v) => setState(() => tipo = v ?? tipo)),
@@ -332,7 +444,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
         const SizedBox(height: 18),
         Text('Progresso', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(initialValue: medida,
+        DropdownButtonFormField<String>(key: ValueKey(medida), initialValue: medida,
           decoration: const InputDecoration(labelText: 'Medida'),
           items: medidas.entries.map((v) => DropdownMenuItem(value: v.key, child: Text(v.value))).toList(),
           onChanged: (v) => setState(() { medida = v ?? ''; if (medida == 'percentual') total.text = '100'; })),
@@ -348,12 +460,6 @@ class _EditorItemState extends ConsumerState<EditorItem> {
         const SizedBox(height: 18),
         TextFormField(controller: notas, minLines: 4, maxLines: 10,
           decoration: const InputDecoration(labelText: 'Anotações', alignLabelWithHint: true)),
-        const SizedBox(height: 18),
-        Text('Identificadores opcionais', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 10),
-        TextFormField(controller: doi, decoration: const InputDecoration(labelText: 'DOI')),
-        const SizedBox(height: 12),
-        TextFormField(controller: isbn, decoration: const InputDecoration(labelText: 'ISBN')),
 
       ],
     ))),

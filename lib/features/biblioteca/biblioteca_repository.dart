@@ -32,6 +32,8 @@ class BibliotecaRepository {
     int? total,
     String medida = '',
     bool? producao,
+    int? anoBibliografico,
+    Map<String, dynamic>? metadadosBibliograficos,
   }) async {
     titulo = titulo.trim();
     if (titulo.isEmpty || titulo.length > 500) {
@@ -65,6 +67,7 @@ class BibliotecaRepository {
         status: Value(status.codigo), notas: Value(notas), doi: Value(doiLimpo),
         isbn: Value(isbnLimpo), url: Value(url), posicao: Value(progresso.posicao),
         total: Value(progresso.total), medida: Value(medida),
+        ano: anoBibliografico != null && existing?.ano == null ? Value(anoBibliografico) : const Value.absent(),
         iniciadoEm: Value(progresso.iniciadoEm), concluidoEm: Value(progresso.concluidoEm),
         producao: producao == null ? const Value.absent() : Value(producao),
         criadoEm: existing == null ? Value(agora.toUtc()) : const Value.absent(),
@@ -81,6 +84,21 @@ class BibliotecaRepository {
         await db.into(db.itens).insert(dados);
       } else {
         await (db.update(db.itens)..where((t) => t.id.equals(itemId))).write(dados);
+      }
+      if (metadadosBibliograficos != null && metadadosBibliograficos.isNotEmpty) {
+        final r = await db.select(db.dadosWeb).getSingleOrNull();
+        final extras = r == null ? <String, dynamic>{} : jsonDecode(r.json) as Map<String, dynamic>;
+        final itens = extras['itens'] is Map<String, dynamic> ? extras['itens'] as Map<String, dynamic> : <String, dynamic>{};
+        final meta = itens[itemId] is Map<String, dynamic> ? itens[itemId] as Map<String, dynamic> : <String, dynamic>{};
+        for (final entry in metadadosBibliograficos.entries) {
+          if (meta[entry.key] == null || meta[entry.key] == '' || (meta[entry.key] is List && (meta[entry.key] as List).isEmpty)) {
+            meta[entry.key] = entry.value;
+          }
+        }
+        itens[itemId] = meta;
+        extras['itens'] = itens;
+        await db.into(db.dadosWeb).insertOnConflictUpdate(DadosWebCompanion.insert(
+          id: const Value(1), json: jsonEncode(extras)));
       }
       return itemId;
     });

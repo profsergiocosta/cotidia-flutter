@@ -29,9 +29,11 @@ ET.register_namespace('android', ns)
 a = lambda name: f'{{{ns}}}{name}'
 root = ET.fromstring(s, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)))
 app = root.find('application')
-permission = 'android.permission.POST_NOTIFICATIONS'
-if not any(x.get(a('name')) == permission for x in root.findall('uses-permission')):
-    root.insert(list(root).index(app), ET.Element('uses-permission', {a('name'): permission}))
+for permission in ['android.permission.POST_NOTIFICATIONS', 'android.permission.INTERNET', 'android.permission.CAMERA']:
+    if not any(x.get(a('name')) == permission for x in root.findall('uses-permission')):
+        root.insert(list(root).index(app), ET.Element('uses-permission', {a('name'): permission}))
+if not any(x.get(a('name')) == 'android.hardware.camera' for x in root.findall('uses-feature')):
+    root.insert(list(root).index(app), ET.Element('uses-feature', {a('name'): 'android.hardware.camera', a('required'): 'false'}))
 main = next(x for x in app.findall('activity') if x.get(a('name')) == '.MainActivity')
 actions = ['android.intent.action.SEND', 'android.intent.action.PROCESS_TEXT']
 for intent_filter in main.findall('intent-filter'):
