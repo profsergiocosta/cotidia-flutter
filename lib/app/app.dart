@@ -80,8 +80,19 @@ class _HomeShellState extends ConsumerState<HomeShell> with SingleTickerProvider
     appBar: AppBar(
       title: index == 0 ? const MarcaCotidia() : Text(['Cotidia', 'Biblioteca', 'Caderno', 'Progresso'][index]),
       actions: [
-        if (index <= 1) IconButton(tooltip: 'Novo item',
+        if (index == 0) IconButton(tooltip: 'Novo item',
           onPressed: () => abrirEditor(context), icon: const Icon(Icons.add_rounded)),
+        if (index == 1) PopupMenuButton<String>(
+          tooltip: 'Adicionar à biblioteca', icon: const Icon(Icons.add_rounded),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'item', child: ListTile(leading: Icon(Icons.add), title: Text('Novo item'))),
+            PopupMenuItem(value: 'bibliografia', child: ListTile(leading: Icon(Icons.upload_file), title: Text('Importar bibliografia'))),
+          ],
+          onSelected: (opcao) {
+            if (opcao == 'item') abrirEditor(context);
+            if (opcao == 'bibliografia') Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const PortabilidadeScreen(somenteBibliografia: true)));
+          }),
         PopupMenuButton<String>(tooltip: 'Mais opções', onSelected: (opcao) {
           if (opcao == 'dados') {
             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PortabilidadeScreen()));
