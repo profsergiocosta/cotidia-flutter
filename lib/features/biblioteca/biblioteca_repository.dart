@@ -5,6 +5,7 @@ import '../../core/database/app_database.dart';
 import 'regras_item.dart';
 import 'referencias_repository.dart';
 import 'topicos_itens.dart';
+import 'metadados_bibliograficos.dart';
 
 class BibliotecaRepository {
   BibliotecaRepository(this.db, {DateTime Function()? clock})
@@ -27,6 +28,17 @@ class BibliotecaRepository {
   Future<List<String>> topicosDoItem(String id) async =>
     lerTopicosItens((await db.select(db.dadosWeb).getSingleOrNull())?.json)[id] ?? [];
 
+  Map<String,dynamic> _metadadosItem(String? json, String id) {
+    final extras = json == null ? <String,dynamic>{} : objetoMeta(jsonDecode(json));
+    return Map<String,dynamic>.of(objetoMeta(objetoMeta(extras['itens'])[id]));
+  }
+
+  Future<Map<String,dynamic>> metadadosDoItem(String id) async =>
+    _metadadosItem((await db.select(db.dadosWeb).getSingleOrNull())?.json,id);
+
+  Stream<Map<String,dynamic>> observarMetadados(String id) => db.select(db.dadosWeb)
+    .watchSingleOrNull().map((r) => _metadadosItem(r?.json,id));
+
   Future<String> salvar({
     String? id,
     required String titulo,
@@ -42,11 +54,13 @@ class BibliotecaRepository {
     bool? producao,
     int? anoBibliografico,
     Map<String, dynamic>? metadadosBibliograficos,
+    Map<String, dynamic> metadadosManuais = const {},
     List<Map<String, dynamic>>? referenciasCrossref,
     List<String>? topicos,
     int? metaSemanal,
     bool alterarMetaSemanal = false,
   }) async {
+    validarEdicaoMeta(metadadosManuais);
     titulo = titulo.trim();
     if (titulo.isEmpty || titulo.length > 500) {
       throw const FormatException('Informe um título de até 500 caracteres.');
@@ -83,7 +97,9 @@ class BibliotecaRepository {
         status: Value(status.codigo), notas: Value(notas), doi: Value(doiLimpo),
         isbn: Value(isbnLimpo), url: Value(url), posicao: Value(progresso.posicao),
         total: Value(progresso.total), medida: Value(medida),
-        ano: anoBibliografico != null && existing?.ano == null ? Value(anoBibliografico) : const Value.absent(),
+        ano: metadadosManuais.containsKey('ano') ? Value(metadadosManuais['ano'] as int?) :
+          (anoBibliografico != null && existing?.ano == null ? Value(anoBibliografico) : const Value.absent()),
+        grau: metadadosManuais.containsKey('grau') ? Value(metadadosManuais['grau'] as String? ?? '') : const Value.absent(),
         iniciadoEm: Value(progresso.iniciadoEm), concluidoEm: Value(progresso.concluidoEm),
         producao: producao == null ? const Value.absent() : Value(producao),
         metaSemanal: alterarMetaSemanal || metaSemanal != null ? Value(metaSemanal) : const Value.absent(),
@@ -102,18 +118,14 @@ class BibliotecaRepository {
       } else {
         await (db.update(db.itens)..where((t) => t.id.equals(itemId))).write(dados);
       }
-      if (tags != null || metadadosBibliograficos != null || referenciasCrossref != null ||
+      if (tags != null || metadadosBibliograficos != null || metadadosManuais.keys.any(camposMeta.contains) || referenciasCrossref != null ||
           (existing != null && existing.doi != doiLimpo)) {
         final r = await db.select(db.dadosWeb).getSingleOrNull();
         final extras = r == null ? <String, dynamic>{} : jsonDecode(r.json) as Map<String, dynamic>;
         final itens = extras['itens'] is Map<String, dynamic> ? extras['itens'] as Map<String, dynamic> : <String, dynamic>{};
         final meta = itens[itemId] is Map<String, dynamic> ? itens[itemId] as Map<String, dynamic> : <String, dynamic>{};
-        for (final entry in (metadadosBibliograficos ?? <String, dynamic>{}).entries) {
-          if (meta[entry.key] == null || meta[entry.key] == '' || (meta[entry.key] is List && (meta[entry.key] as List).isEmpty)) {
-            meta[entry.key] = entry.value;
-          }
-        }
-        itens[itemId] = meta;
+        itens[itemId] = aplicarEdicaoMeta(preencherMetadados(meta, metadadosBibliograficos ?? const {}),
+          {for (final e in metadadosManuais.entries) if (camposMeta.contains(e.key)) e.key:e.value});
         extras['itens'] = itens;
         if (tags != null) {
           final registros = extras['registros'] is Map<String, dynamic>

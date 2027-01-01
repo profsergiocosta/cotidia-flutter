@@ -9,6 +9,8 @@ import '../../core/database/app_database.dart';
 import 'regras_item.dart';
 import 'topicos_itens.dart';
 import 'cadastro_tipo.dart';
+import 'editor_metadados.dart';
+import 'metadados_bibliograficos.dart';
 import 'link_item.dart';
 import 'visualizacoes.dart';
 import 'editar_capa.dart';
@@ -313,6 +315,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
   bool salvando = false;
   bool consultando = false;
   DadosBibliograficos? bibliografia;
+  Map<String,dynamic> metadadosManuais = {};
   Uint8List? capaConsultada;
   String? identificadorConsultado;
   bool consultaIsbn = false;
@@ -371,7 +374,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
   }
 
   bool temAlteracao(){
-    if (bibliografia != null || novoTopico.text.trim().isNotEmpty ||
+    if (bibliografia != null || metadadosManuais.isNotEmpty || novoTopico.text.trim().isNotEmpty ||
         topicos.join('\n') != topicosIniciais.join('\n')) {
       return true;
     }
@@ -461,13 +464,40 @@ class _EditorItemState extends ConsumerState<EditorItem> {
     }
   }
 
+  DadosBibliograficos? _consultaAtual() {
+    if (bibliografia == null) return null;
+    try {
+      final atual = consultaIsbn ? normalizarIsbn(isbn.text) : normalizarDoi(doi.text);
+      return atual == identificadorConsultado ? bibliografia : null;
+    } on FormatException { return null; }
+  }
+
+  Future<void> _editarMetadados() async {
+    if (consultando || salvando) return;
+    setState(() => consultando = true);
+    try {
+      final i = widget.item;
+      final base = i == null ? <String,dynamic>{} :
+        await ref.read(bibliotecaProvider).metadadosDoItem(i.id);
+      if (!mounted) return;
+      final dados = _consultaAtual();
+      final atual = aplicarEdicaoMeta(preencherMetadados({
+        ...base,'ano':i?.ano,'grau':i?.grau??'',
+      },{...?dados?.metadados,if(dados?.ano != null) 'ano':dados!.ano}),metadadosManuais);
+      final patch = await Navigator.of(context).push<Map<String,dynamic>>(MaterialPageRoute(
+        builder:(_) => EditorMetadados(tipo:tipo,dados:atual)));
+      if (mounted && patch != null) setState(() => metadadosManuais = {...metadadosManuais,...patch});
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('Não foi possível abrir os dados bibliográficos.')));
+    } finally { if (mounted) setState(() => consultando = false); }
+  }
+
   Future<void> salvar() async {
     if (!tipoEscolhido || consultando || carregandoTopicos || !form.currentState!.validate()) return;
     setState(() => salvando = true);
     try {
-      final dados = bibliografia != null &&
-        (consultaIsbn ? normalizarIsbn(isbn.text) : normalizarDoi(doi.text)) == identificadorConsultado
-        ? bibliografia : null;
+      final dados = _consultaAtual();
       final id = await ref.read(bibliotecaProvider).salvar(id: widget.item?.id, titulo: titulo.text,
         tipo: tipo, status: status, notas: notas.text, doi: doi.text, isbn: isbn.text,
         url: url.text, posicao: int.tryParse(posicao.text.trim()),
@@ -475,6 +505,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
         producao: widget.item == null ? novaProducao : null,
         metaSemanal: metaSemanal, alterarMetaSemanal: metaSemanal != widget.item?.metaSemanal,
         anoBibliografico: dados?.ano, metadadosBibliograficos: dados?.metadados,
+        metadadosManuais:metadadosManuais,
         referenciasCrossref: dados?.referencias,
         topicos: topicosIndisponiveis || (novoTopico.text.trim().isEmpty &&
           topicos.join('\n') == topicosIniciais.join('\n')) ? null :
@@ -620,6 +651,13 @@ class _EditorItemState extends ConsumerState<EditorItem> {
               if (!mostraIsbn(tipo) && (isbn.text.isNotEmpty || tipo == TipoItem.artigo)) _isbn(),
               if (!mostraDoi(tipo) && (doi.text.isNotEmpty || tipo == TipoItem.livro)) _doi(),
             ]),
+        const SizedBox(height: 8),
+        ListTile(contentPadding:EdgeInsets.zero,
+          leading:const Icon(Icons.description_outlined),
+          title:Text(tipo == TipoItem.pratica ? 'Detalhes opcionais' : 'Dados bibliográficos'),
+          subtitle:metadadosManuais.isNotEmpty?const Text('Alterações para salvar'):null,
+          trailing:const Icon(Icons.chevron_right),
+          onTap:consultando||salvando?null:_editarMetadados),
         const SizedBox(height: 12),
         DropdownButtonFormField<StatusItem>(initialValue: status,
           decoration: const InputDecoration(labelText: 'Status'),
@@ -744,6 +782,7 @@ class DetalheItem extends ConsumerWidget {
           Padding(padding: const EdgeInsets.only(bottom: 8), child: Wrap(spacing: 6, runSpacing: 3,
             children: [for (final t in ref.watch(topicosItensProvider).value![id]!)
               Chip(label: Text(t))])),
+        _ResumoDadosBibliograficos(item:i),
         ControleProducao(item: i),
         if (frac != null) ...[
           const SizedBox(height: 16),
@@ -785,6 +824,33 @@ class DetalheItem extends ConsumerWidget {
       ]))])));
     },
   );
+}
+
+final _metadadosItemProvider = StreamProvider.autoDispose.family<Map<String,dynamic>,String>((ref,id) =>
+  ref.watch(bibliotecaProvider).observarMetadados(id));
+
+class _ResumoDadosBibliograficos extends ConsumerWidget {
+  const _ResumoDadosBibliograficos({required this.item});
+  final ItemLocal item;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dados = ref.watch(_metadadosItemProvider(item.id)).value;
+    if(dados == null) return const SizedBox.shrink();
+    final autores = autoresMeta(dados['autores']).map(nomeAutor).where((n)=>n.isNotEmpty).join(', ');
+    final linhas = [
+      if(autores.isNotEmpty) autores,
+      if(nomeVeiculo(dados['onde']).isNotEmpty) nomeVeiculo(dados['onde']),
+      if(nomeVeiculo(dados['editora']).isNotEmpty) 'Editora: ${nomeVeiculo(dados['editora'])}',
+      if(textoMeta(dados['titulo_obra']).isNotEmpty) 'Obra: ${dados['titulo_obra']}',
+      if(item.grau.isNotEmpty) 'Grau: ${item.grau}',
+      for(final e in const {'volume':'Volume','numero':'Número','paginas':'Páginas','edicao':'Edição','paginas_total':'Total de páginas'}.entries)
+        if(textoMeta(dados[e.key]).isNotEmpty) '${e.value}: ${dados[e.key]}',
+    ];
+    if(linhas.isEmpty) return const SizedBox.shrink();
+    return ExpansionTile(tilePadding:EdgeInsets.zero,title:const Text('Dados bibliográficos'),
+      subtitle:autores.isEmpty?null:Text(autores,maxLines:2,overflow:TextOverflow.ellipsis),
+      children:[Align(alignment:Alignment.centerLeft,child:SelectableText(linhas.join('\n')))]);
+  }
 }
 
 /// O detalhe é um resumo: a tela dedicada mantém acesso a todas as sessões.
