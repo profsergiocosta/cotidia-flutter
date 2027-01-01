@@ -1,5 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:drift/native.dart';
+import 'package:cotidia/features/biblioteca/biblioteca_repository.dart';
+import 'package:cotidia/features/producoes/producoes_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cotidia/app/app.dart';
@@ -29,6 +32,13 @@ Future<void> montar(WidgetTester tester,Widget tela,List<SessaoLocal> sessoes)as
     cronometroProvider.overrideWith((ref)=>Stream<CronometroLocal?>.value(null)),
   ],child:MaterialApp(home:Scaffold(body:tela))));
   await tester.pumpAndSettle();
+}
+
+class _BibliotecaDetalheTeste extends BibliotecaRepository {
+  _BibliotecaDetalheTeste(super.db);
+
+  @override
+  Stream<Map<String, dynamic>> observarMetadados(String id) => Stream.value({});
 }
 
 void main(){
@@ -110,5 +120,51 @@ void main(){
     await tester.scrollUntilVisible(find.textContaining('Nota 0'),300,scrollable:find.byType(Scrollable).first);
     expect(find.textContaining('Nota 0'),findsOneWidget);
     expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('detalhe separa ações, histórico e referências sem perder controles',(tester)async{
+    await tester.binding.setSurfaceSize(const Size(420, 1000));
+    addTearDown(()=>tester.binding.setSurfaceSize(null));
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final item = material('a','Livro A');
+    final sessoes = [for(var n=1;n<=7;n++)sessao(n,'2026-12-0$n')];
+    await tester.pumpWidget(ProviderScope(overrides:[
+      bibliotecaProvider.overrideWithValue(_BibliotecaDetalheTeste(db)),
+      itemProvider('a').overrideWith((ref)=>Stream.value(item)),
+      sessoesProvider('a').overrideWith((ref)=>Stream.value(sessoes)),
+      todasSessoesProvider.overrideWith((ref)=>Stream.value(sessoes)),
+      cronometroProvider.overrideWith((ref)=>Stream<CronometroLocal?>.value(null)),
+      topicosItensProvider.overrideWith((ref)=>Stream.value({'a':['dados']})),
+      itensProvider(false).overrideWith((ref)=>Stream.value([item])),
+      itensProvider(true).overrideWith((ref)=>Stream.value([])),
+      referenciasProvider.overrideWith((ref)=>Stream.value([])),
+      consultasProvider.overrideWith((ref)=>Stream.value([])),
+      dadosProducaoProvider.overrideWith((ref)=>Stream.value(DadosProducao({}))),
+      diaAtualProvider.overrideWith((ref)=>Stream.value(DateTime(2026,12,29))),
+    ], child:const MaterialApp(home:DetalheItem(id:'a'))));
+    await tester.pumpAndSettle();
+    expect(find.text('Começar'),findsOneWidget);
+    expect(find.text('Registrar sessão'),findsOneWidget);
+    expect(find.text('Caderno e cartões'),findsOneWidget);
+    expect(find.text('Nota 7'),findsNothing);
+    await tester.tap(find.text('7 sessões · 1h 10min'));
+    await tester.pumpAndSettle();
+    expect(find.text('Últimas 5 sessões de 7'),findsOneWidget);
+    expect(find.text('Nota 7'),findsOneWidget);
+    expect(find.text('Nota 1'),findsNothing);
+    await tester.tap(find.widgetWithText(Tab,'Referências'));
+    await tester.pumpAndSettle();
+    expect(find.text('Consultas de estudo'),findsOneWidget);
+    expect(find.widgetWithText(ListTile,'Referências'),findsOneWidget);
+    await tester.tap(find.widgetWithText(Tab,'Resumo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Organização'));
+    await tester.pumpAndSettle();
+    expect(find.text('Alterar capa'),findsOneWidget);
+    expect(find.text('Adicionar à coleção'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
   });
 }
