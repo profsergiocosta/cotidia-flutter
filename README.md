@@ -50,6 +50,19 @@ O Coti·dia não nasceu para agradar a todos. Nasceu para atender às minhas pr�
 necessidades. Quero simplesmente compartilhar algo que me é útil e que, talvez,
 também seja útil para outras pessoas.
 
+## Variante Dev (Android)
+
+O CI de `feature/bibliografia-prazos` gera o **Coti·dia Dev**, com `applicationId` `org.lambdageo.cotidia.dev`, ícone âmbar e armazenamento separado. Instala ao lado do aplicativo oficial sem atualizá-lo. Baixe o artefato `cotidia-dev-1.1.0-teste-assinado` do GitHub Actions (chave permanente de testes, quando configurada). Não publique esse APK na Play Console. Se não houver assinatura permanente, a compilação debug pode exigir instalação nova em futuros builds; exporte o ZIP antes de desinstalar somente o Dev.
+
+Para testar localmente:
+
+```bash
+COTIDIA_VARIANTE=dev bash scripts/bootstrap.sh
+flutter run --dart-define=COTIDIA_DEV=true
+```
+
+Para retornar ao identificador de distribuição, execute `bash scripts/bootstrap.sh` sem a variável. O bootstrap mantém o namespace Kotlin e altera somente o ID de instalação e a identidade visual. A compilação oficial não usa a variante Dev.
+
 ## Desenvolvimento 1.1.0 (branch de teste)
 
 - Busca opcional de ISBN (Open Library, com fallback para Google Books) e DOI (Crossref), com prévia antes de preencher o cadastro.

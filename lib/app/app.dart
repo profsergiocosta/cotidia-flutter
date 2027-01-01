@@ -26,13 +26,14 @@ import '../features/ajuda/guia_primeiros_passos.dart';
 import '../features/ajuda/sobre_cotidia.dart';
 import '../core/ui/identidade.dart';
 import '../core/ui/aparencia.dart';
+import '../core/ui/mensagem_cotidia.dart';
 
 class CotidiaApp extends ConsumerWidget {
   const CotidiaApp({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'Cotidia',
+    title: nomeCotidia,
     locale: const Locale('pt', 'BR'),
     supportedLocales: const [Locale('pt', 'BR')],
     // ignore: deprecated_member_use

@@ -9,6 +9,8 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      COTIDIA_VARIANTE: ${{ github.ref == 'refs/heads/main' && 'oficial' || 'dev' }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -18,20 +20,37 @@ jobs:
       - run: bash scripts/bootstrap.sh
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --debug
+      - name: Compilar APK da variante
+        run: |
+          dev=false
+          if [[ "$COTIDIA_VARIANTE" == dev ]]; then dev=true; fi
+          flutter build apk --debug --dart-define=COTIDIA_DEV=$dev
       - name: Nomear APK de depuração
         id: apk
         run: |
           version=$(sed -n 's/^version: //p' pubspec.yaml | cut -d+ -f1)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          cp build/app/outputs/flutter-apk/app-debug.apk "cotidia-${version}-debug.apk"
+          prefix=cotidia
+          expected=org.lambdageo.cotidia
+          if [[ "$COTIDIA_VARIANTE" == dev ]]; then
+            prefix=cotidia-dev
+            expected=org.lambdageo.cotidia.dev
+          fi
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK não encontrado}}"
+          aapt=$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -n 1)
+          actual=$("$aapt" dump badging build/app/outputs/flutter-apk/app-debug.apk | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          echo "ID esperado: $expected; compilado: $actual"
+          test "$actual" = "$expected"
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+          cp build/app/outputs/flutter-apk/app-debug.apk "${prefix}-${version}-debug.apk"
       - name: Assinar APK de teste com chave permanente
         id: assinatura
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/bibliografia-prazos') && github.event_name != 'pull_request'
         env:
           COTIDIA_TEST_KEYSTORE: ${{ secrets.COTIDIA_TEST_KEYSTORE }}
           COTIDIA_TEST_PASSWORD: ${{ secrets.COTIDIA_TEST_PASSWORD }}
           VERSION: ${{ steps.apk.outputs.version }}
+          APK_PREFIX: ${{ steps.apk.outputs.prefix }}
         run: |
           set -euo pipefail
           if [[ -z "$COTIDIA_TEST_KEYSTORE" && -z "$COTIDIA_TEST_PASSWORD" ]]; then
@@ -50,7 +69,7 @@ jobs:
           sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK não encontrado}}"
           apksigner=$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)
           test -x "$apksigner"
-          output="cotidia-${VERSION}-teste-assinado.apk"
+          output="${APK_PREFIX}-${VERSION}-teste-assinado.apk"
           "$apksigner" sign --ks "$keyfile" --ks-type PKCS12 \
             --ks-key-alias cotidia-test --ks-pass env:COTIDIA_TEST_PASSWORD \
             --key-pass env:COTIDIA_TEST_PASSWORD --out "$output" \
@@ -60,10 +79,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.assinatura.outputs.signed == 'true'
         with:
-          name: cotidia-${{ steps.apk.outputs.version }}-teste-assinado
-          path: cotidia-${{ steps.apk.outputs.version }}-teste-assinado.apk
+          name: ${{ steps.apk.outputs.prefix }}-${{ steps.apk.outputs.version }}-teste-assinado
+          path: ${{ steps.apk.outputs.prefix }}-${{ steps.apk.outputs.version }}-teste-assinado.apk
       - uses: actions/upload-artifact@v4
         if: steps.assinatura.outputs.signed != 'true'
         with:
-          name: cotidia-${{ steps.apk.outputs.version }}-debug
-          path: cotidia-${{ steps.apk.outputs.version }}-debug.apk
+          name: ${{ steps.apk.outputs.prefix }}-${{ steps.apk.outputs.version }}-debug
+          path: ${{ steps.apk.outputs.prefix }}-${{ steps.apk.outputs.version }}-debug.apk
