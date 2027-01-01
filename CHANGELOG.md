@@ -2,6 +2,8 @@
 
 ## 1.2.0 — em desenvolvimento (branch de paridade acadêmica)
 
+- UX do Início: resumo semanal, hábitos, continuidade dos estudos, caderno e próximos prazos, nessa ordem. O lembrete de backup permanece disponível ao final; guia de primeiros passos preservado.
+
 - Importação local BibTeX e RIS: prévia selecionável, avisos de leitura, deduplicação por DOI/ISBN e possíveis homônimos, conferência transacional; não sobrescreve itens existentes. Suporta campos bibliográficos comuns, sem importar anexos nem referências citadas automaticamente.
 
 - Edição manual dos dados bibliográficos: autoria ordenada, ORCID, ano, publicação, editora, título de obra, volume, número, páginas, edição e grau. Campos adaptados ao tipo; edição explícita prevalece sobre consultas que apenas preenchem campos vazios. Compatível com JSON/ZIP Django, sem migração de banco.
