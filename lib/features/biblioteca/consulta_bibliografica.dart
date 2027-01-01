@@ -40,7 +40,9 @@ Uri? _capa(dynamic v) {
   final uri = Uri.tryParse(_texto(v, 2000));
   if (uri == null || !['http', 'https'].contains(uri.scheme) ||
       !['covers.openlibrary.org', 'books.google.com', 'books.googleusercontent.com'].contains(uri.host) ||
-      uri.userInfo.isNotEmpty || uri.hasPort) return null;
+      uri.userInfo.isNotEmpty || uri.hasPort) {
+    return null;
+  }
   return uri.replace(scheme: 'https');
 }
 
@@ -62,7 +64,7 @@ DadosBibliograficos? lerOpenLibrary(Map<String, dynamic> json, String isbn) {
     capa: _capa(cover['large'] ?? cover['medium'] ?? cover['small']),
     metadados: {if (autores.isNotEmpty) 'autores': autores,
       if (editora.isNotEmpty) 'editora': _veiculo(editora, 'editora'),
-      if (paginas != null) 'paginas_total': paginas});
+      'paginas_total': ?paginas});
 }
 
 DadosBibliograficos? lerGoogleBooks(Map<String, dynamic> json, String isbn) {
@@ -85,7 +87,7 @@ DadosBibliograficos? lerGoogleBooks(Map<String, dynamic> json, String isbn) {
       capa: _capa(imagens['thumbnail'] ?? imagens['smallThumbnail']),
       metadados: {if (autores.isNotEmpty) 'autores': autores,
         if (editora.isNotEmpty) 'editora': _veiculo(editora, 'editora'),
-        if (paginas != null) 'paginas_total': paginas});
+        'paginas_total': ?paginas});
   }
   return null;
 }

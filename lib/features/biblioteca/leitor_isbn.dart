@@ -1,10 +1,13 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'regras_item.dart';
 
 String? isbnDaCamera(String? raw) {
   if (raw == null || !(raw.startsWith('978') || raw.startsWith('979')) ||
-      raw.length != 13) return null;
+      raw.length != 13) {
+    return null;
+  }
   try { return normalizarIsbn(raw); } on FormatException { return null; }
 }
 

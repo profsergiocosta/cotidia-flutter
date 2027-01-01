@@ -346,13 +346,17 @@ class _EditorItemState extends ConsumerState<EditorItem> {
           if (bytes == null) throw const FormatException('Capa indisponível.');
           setState(() => capaConsultada = bytes);
         } catch (_) {
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Dados preenchidos; não foi possível baixar a capa.')));
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Dados preenchidos; não foi possível baixar a capa.')));
+          }
         }
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-        e is FormatException ? e.message : 'Não foi possível consultar. Confira a conexão ou cadastre manualmente.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+          e is FormatException ? e.message : 'Não foi possível consultar. Confira a conexão ou cadastre manualmente.')));
+      }
     } finally {
       if (mounted) setState(() => consultando = false);
     }
@@ -377,8 +381,10 @@ class _EditorItemState extends ConsumerState<EditorItem> {
             await CapasLocais.instancia.salvar(id, capaConsultada!);
           }
         } catch (_) {
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Item salvo; não foi possível guardar a capa.')));
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Item salvo; não foi possível guardar a capa.')));
+          }
         }
       }
       if (mounted) Navigator.of(context).pop();
