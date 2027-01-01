@@ -338,10 +338,11 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
 }
 
 class EditorItem extends ConsumerStatefulWidget {
-  const EditorItem({super.key, this.item, this.novaProducao = false, this.tituloInicial='', this.urlInicial='', this.doiInicial=''});
+  const EditorItem({super.key, this.item, this.novaProducao = false, this.tituloInicial='', this.urlInicial='', this.doiInicial='', this.isbnInicial='', this.notasIniciais='', this.escolherTipoInicial=false});
   final ItemLocal? item;
   final bool novaProducao;
-  final String tituloInicial,urlInicial,doiInicial;
+  final String tituloInicial,urlInicial,doiInicial,isbnInicial,notasIniciais;
+  final bool escolherTipoInicial;
   @override
   ConsumerState<EditorItem> createState() => _EditorItemState();
 }
@@ -374,14 +375,14 @@ class _EditorItemState extends ConsumerState<EditorItem> {
     final i = widget.item;
     novaProducao = widget.novaProducao;
     titulo = TextEditingController(text: i?.titulo??widget.tituloInicial);
-    notas = TextEditingController(text: i?.notas);
+    notas = TextEditingController(text: i?.notas??widget.notasIniciais);
     doi = TextEditingController(text: i?.doi ?? widget.doiInicial);
-    isbn = TextEditingController(text: i?.isbn);
+    isbn = TextEditingController(text: i?.isbn??widget.isbnInicial);
     url = TextEditingController(text: i?.url??widget.urlInicial);
     posicao = TextEditingController(text: i?.posicao?.toString());
     total = TextEditingController(text: i?.total?.toString());
-    tipo = i == null ? (widget.doiInicial.isNotEmpty ? TipoItem.artigo : widget.urlInicial.isEmpty?TipoItem.livro:TipoItem.outro) : TipoItem.values.byName(i.tipo);
-    tipoEscolhido = i != null || widget.doiInicial.isNotEmpty || widget.urlInicial.isNotEmpty || widget.tituloInicial.isNotEmpty;
+    tipo = i == null ? (widget.doiInicial.isNotEmpty ? TipoItem.artigo : widget.isbnInicial.isNotEmpty || widget.urlInicial.isEmpty?TipoItem.livro:TipoItem.outro) : TipoItem.values.byName(i.tipo);
+    tipoEscolhido = i != null || (!widget.escolherTipoInicial && (widget.doiInicial.isNotEmpty || widget.isbnInicial.isNotEmpty || widget.urlInicial.isNotEmpty || widget.tituloInicial.isNotEmpty));
     metaSemanal = i?.metaSemanal;
     status = i == null ? StatusItem.queroEstudar : StatusItem.fromCode(i.status);
     medida = i?.medida ?? medidaSugerida(tipo);
@@ -629,6 +630,8 @@ class _EditorItemState extends ConsumerState<EditorItem> {
       body: SafeArea(top: false, child: LayoutBuilder(builder: (context, limites) =>
         ListView(padding: margemEditor, children: [
           Text('O que você quer adicionar?', style: Theme.of(context).textTheme.headlineSmall),
+          if (titulo.text.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8),
+            child: Text(titulo.text, maxLines: 3, overflow: TextOverflow.ellipsis)),
           const SizedBox(height: 16),
           GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -666,7 +669,10 @@ class _EditorItemState extends ConsumerState<EditorItem> {
 
   @override
   Widget build(BuildContext context) {
-    if (!tipoEscolhido) return _seletorInicial();
+    if (!tipoEscolhido) {
+      return widget.escolherTipoInicial ? ProtegerRascunho(campos:[titulo,notas],temAlteracao:temAlteracao,
+        child:_seletorInicial()) : _seletorInicial();
+    }
     return ProtegerRascunho(
     campos:[titulo,notas,doi,isbn,url,posicao,total,novoTopico],temAlteracao:temAlteracao,
     ocupado:salvando||consultando,child:Scaffold(
