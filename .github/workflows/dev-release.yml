@@ -1,0 +1,103 @@
+name: APK Dev release assinado
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/paridade-academica]
+    paths:
+      - 'pubspec.yaml'
+      - '.github/workflows/dev-release.yml'
+      - 'scripts/configurar_assinatura_release.py'
+      - 'scripts/bootstrap.sh'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      COTIDIA_VARIANTE: dev
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.4"
+          channel: stable
+      - run: bash scripts/bootstrap.sh
+      - run: flutter analyze
+      - run: flutter test
+      - name: Compilar e assinar APK Dev release
+        id: package
+        env:
+          COTIDIA_TEST_KEYSTORE: ${{ secrets.COTIDIA_TEST_KEYSTORE }}
+          COTIDIA_TEST_PASSWORD: ${{ secrets.COTIDIA_TEST_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$COTIDIA_TEST_KEYSTORE" && test -n "$COTIDIA_TEST_PASSWORD"
+          umask 077
+          export COTIDIA_RELEASE_KEYSTORE=$(mktemp "$RUNNER_TEMP/cotidia-dev.XXXXXX.p12")
+          trap 'rm -f "$COTIDIA_RELEASE_KEYSTORE"' EXIT
+          printf '%s' "$COTIDIA_TEST_KEYSTORE" | base64 --decode > "$COTIDIA_RELEASE_KEYSTORE"
+          expected=$(keytool -exportcert -keystore "$COTIDIA_RELEASE_KEYSTORE" -storetype PKCS12 -alias cotidia-test -storepass:env COTIDIA_TEST_PASSWORD | sha256sum | cut -d' ' -f1)
+          python3 scripts/configurar_assinatura_release.py
+          flutter build apk --release --dart-define=COTIDIA_DEV=true
+          version=$(sed -n 's/^version: //p' pubspec.yaml | cut -d+ -f1)
+          code=$(sed -n 's/^version: //p' pubspec.yaml | cut -d+ -f2)
+          mkdir -p dev-release-output
+          apk="dev-release-output/cotidia-dev-${version}-release-assinado.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK ausente}}"
+          signer=$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -1)
+          aapt=$(find "$sdk/build-tools" -type f -name aapt | sort -V | tail -1)
+          "$signer" verify --verbose --print-certs "$apk" | tee dev-release-output/assinatura.txt
+          actual=$(sed -nE 's/^.*certificate SHA-256 digest: ([[:xdigit:]]{64})$/\1/p' dev-release-output/assinatura.txt | tr 'A-F' 'a-f' | sort -u)
+          test "$expected" = "$actual"
+          "$aapt" dump badging "$apk" | tee dev-release-output/badging.txt
+          grep -q "package: name='org.lambdageo.cotidia.dev'" dev-release-output/badging.txt
+          grep -q "versionName='${version}'" dev-release-output/badging.txt
+          grep -q "versionCode='${code}'" dev-release-output/badging.txt
+          grep -q "arm64-v8a" dev-release-output/badging.txt
+          grep -q "armeabi-v7a" dev-release-output/badging.txt
+          if grep -q 'application-debuggable' dev-release-output/badging.txt; then exit 1; fi
+          (cd dev-release-output && sha256sum *.apk > SHA256SUMS.txt)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cotidia-dev-${{ steps.package.outputs.version }}-release-assinado
+          path: dev-release-output/
+          if-no-files-found: error
+  install:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [32, 33]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cotidia-dev-${{ needs.build.outputs.version }}-release-assinado
+          path: dev-release-output
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Instalação real em Android 12L/13 (emulador x86_64)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install dev-release-output/*.apk
+            adb shell am start -W -n org.lambdageo.cotidia.dev/org.lambdageo.cotidia.MainActivity
+            sleep 12
+            adb shell pidof org.lambdageo.cotidia.dev
+            adb shell uiautomator dump /sdcard/cotidia-dev.xml
+            adb shell cat /sdcard/cotidia-dev.xml | grep -E 'Hoje|Bem-vindo|Hábitos de hoje'

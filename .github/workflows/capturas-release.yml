@@ -1,0 +1,108 @@
+name: Capturas release mobile e tablet
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/paridade-academica]
+    paths:
+      - '.github/workflows/capturas-release.yml'
+      - 'scripts/capturar_release.py'
+      - 'tool/demo_main.dart'
+      - 'pubspec.yaml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COTIDIA_VARIANTE: oficial
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.4"
+          channel: stable
+      - run: bash scripts/bootstrap.sh
+      - run: flutter analyze
+      - run: flutter build apk --debug --target tool/demo_main.dart --target-platform android-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-apk-interno
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 3
+  capture:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        perfil: [mobile, tablet-7, tablet-10]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-apk-interno
+          path: demo-apk
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capturar interface executada
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install demo-apk/app-debug.apk
+            python3 scripts/capturar_release.py ${{ matrix.perfil }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cotidia-capturas-${{ matrix.perfil }}
+          path: release-captures/${{ matrix.perfil }}/
+          if-no-files-found: warn
+  manual:
+    needs: capture
+    if: github.ref == 'refs/heads/feature/paridade-academica'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cotidia-capturas-*
+          path: capturas
+      - name: Atualizar imagens do manual somente na branch candidata
+        run: |
+          set -euo pipefail
+          git fetch origin feature/paridade-academica
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]]; then
+            echo "Branch avançou; imagens permanecem nos artefatos. Não sobrescrever."
+            exit 0
+          fi
+          for perfil in mobile tablet-7 tablet-10; do
+            for nome in inicio biblioteca item historico colecoes producoes anotacoes cartoes revisao progresso backup sobre; do
+              test -s "capturas/cotidia-capturas-$perfil/$nome.png"
+            done
+          done
+          test -s capturas/cotidia-capturas-mobile/filtros.png
+          mkdir -p docs/screenshots/tablet-7 docs/screenshots/tablet-10
+          cp capturas/cotidia-capturas-mobile/*.png docs/screenshots/
+          cp capturas/cotidia-capturas-tablet-7/*.png docs/screenshots/tablet-7/
+          cp capturas/cotidia-capturas-tablet-10/*.png docs/screenshots/tablet-10/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: atualizar capturas reais mobile e tablet da 1.2.0"
+            git push origin HEAD:refs/heads/feature/paridade-academica
+          fi

@@ -45,6 +45,8 @@ Future<void> main() async {
   await biblioteca.definirMetaSemanal(livro, 3);
   await biblioteca.definirMetaSemanal(pratica, 5);
   await biblioteca.definirMetaSemanal(curso, 3);
+  await biblioteca.definirPrazo(artigo, hoje.add(const Duration(days: 3)));
+  await biblioteca.definirPrazo(tutorial, hoje.add(const Duration(days: 6)));
   final trilha = await colecoes.salvar(nome: 'Fundamentos de computação',
     descricao: 'Minha trilha de aprendizagem');
   await colecoes.adicionar(trilha, [livro, curso, artigo]);
@@ -69,6 +71,8 @@ Future<void> main() async {
     colecaoId: trilha, topicos: ['programação', 'funções'], fixada: true);
   await notas.salvar(titulo: 'Como estudar melhor', texto: 'Revisar em intervalos e explicar com minhas palavras.',
     itemId: artigo, topicos: ['aprendizagem']);
+  await notas.salvar(titulo: 'Planejamento da semana', texto: '- [ ] Ler artigo\n- [x] Revisar exercícios', topicos: ['planejamento']);
+  await notas.salvar(titulo: 'Ideias para o tutorial', texto: 'Incluir um exemplo curto sobre composição de funções.', itemId: tutorial, topicos: ['projetos']);
   await cartoes.salvar(frente: 'O que é uma função pura?',
     verso: 'Seu resultado depende somente dos argumentos, sem efeitos colaterais.',
     itemId: curso, topicos: ['programação', 'funções'], colecaoId: trilha);

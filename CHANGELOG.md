@@ -1,8 +1,9 @@
 # Histórico de versões
 
-## 1.2.0 — em desenvolvimento (branch de paridade acadêmica)
+## 1.2.0 — candidata à release (não publicada)
 
 - UX mobile e tablet: navegação lateral em telas largas, Início em duas colunas conforme o espaço disponível, biblioteca com lista/estante e detalhes em dois painéis, quatro colunas de anotações em telas amplas e largura confortável dos editores. Em telas estreitas, a navegação e os fluxos continuam compactos. Sem migração de dados.
+- Distribuição: APK Dev otimizado em modo release, assinatura permanente e identificador isolado; preparação de APK/AAB oficiais, versionCode 37, e automação das capturas mobile/tablet. Validação física ainda necessária.
 
 - Início: prazos de hoje e dos próximos sete dias, até três registros; vencidos em um resumo com acesso direto à lista. Consulta por hoje, 7, 30 e 90 dias ou todos os prazos, sem mostrar datas distantes na tela inicial.
 - Anotações: fixadas e recentes em destaque, grade ou lista, busca e filtros por coleção, item de origem e tópico; agrupamento por tópico continua opcional. Grade adaptativa com prévias e datas de atualização.

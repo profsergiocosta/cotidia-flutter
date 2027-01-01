@@ -10,7 +10,7 @@ permalink: /colecoes-producoes.html
 
 <div class="app-captures">
 <figure class="app-capture">
-  <img src="screenshots/colecoes.png" alt="Coleção Fundamentos de computação." loading="lazy" width="1080" height="2400">
+  <img src="screenshots/colecoes.png" alt="Coleção Fundamentos de computação." loading="lazy" width="1080" height="1920">
   <figcaption>Coleção Fundamentos de computação.</figcaption>
 </figure>
 </div>
@@ -33,7 +33,7 @@ Remover um item da coleção não o exclui da biblioteca. Excluir uma coleção 
 
 <div class="app-captures">
 <figure class="app-capture">
-  <img src="screenshots/producoes.png" alt="Produções agrupadas por etapa." loading="lazy" width="1080" height="2400">
+  <img src="screenshots/producoes.png" alt="Produções agrupadas por etapa." loading="lazy" width="1080" height="1920">
   <figcaption>Produções agrupadas por etapa.</figcaption>
 </figure>
 </div>

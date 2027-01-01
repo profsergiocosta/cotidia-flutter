@@ -48,11 +48,11 @@ instale pela Play Store e permaneça no teste por pelo menos 14 dias.</p>
 
 <div class="app-captures">
 <figure class="app-capture">
-  <img src="screenshots/inicio.png" alt="Início: hábitos do dia e resumo semanal." loading="lazy" width="1080" height="2400">
+  <img src="screenshots/inicio.png" alt="Início: hábitos do dia e resumo semanal." loading="lazy" width="1080" height="1920">
   <figcaption>Início: hábitos do dia e resumo semanal.</figcaption>
 </figure>
 <figure class="app-capture">
-  <img src="screenshots/biblioteca.png" alt="Biblioteca: materiais e progresso." loading="lazy" width="1080" height="2400">
+  <img src="screenshots/biblioteca.png" alt="Biblioteca: materiais e progresso." loading="lazy" width="1080" height="1920">
   <figcaption>Biblioteca: materiais e progresso.</figcaption>
 </figure>
 </div>
@@ -61,9 +61,15 @@ instale pela Play Store e permaneça no teste por pelo menos 14 dias.</p>
 
 Escolha um material → estude → registre onde parou e o que aprendeu → revise seus cartões → acompanhe a constância.
 
+## Candidato 1.2.0
+
+A versão de desenvolvimento traz interface adaptável para celular e tablet, com consulta bibliográfica e importação de referências. Consulte as [notas da candidata](release-1.2.0.html). A versão pública continua sendo 1.0.0.
+
+[Conheça a experiência em tablets](tablets.html).
+
 ## O projeto
 
-Esta documentação descreve o Android offline, versão 1.0.0 (capturas da versão 0.26.1, com a mesma interface). A [versão web](https://profsergiocosta.github.io/cotidia/) tem documentação própria e funcionalidades diferentes. O Android não depende dela para funcionar.
+Esta documentação de desenvolvimento descreve o Android offline, candidata 1.2.0 (a versão pública permanece 1.0.0) (capturas da versão 0.26.1, com a mesma interface). A [versão web](https://profsergiocosta.github.io/cotidia/) tem documentação própria e funcionalidades diferentes. O Android não depende dela para funcionar.
 
 - [Código-fonte](https://github.com/profsergiocosta/cotidia-flutter)
 - [Política de privacidade](privacidade.html)

@@ -20,7 +20,7 @@ O aplicativo apresenta os hábitos que faltam hoje e permite consultar o resumo 
 
 <div class="app-captures">
 <figure class="app-capture">
-  <img src="screenshots/progresso.png" alt="Resumo semanal e calendário de constância." loading="lazy" width="1080" height="2400">
+  <img src="screenshots/progresso.png" alt="Resumo semanal e calendário de constância." loading="lazy" width="1080" height="1920">
   <figcaption>Resumo semanal e calendário de constância.</figcaption>
 </figure>
 </div>

@@ -54,7 +54,7 @@ também seja útil para outras pessoas.
 
 Consulte o [guia de desenvolvimento e distribuição Android](docs/desenvolvimento.md) para o fluxo de branches, assinatura, instalação lado a lado e preparação da versão oficial.
 
-O CI de `feature/bibliografia-prazos` gera o **Coti·dia Dev**, com `applicationId` `org.lambdageo.cotidia.dev`, ícone âmbar e armazenamento separado. Instala ao lado do aplicativo oficial sem atualizá-lo. Baixe o artefato `cotidia-dev-1.1.0-teste-assinado` do GitHub Actions (chave permanente de testes, quando configurada). Não publique esse APK na Play Console. Se não houver assinatura permanente, a compilação debug pode exigir instalação nova em futuros builds; exporte o ZIP antes de desinstalar somente o Dev.
+O CI de `feature/paridade-academica` gera o **Coti·dia Dev**, com `applicationId` `org.lambdageo.cotidia.dev`, ícone âmbar e armazenamento separado. Instala ao lado do aplicativo oficial sem atualizá-lo. Baixe o artefato `cotidia-dev-1.2.0-release-assinado` do workflow APK Dev release assinado (chave permanente existente). Não publique esse APK na Play Console. Se não houver assinatura permanente, a compilação debug pode exigir instalação nova em futuros builds; exporte o ZIP antes de desinstalar somente o Dev.
 
 Para testar localmente:
 
@@ -65,13 +65,11 @@ flutter run --dart-define=COTIDIA_DEV=true
 
 Para retornar ao identificador de distribuição, execute `bash scripts/bootstrap.sh` sem a variável. O bootstrap mantém o namespace Kotlin e altera somente o ID de instalação e a identidade visual. A compilação oficial não usa a variante Dev.
 
-## Desenvolvimento 1.1.0 (branch de teste)
+## Desenvolvimento 1.2.0 (candidata)
 
-- Busca opcional de ISBN (Open Library, com fallback para Google Books) e DOI (Crossref), com prévia antes de preencher o cadastro.
-- Leitura de código de barras ISBN-13 pela câmera, local e offline. A busca online é uma ação separada.
-- Capa bibliográfica opcional quando fornecida pelo serviço; capas já existentes são preservadas. Metadados bibliográficos integram o JSON existente.
-- Próximos prazos no Início, com vencidos, itens e seções de coleções. Mostra até três depois do Caderno e permite abrir todos com filtros.
-- Sem alteração no esquema SQLite. A versão 1.0.0 continua sendo a release pública.
+A próxima versão consolida os avanços da 1.1.0 e a paridade acadêmica com a Web: consulta bibliográfica opcional por ISBN/DOI, câmera para ISBN-13, referências e consultas vinculadas, cadastro por tipo, prazos, histórico paginado, importação BibTeX/RIS, checklists Markdown interativas e filtros aprimorados. O layout se adapta a celular e tablet, com navegação lateral e biblioteca em dois painéis em telas largas.
+
+Consulte as [notas da versão candidata](docs/release-1.2.0.md), o [CHANGELOG](CHANGELOG.md) e a [revisão de UX](docs/revisao-ux-mobile-tablet.md). A versão pública continua sendo 1.0.0 até a validação e autorização de lançamento.
 
 ## Funcionalidades atuais
 

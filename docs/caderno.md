@@ -16,8 +16,8 @@ O Diário reúne as notas das sessões. Procure uma nota ou filtre por tipo de m
 
 <div class="app-captures">
 <figure class="app-capture">
-  <img src="screenshots/anotacoes.png" alt="Anotações agrupadas por tópico." loading="lazy" width="1080" height="2400">
-  <figcaption>Anotações agrupadas por tópico.</figcaption>
+  <img src="screenshots/anotacoes.png" alt="Anotações recentes e fixadas." loading="lazy" width="1080" height="1920">
+  <figcaption>Anotações recentes e fixadas.</figcaption>
 </figure>
 </div>
 
@@ -30,7 +30,7 @@ O Diário reúne as notas das sessões. Procure uma nota ou filtre por tipo de m
 
 O editor oferece Markdown e prévia, com negrito, itálico, listas, checklists, citações, tabelas, links e código. Notas existentes abrem em modo leitura; toque em **Editar** para alterar. Imagens externas não são carregadas automaticamente.
 
-As anotações podem ser agrupadas por tópico ou listadas, e filtradas por busca e coleção. A opção de recuperar rascunho protege edições não confirmadas, mas rascunhos não entram no backup: salve suas notas antes de exportar.
+As anotações recentes e fixadas aparecem primeiro; alterne entre lista e grade, ou agrupe por tópico. Busque e filtre por coleção, item de origem ou tópico. A grade se adapta à largura da tela e à escala do texto. Na leitura da anotação, toque na caixa de uma tarefa Markdown para marcá-la ou desmarcá-la; a mudança é salva localmente. A opção de recuperar rascunho protege edições não confirmadas, mas rascunhos não entram no backup: salve suas notas antes de exportar.
 
 ## Cartões de aprendizagem
 
@@ -48,11 +48,11 @@ Agrupe por tópico ou fonte, alterne para lista e filtre os cartões conforme a 
 
 <div class="app-captures">
 <figure class="app-capture">
-  <img src="screenshots/cartoes.png" alt="Cartões organizados por tópicos." loading="lazy" width="1080" height="2400">
+  <img src="screenshots/cartoes.png" alt="Cartões organizados por tópicos." loading="lazy" width="1080" height="1920">
   <figcaption>Cartões organizados por tópicos.</figcaption>
 </figure>
 <figure class="app-capture">
-  <img src="screenshots/revisao.png" alt="Uma pergunta na rodada de revisão." loading="lazy" width="1080" height="2400">
+  <img src="screenshots/revisao.png" alt="Uma pergunta na rodada de revisão." loading="lazy" width="1080" height="1920">
   <figcaption>Uma pergunta na rodada de revisão.</figcaption>
 </figure>
 </div>
@@ -67,4 +67,4 @@ A revisão pode registrar tempo na prática *Revisão de cartões*, que pode rec
 
 No menu de compartilhamento ou seleção de texto do Android, escolha o destino **Cotidia — Cartão**, **Cotidia — Anotação** ou **Cotidia — Item**, quando oferecido pelo aplicativo de origem.
 
-O destino Item recebe links HTTP/HTTPS; Cartão e Anotação recebem texto. O editor abre com um rascunho, para você revisar antes de salvar. Nenhum registro é criado automaticamente sem confirmação.
+O destino Item recebe links HTTP/HTTPS, DOI, ISBN válido ou texto/título compartilhado. Identificadores preenchem o cadastro correspondente; a consulta online e a criação do item exigem confirmação. Cartão e Anotação recebem texto. O editor abre com um rascunho, para você revisar antes de salvar. Nenhum registro é criado automaticamente sem confirmação.

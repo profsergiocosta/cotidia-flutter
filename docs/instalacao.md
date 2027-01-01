@@ -25,6 +25,10 @@ O aplicativo está disponível por distribuição direta; a publicação na Goog
 
 Evite desinstalar a versão anterior: isso pode apagar o banco de dados local. Se a assinatura for diferente, exporte o backup e confirme que ele está guardado fora do aplicativo antes de fazer a troca.
 
+## Caso a instalação falhe
+
+Confirme que o arquivo está completo e extraído (APK, não ZIP), a origem é confiável e há espaço para instalação. Se houver versão anterior, não a desinstale sem guardar um backup. Para testar a versão Dev, consulte o [guia de desenvolvimento](desenvolvimento.md); o Dev possui outro identificador e não atualiza o aplicativo oficial.
+
 ## Aparência e notificações
 
 Em **⋮ → Aparência**, escolha claro, escuro ou seguir o sistema. O cronômetro pode solicitar a permissão de notificações do Android na primeira utilização. Ela é opcional; o registro de tempo continua funcionando localmente.

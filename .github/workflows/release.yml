@@ -2,7 +2,7 @@ name: Android release — APK e AAB assinados
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/paridade-academica]
     paths:
       - 'pubspec.yaml'
       - '.github/workflows/release.yml'
@@ -14,6 +14,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      COTIDIA_VARIANTE: oficial
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -75,6 +77,8 @@ jobs:
           "$aapt" dump badging "$apk" | tee /tmp/cotidia-badging.txt
           grep -q "package: name='org.lambdageo.cotidia'" /tmp/cotidia-badging.txt
           grep -q "versionName='${VERSION}'" /tmp/cotidia-badging.txt
+          code=$(sed -n 's/^version: //p' pubspec.yaml | cut -d+ -f2)
+          grep -q "versionCode='${code}'" /tmp/cotidia-badging.txt
           if grep -q "application-debuggable" /tmp/cotidia-badging.txt; then
             echo "::error::APK de produção contém debuggable."
             exit 1

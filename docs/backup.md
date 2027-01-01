@@ -12,7 +12,7 @@ O Coti·dia guarda seus registros localmente. Não há sincronização automáti
 
 <div class="app-captures">
 <figure class="app-capture">
-  <img src="screenshots/backup.png" alt="Importação e exportação: backup ZIP, JSON e outros formatos." loading="lazy" width="1080" height="2400">
+  <img src="screenshots/backup.png" alt="Importação e exportação: backup ZIP, JSON e outros formatos." loading="lazy" width="1080" height="1920">
   <figcaption>Importação e exportação: backup ZIP, JSON e outros formatos.</figcaption>
 </figure>
 </div>
@@ -41,11 +41,11 @@ Abra a mesma tela e escolha **Restaurar ZIP**. Selecione o backup, confira a pr�
 | JSON | Intercâmbio com Cotidia Web. Não inclui capas; a Web pode ignorar campos exclusivos do Android. |
 | Anki / CSV | Importar e exportar cartões em texto simples; não inclui pacote .apkg, mídias ou agenda do Anki. |
 | Markdown / ZIP | Importar anotações do Notion e Obsidian; exportar o caderno. |
-| BibTeX | Exportar bibliografia para Zotero, JabRef ou LaTeX. |
+| BibTeX / RIS | Importar bibliografia com prévia, seleção e deduplicação; exportar BibTeX para Zotero, JabRef ou LaTeX. |
 | CSV de sessões | Exportar registros de estudo para planilhas. |
 | iCalendar (.ics) | Exportar sessões para calendários. |
 
-A importação apresenta uma prévia antes de salvar. A importação de Markdown/ZIP preserva texto e links, cria coleções a partir de pastas e não importa anexos, imagens nem tabelas CSV.
+A importação apresenta uma prévia antes de salvar. Em BibTeX/RIS, confira título, autores e identificadores; filtre as obras, selecione o que deseja cadastrar e evite duplicatas. Anexos e referências citadas não viram itens automaticamente. A importação de Markdown/ZIP preserva texto e links, cria coleções a partir de pastas e não importa anexos, imagens nem tabelas CSV.
 
 ## Privacidade e exclusão
 

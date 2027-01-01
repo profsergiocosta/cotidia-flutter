@@ -22,7 +22,7 @@ O guia acompanha as atividades realizadas e desaparece quando as etapas forem co
 
 <div class="app-captures">
 <figure class="app-capture">
-  <img src="screenshots/inicio.png" alt="Tela Início com um acervo de exemplo." loading="lazy" width="1080" height="2400">
+  <img src="screenshots/inicio.png" alt="Tela Início com um acervo de exemplo." loading="lazy" width="1080" height="1920">
   <figcaption>Tela Início com um acervo de exemplo.</figcaption>
 </figure>
 </div>
@@ -36,7 +36,7 @@ O guia acompanha as atividades realizadas e desaparece quando as etapas forem co
 | Caderno | Diário das sessões, anotações livres e cartões. |
 | Progresso | Constância, metas, tempo de estudo e histórico. |
 
-O botão **+** na parte superior do Início ou da Biblioteca cria um item. O menu **⋮** oferece aparência, autoria, importação e exportação, arquivados, ajuda, privacidade e informações sobre o aplicativo.
+No celular, a navegação fica na base; em tablets com espaço suficiente, fica na lateral. O Início pode mostrar duas colunas e a biblioteca pode apresentar lista e detalhes juntos. O botão **+** na parte superior do Início ou da Biblioteca cria um item. O menu **⋮** oferece aparência, autoria, importação e exportação, arquivados, ajuda, privacidade e informações sobre o aplicativo.
 
 ## Um hábito simples
 

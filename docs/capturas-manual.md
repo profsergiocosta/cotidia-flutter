@@ -1,20 +1,15 @@
-# Roteiro de capturas do manual (produção de documentação)
+# Capturas reais — 1.2.0
 
-Usar a versão Android real com um acervo fictício, sem informações pessoais. Capturar em retrato, tema claro, com resolução uniforme; manter o contexto visual dos botões e abas. Não simular telas com imagens geradas. Revisar novamente as capturas quando a interface mudar.
+O workflow [Capturas release mobile e tablet](../.github/workflows/capturas-release.yml) compila a entrada `tool/demo_main.dart` com banco em memória e acervo fictício. Usa o aplicativo real em um emulador Android 35, não uma imagem gerada por IA. A entrada demo não é incluída nos APK/AAB de distribuição.
 
-| Arquivo sugerido | Página | Estado do app |
-|---|---|---|
-| inicio.png | Primeiros passos | Guia de instalação nova e, separadamente, Início com hábitos |
-| biblioteca.png | Biblioteca | Dois livros, um artigo e um curso de exemplo, em lista/estante |
-| filtros.png | Biblioteca | Livro e Artigo selecionados |
-| item.png | Biblioteca | Livro com progresso e botões de estudo |
-| colecao.png | Coleções e produções | Coleção com duas seções e materiais |
-| producoes.png | Coleções e produções | Artigo e tutorial com etapas distintas |
-| cronometro.png | Sessões de estudo | Cronômetro ativo, sem notificações de terceiros |
-| progresso.png | Hábitos e progresso | Calendário, meta semanal e atividade recente |
-| anotacoes.png | Caderno e cartões | Notas com tópicos; uma nota Markdown em leitura |
-| revisao.png | Caderno e cartões | Frente e resposta de cartão de exemplo |
-| backup.png | Backup e portabilidade | Tela de importação e exportação sem arquivos pessoais |
-| sobre.png | Projeto | Sobre com identidade e autoria |
+| Perfil | Resolução PNG | Densidade simulada | Destino no manual |
+| --- | --- | --- | --- |
+| Celular (retrato) | 1080 × 1920 | 420 dpi | `docs/screenshots/` |
+| Tablet compacto (retrato, 7″) | 1080 × 1920 | 240 dpi | `docs/screenshots/tablet-7/` |
+| Tablet grande (paisagem, 10″) | 1920 × 1080 | 160 dpi | `docs/screenshots/tablet-10/` |
 
-Guardar em `docs/screenshots/` e inserir nas respectivas páginas Markdown com texto alternativo e legenda. As imagens devem ser revisadas quanto à legibilidade e à ausência de dados pessoais. O vídeo demonstrativo poderá reaproveitar o mesmo acervo fictício. Não incluir capturas ainda inexistentes nos links públicos.
+As resoluções representam perfis de layout, não fotografias dos aparelhos nem certificação de um modelo físico. A automação salva capturas PNG de Início, biblioteca, item, histórico, coleções, produções, anotações, cartões, revisão, progresso, backup e Sobre, além de filtros no celular. O cronômetro no celular é complementar. Os artefatos separados permitem conferir as telas e selecionar as imagens da ficha da loja.
+
+Usar os PNG sem moldura nem dados pessoais. Conferir visualmente títulos, áreas seguras, proporção, contraste, rótulos e ausência de sobreposição. Para a Play Store, selecionar de 4 a 8 por perfil, priorizando Início, biblioteca, anotações e progresso; não publicar o APK de demonstração. O APK/AAB oficial não contém o acervo fictício de captura.
+
+Após captura completa, a automação atualiza somente `docs/screenshots/` na branch `feature/paridade-academica`, sem sobrescrever commits concorrentes. Se a atualização automática não puder ocorrer, baixar os artefatos e anexar as imagens manualmente. Nenhuma publicação do Pages, release ou Google Play é feita por esse workflow.
