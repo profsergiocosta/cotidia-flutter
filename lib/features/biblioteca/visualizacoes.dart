@@ -34,7 +34,9 @@ bool correspondeBuscaBiblioteca(ItemLocal item, String consulta, {
   }
   final doiTermo = termo.replaceFirst(RegExp(r'^(https?://(?:dx\.)?doi\.org/|doi:\s*)'), '');
   if (doiTermo.isNotEmpty && doiTermo != termo &&
-      normalizarBuscaBiblioteca(item.doi ?? '').contains(doiTermo)) return true;
+      normalizarBuscaBiblioteca(item.doi ?? '').contains(doiTermo)) {
+    return true;
+  }
   final campos = normalizarBuscaBiblioteca([
     item.titulo, ...autores, item.doi ?? '', item.isbn ?? '', ...topicos, item.url,
   ].join(' '));
