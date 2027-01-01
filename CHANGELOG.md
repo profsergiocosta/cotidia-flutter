@@ -2,6 +2,8 @@
 
 ## 1.2.0 — em desenvolvimento (branch de paridade acadêmica)
 
+- UX da portabilidade: backup ZIP e intercâmbio JSON em blocos separados, prioridade para o backup completo, integração bibliográfica em destaque e feedback de andamento/resultado fixo acima da lista, inclusive para erros. A prévia bibliográfica permite buscar por título, autoria, identificador ou ano, ocultar duplicatas e selecionar apenas os resultados visíveis sem perder seleções fora do filtro. Sem alteração dos formatos de backup ou do banco.
+
 - UX do Caderno: atalhos separados para anotações, diário e cartões no Início, criação rápida de anotação, fixadas visíveis na visão por tópicos e busca tolerante a acentos. Seletores pesquisáveis de fonte, coleção e tópico nos filtros e vínculos de anotações/cartões, com cancelamento sem alteração e opção de desvincular; criação respeita o recorte selecionado.
 - UX do cadastro: rótulos adequados ao tipo, detalhes opcionais contextualizados, tópicos, progresso e anotações recolhíveis; práticas podem acompanhar progresso em unidades ou outras medidas. Os valores são preservados ao recolher as seções. Sem migração de banco.
 - Correção de dois avisos de lint que impediam a validação da etapa de biblioteca.
