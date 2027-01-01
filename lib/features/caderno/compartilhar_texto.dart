@@ -115,11 +115,11 @@ enum _DestinoTexto { cartao, anotacao, item }
 /// A escolha precede a edição; o usuário pode cancelar sem criar registros.
 Future<void> abrirTextoCompartilhado(BuildContext context, String texto, {String? destinoPreferido, String? assunto}) async {
   final nota = rascunhoAnotacaoCompartilhada(texto);
-  final item = rascunhoItemCompartilhado(texto, assunto: assunto);
+  final item = rascunhoBibliotecaCompartilhada(texto, assunto: assunto);
   final trechos = texto.trim().runes.take(241).toList();
   final previa = String.fromCharCodes(trechos.take(240)) + (trechos.length > 240 ? '…' : '');
   final cabeCartao = texto.trim().length <= 5000;
-  final destino = destinoPreferido == 'item' && item != null ? _DestinoTexto.item :
+  final destino = destinoPreferido == 'item' ? _DestinoTexto.item :
       destinoPreferido == 'anotacao' ? _DestinoTexto.anotacao :
       destinoPreferido == 'cartao' && cabeCartao ? _DestinoTexto.cartao :
       await mostrarPainelInferior<_DestinoTexto>(
@@ -144,11 +144,9 @@ Future<void> abrirTextoCompartilhado(BuildContext context, String texto, {String
             title: const Text('Nova anotação'),
             subtitle: const Text('Para guardar ideias, textos e referências'),
             onTap: () => Navigator.pop(ctx, _DestinoTexto.anotacao)),
-          if (item != null) ListTile(leading: const Icon(Icons.link),
-            title: const Text('Novo item'), subtitle: const Text('Guardar o link na biblioteca'),
+          ListTile(leading: const Icon(Icons.library_add_outlined),
+            title: const Text('Novo item'), subtitle: Text(item.descricao),
             onTap: () => Navigator.pop(ctx, _DestinoTexto.item)),
-          if (destinoPreferido == 'item' && item == null)
-            const Padding(padding: EdgeInsets.all(12), child: Text('Não foi encontrado um link HTTP ou HTTPS. Você pode guardar o texto como anotação.')),
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
         ]),
     ),
@@ -158,9 +156,10 @@ Future<void> abrirTextoCompartilhado(BuildContext context, String texto, {String
     final r = rascunhoCompartilhado(texto);
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
       EditorCartao(frente: r.frente, verso: r.verso)));
-  } else if (destino == _DestinoTexto.item && item != null) {
+  } else if (destino == _DestinoTexto.item) {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-      EditorItem(tituloInicial: item.titulo, urlInicial: item.url)));
+      EditorItem(tituloInicial: item.titulo, urlInicial: item.url, isbnInicial:item.isbn,
+        doiInicial:item.doi, notasIniciais:item.notas, escolherTipoInicial:item.escolherTipo)));
   } else {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
       EditorAnotacao(tituloInicial: nota.titulo, textoInicial: nota.texto)));
