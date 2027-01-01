@@ -13,6 +13,7 @@ import 'editar_capa.dart';
 import 'prazo_widget.dart';
 import 'consulta_bibliografica.dart';
 import 'referencias_screen.dart';
+import 'consultas_screen.dart';
 import 'leitor_isbn.dart';
 import '../../core/ui/capas_locais.dart';
 import '../../core/ui/identidade.dart';
@@ -558,6 +559,7 @@ class DetalheItem extends ConsumerWidget {
         ResumoReferencias(item: i, onAbrir: (id) => abrirDetalhe(context, id),
           onAdicionar: (r) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
             EditorItem(doiInicial: r.doi ?? '', tituloInicial: r.titulo)))),
+        if (i.id != idPraticaRevisao) ResumoConsultas(itemId: id, onAbrir: (id) => abrirDetalhe(context, id)),
         const SizedBox(height: 12),
         CalendarioConstancia(itemId: id, dias: 183),
         const SizedBox(height: 24),

@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/database/app_database.dart';
 import '../biblioteca/regras_item.dart';
 import '../biblioteca/referencias_repository.dart';
+import '../biblioteca/consultas_repository.dart';
 import '../cartoes/cartoes_repository.dart';
 import '../producoes/producoes_repository.dart';
 import '../progresso/metas_repository.dart';
@@ -317,15 +318,16 @@ class PortabilidadeRepository {
         r.anotacoes++;
       }
     }
-    final consultas = _lista(extras['consultas']);
+    final consultas = consultasLocais(extras);
     for (final c in _lista(dados['consultas'])) {
       final novo = <String,dynamic>{'de':vinculo(c['de']), 'para':c['para'] == null ? null : vinculo(c['para']),
         for(final k in ['url','titulo','nota','criada_em']) if(c.containsKey(k)) k:c[k]};
-      if (!consultas.any((x) => jsonEncode(x) == jsonEncode(novo))) { consultas.add(novo); r.consultas++; }
+      final consulta = ConsultaLocal.ler(novo);
+      if (consulta != null && !consultas.any(consulta.mesmaConsulta)) { consultas.add(consulta); r.consultas++; }
     }
     extras['itens'] = metaItens; extras['registros'] = metaRegs;
     extras['producao_estados'] = etapas;
-    extras['colecoes'] = colecoes; extras['consultas'] = consultas;
+    extras['colecoes'] = colecoes; extras['consultas'] = consultas.map((c) => c.toJson()).toList();
     if (extras['meta'] == null && dados['meta'] is Map<String,dynamic>) extras['meta'] = dados['meta'];
     final metas = _lista(extras['metas_recorte']);
     for (final m in _lista(dados['metas_recorte'])) {
@@ -350,7 +352,7 @@ class PortabilidadeRepository {
     await _guardarExtras(extras);
     if (metaItens.isNotEmpty || colecoes.isNotEmpty || consultas.isNotEmpty || extras['meta'] != null ||
         metas.isNotEmpty) {
-      r.avisos.add('Metadados bibliográficos, tópicos dos itens, consultas e metas gerais/por recorte são preservados para reexportação. Autores ficam disponíveis no detalhe e nas sugestões de produções. Coleções ficam disponíveis na Biblioteca. Metas gerais importadas ficam disponíveis no Progresso; as já existentes são preservadas.');
+      r.avisos.add('Metadados bibliográficos, tópicos dos itens e metas gerais/por recorte são preservados para reexportação. Autores ficam disponíveis no detalhe e nas sugestões de produções. Coleções ficam disponíveis na Biblioteca; consultas, no detalhe dos itens. Metas gerais importadas ficam disponíveis no Progresso; as já existentes são preservadas.');
     }
     r.avisos.add('Perfil, seguidores e visibilidade social não são importados.');
     return r;

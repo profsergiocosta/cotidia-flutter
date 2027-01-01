@@ -378,3 +378,7 @@ Mais opções > Sobre o Cotidia reúne identidade, autoria, versão, contato, c�
 
 ### Primeira versão pública (1.0.0)
 Preparação do APK e AAB de produção com assinatura permanente, mantendo o identificador Android e o banco SQLite. O arquivo `CITATION.cff` prepara a citação acadêmica e o arquivamento no Zenodo. Consulte as instruções de lançamento antes de publicar.
+
+### Consultas de estudo
+
+No detalhe de um item, abra **Consultas de estudo** para registrar um link avulso ou ligar um item da biblioteca. A seção **Consultado ao estudar** mostra os vínculos recebidos. As consultas são pessoais, funcionam offline e não criam itens automaticamente. Use **Adicionar à biblioteca** para converter explicitamente um link; as notas e os vínculos fazem parte do JSON/ZIP compatível com o Django.

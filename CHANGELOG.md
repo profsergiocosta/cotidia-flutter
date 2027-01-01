@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.2.0 — em desenvolvimento (branch de paridade acadêmica)
+
+- Consultas de estudo: registrar links avulsos, vincular itens existentes, consultar vínculos inversos, editar notas e retirar vínculos; adicionar um link à biblioteca somente mediante ação explícita. Compatível com o campo `consultas` do JSON/ZIP da web, sem migração de banco.
+
 ## 1.1.0 — em desenvolvimento (ainda não publicada)
 
 ### Melhorias

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/database/app_database.dart';
 import '../features/biblioteca/biblioteca_repository.dart';
 import '../features/biblioteca/referencias_repository.dart';
+import '../features/biblioteca/consultas_repository.dart';
 import '../features/estudo/estudo_repository.dart';
 import '../features/estudo/cronometro_repository.dart';
 import '../features/cartoes/cartoes_repository.dart';
@@ -66,3 +67,8 @@ final referenciasRepositoryProvider = Provider<ReferenciasRepository>((ref) =>
     ReferenciasRepository(ref.watch(databaseProvider)));
 final referenciasProvider = StreamProvider<List<ReferenciaLocal>>((ref) =>
     ref.watch(referenciasRepositoryProvider).observar());
+
+final consultasRepositoryProvider = Provider<ConsultasRepository>((ref) =>
+    ConsultasRepository(ref.watch(databaseProvider)));
+final consultasProvider = StreamProvider<List<ConsultaLocal>>((ref) =>
+    ref.watch(consultasRepositoryProvider).observar());
