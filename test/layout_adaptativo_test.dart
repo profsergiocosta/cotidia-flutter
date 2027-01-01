@@ -59,8 +59,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     tester.view.physicalSize = const Size(1200, 800);
     await tester.pumpWidget(MaterialApp(home: Scaffold(
-      body: Builder(builder: (context) => Padding(
-        padding: margemEditorAdaptativa(context), child: const TextField())),
+      body: const ListaEditor(children: [TextField()]),
       bottomNavigationBar: BarraSalvarEditor(rotulo: 'Salvar', onPressed: () {}),
     )));
     expect(tester.getSize(find.byType(TextField)).width, 720);

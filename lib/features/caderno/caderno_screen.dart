@@ -359,7 +359,7 @@ class _EditorCartaoState extends ConsumerState<EditorCartao> {
           itemBuilder:(_)=>[PopupMenuItem(value:'excluir',child:Text('Excluir cartão',
             style:TextStyle(color:Theme.of(context).colorScheme.error)))],onSelected:(_)=>_excluir()),
       ]), bottomNavigationBar:BarraSalvarEditor(rotulo:'Salvar cartão',onPressed:salvando?null:_salvar),
-      body: SafeArea(top:false,child:ListView(padding: margemEditorAdaptativa(context), children: [
+      body: SafeArea(top:false,child:ListaEditor(children: [
         Row(children:[
           Expanded(child:Text('Conteúdo Markdown',style:Theme.of(context).textTheme.titleMedium)),
           TextButton.icon(onPressed:()=>setState(()=>previa=!previa),
@@ -513,7 +513,7 @@ class _RevisaoScreenState extends ConsumerState<RevisaoScreen> with WidgetsBindi
     return PopScope(canPop: finalizou,
       onPopInvokedWithResult: (didPop, _) { if (!didPop) finalizar(); },
       child: Scaffold(appBar: AppBar(title: const Text('Revisar cartões')),
-        body: SafeArea(top:false,child:ListView(padding: margemEditorAdaptativa(context), children: [
+        body: SafeArea(top:false,child:ListaEditor(children: [
           if (finalizou || atual == null) ...[
             const Icon(Icons.check_circle_outline, size: 64),
             const SizedBox(height: 16),

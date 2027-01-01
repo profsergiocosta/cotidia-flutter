@@ -447,7 +447,7 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao> with WidgetsBin
       return Scaffold(appBar:AppBar(title:const Text('Anotação'),actions:[
         TextButton.icon(onPressed:ocupado?null:(){setState(()=>lendo=false);unawaited(_prepararRascunho());},icon:const Icon(Icons.edit_outlined),label:const Text('Editar')),
         _menuExcluir(),
-      ]),body:SafeArea(top:false,child:ListView(padding: margemEditorAdaptativa(context),children:[
+      ]),body:SafeArea(top:false,child:ListaEditor(children:[
         if(titulo.text.trim().isNotEmpty) Text(titulo.text,style:tema.textTheme.headlineMedium),
         if(detalhes.isNotEmpty) Padding(padding:const EdgeInsets.only(top:8),
           child:Text(detalhes.join(' · '),style:tema.textTheme.bodySmall)),
@@ -464,7 +464,7 @@ class _EditorAnotacaoState extends ConsumerState<EditorAnotacao> with WidgetsBin
       ocupado:ocupado,onDescartar:_descartarEdicao,child:Scaffold(appBar:AppBar(title:Text(widget.nota==null?'Nova anotação':'Editar anotação'),
       actions:[if(widget.nota!=null) _menuExcluir()]),
       bottomNavigationBar:BarraSalvarEditor(rotulo:'Salvar anotação',onPressed:ocupado||!_pronto?null:salvar),
-      body:SafeArea(top:false,child:ListView(padding: margemEditorAdaptativa(context),children:[
+      body:SafeArea(top:false,child:ListaEditor(children:[
         if(_falhaRascunho) const Padding(padding:EdgeInsets.only(bottom:8),child:Text('Rascunho automático indisponível. Use Salvar para guardar seu conteúdo.')),
         TextField(controller:titulo,maxLength:200,decoration:const InputDecoration(labelText:'Título (opcional)')),
         Row(children:[

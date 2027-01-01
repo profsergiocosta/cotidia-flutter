@@ -34,11 +34,14 @@ class BarraSalvarEditor extends StatelessWidget {
 
 const margemEditor = EdgeInsets.fromLTRB(20, 20, 20, 32);
 
-/// Limita formulários em rotas de tela inteira, sem mudar as margens no celular.
-EdgeInsets margemEditorAdaptativa(BuildContext context) {
-  final excesso = (MediaQuery.sizeOf(context).width - 760) / 2;
-  final lado = 20.0 + (excesso > 0 ? excesso : 0.0);
-  return EdgeInsets.fromLTRB(lado, 20, lado, 32);
+/// Lista com largura medida pelas restrições reais do painel, inclusive em
+/// janela dividida, teclado aberto ou em testes com superfícies menores.
+class ListaEditor extends StatelessWidget {
+  const ListaEditor({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => LarguraConteudo(largura: 760,
+    child: ListView(padding: margemEditor, children: children));
 }
 
 class LarguraConteudo extends StatelessWidget {

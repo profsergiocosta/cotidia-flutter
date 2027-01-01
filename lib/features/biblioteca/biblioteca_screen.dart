@@ -643,7 +643,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
       TipoItem.documentacao, TipoItem.repositorio, TipoItem.palestra, TipoItem.outro];
     return Scaffold(appBar: AppBar(title: Text(widget.novaProducao ? 'Nova produção' : 'Novo item')),
       body: SafeArea(top: false, child: LayoutBuilder(builder: (context, limites) =>
-        ListView(padding: margemEditorAdaptativa(context), children: [
+        ListaEditor(children: [
           Text('O que você quer adicionar?', style: Theme.of(context).textTheme.headlineSmall),
           if (titulo.text.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8),
             child: Text(titulo.text, maxLines: 3, overflow: TextOverflow.ellipsis)),
@@ -693,9 +693,8 @@ class _EditorItemState extends ConsumerState<EditorItem> {
     ocupado:salvando||consultando,child:Scaffold(
     appBar: AppBar(title: Text(widget.item == null ? (widget.novaProducao ? 'Nova produção' : 'Novo item') : 'Editar item')),
     bottomNavigationBar: BarraSalvarEditor(rotulo:salvando?'Salvando…':'Salvar',onPressed:salvando||consultando||carregandoTopicos?null:salvar),
-    body: SafeArea(top:false,child: Form(key: form, child: ListView(
-      padding: margemEditorAdaptativa(context), children: [
-        DropdownButtonFormField<TipoItem>(key: ValueKey(tipo), initialValue: tipo,
+    body: SafeArea(top:false,child: Form(key: form, child: ListaEditor(children: [
+        DropdownButtonFormField<TipoItem>(isExpanded: true, key: ValueKey(tipo), initialValue: tipo,
           decoration: const InputDecoration(labelText: 'Tipo'),
           items: TipoItem.values.map((v) => DropdownMenuItem(value: v, child: Text(v.rotulo))).toList(),
           onChanged: salvando || consultando ? null : (v) {if (v != null) _escolherTipo(v);}),
@@ -735,13 +734,13 @@ class _EditorItemState extends ConsumerState<EditorItem> {
           trailing:const Icon(Icons.chevron_right),
           onTap:consultando||salvando?null:_editarMetadados),
         const SizedBox(height: 12),
-        DropdownButtonFormField<StatusItem>(initialValue: status,
+        DropdownButtonFormField<StatusItem>(isExpanded: true, initialValue: status,
           decoration: const InputDecoration(labelText: 'Status'),
           items: StatusItem.values.map((v) => DropdownMenuItem(value: v, child: Text(v.rotulo))).toList(),
           onChanged: (v) => setState(() => status = v ?? status)),
         if (tipo == TipoItem.pratica || metaSemanal != null) ...[
           const SizedBox(height: 12),
-          DropdownButtonFormField<int>(initialValue: metaSemanal ?? 0,
+          DropdownButtonFormField<int>(isExpanded: true, initialValue: metaSemanal ?? 0,
             decoration: const InputDecoration(labelText: 'Meta semanal (opcional)'),
             items: [const DropdownMenuItem(value: 0, child: Text('Sem meta')),
               for (var n = 1; n <= 7; n++) DropdownMenuItem(value: n, child: Text(n == 1 ? '1 dia por semana' : '$n dias por semana'))],
@@ -781,7 +780,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
           maintainState: true, initiallyExpanded: posicao.text.isNotEmpty || total.text.isNotEmpty,
           title: const Text('Acompanhar progresso (opcional)'), children: [
         const SizedBox(height: 10),
-        DropdownButtonFormField<String>(key: ValueKey(medida), initialValue: medida,
+        DropdownButtonFormField<String>(isExpanded: true, key: ValueKey(medida), initialValue: medida,
           decoration: const InputDecoration(labelText: 'Medida'),
           items: medidas.entries.map((v) => DropdownMenuItem(value: v.key, child: Text(v.value))).toList(),
           onChanged: (v) => setState(() { medida = v ?? ''; if (medida == 'percentual') total.text = '100'; })),
@@ -1145,7 +1144,7 @@ class _RegistrarSessaoState extends ConsumerState<RegistrarSessao> {
         itemBuilder:(_)=>[PopupMenuItem(value:'excluir',child:Text('Excluir sessão',
           style:TextStyle(color:Theme.of(context).colorScheme.error)))],onSelected:(_)=>excluir()),
     ]),bottomNavigationBar:BarraSalvarEditor(rotulo:'Salvar sessão',onPressed:salvando?null:salvar),
-    body: SafeArea(top:false,child:ListView(padding: margemEditorAdaptativa(context), children: [
+    body: SafeArea(top:false,child:ListaEditor(children: [
       ListTile(contentPadding: EdgeInsets.zero, title: const Text('Data'),
         subtitle: Text(dataCivil(dia).split('-').reversed.join('/')),
         trailing: const Icon(Icons.calendar_today_outlined),
