@@ -203,7 +203,7 @@ Objeto? _item(int n,TipoItem tipo,Map<String,String> c,List<String> autores,List
   final detalhes={for(final e in const {'volume':'volume','number':'numero','pages':'paginas','edition':'edicao'}.entries)
     e.value:campo(e.key,30)};
   return {'ref':'bib$n','titulo':titulo,'tipo':tipo.name,
-    if(ano!=null)'ano':ano,if(doi!=null)'doi':doi,if(isbn!=null)'isbn':isbn,
+    'ano':?ano,'doi':?doi,'isbn':?isbn,
     'url':url,if(pessoas.isNotEmpty)'autores':pessoas,
     if(editora.isNotEmpty)'editora':{'nome':editora,'categoria':'editora'},
     if(onde.isNotEmpty)'onde':{'nome':onde,'categoria':c['categoria']??categoriaSugerida(tipo)},
