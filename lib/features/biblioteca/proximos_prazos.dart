@@ -44,6 +44,8 @@ enum FiltroPrazo {
   vencidos('Vencidos'),
   hoje('Hoje'),
   proximos('Próximos 7 dias'),
+  mensal('Próximos 30 dias'),
+  trimestre('Próximos 90 dias'),
   futuros('Mais adiante');
 
   const FiltroPrazo(this.rotulo);
@@ -55,7 +57,9 @@ enum FiltroPrazo {
       FiltroPrazo.todos => true,
       FiltroPrazo.vencidos => dias < 0,
       FiltroPrazo.hoje => dias == 0,
-      FiltroPrazo.proximos => dias >= 1 && dias <= 7,
+      FiltroPrazo.proximos => dias >= 0 && dias <= 7,
+      FiltroPrazo.mensal => dias >= 0 && dias <= 30,
+      FiltroPrazo.trimestre => dias >= 0 && dias <= 90,
       FiltroPrazo.futuros => dias > 7,
     };
   }
@@ -108,19 +112,29 @@ class ProximosPrazos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (prazos.isEmpty) return const SizedBox.shrink();
+    final vencidos = prazos.where((p) => p.dias(hoje) < 0).length;
+    final semana = prazos.where((p) => p.dias(hoje) >= 0 && p.dias(hoje) <= 7).toList();
+    void abrir(FiltroPrazo filtro) => Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => TodosPrazosScreen(onItem: onItem, onColecao: onColecao, filtroInicial: filtro)));
     return Padding(padding: const EdgeInsets.only(bottom: 16), child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Text('Próximos prazos', style: Theme.of(context).textTheme.titleLarge),
-          TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => TodosPrazosScreen(onItem: onItem, onColecao: onColecao))),
+          TextButton(onPressed: () => abrir(FiltroPrazo.todos),
             child: Text('Ver todos (${prazos.length})')),
         ]),
+        if (vencidos > 0) TextButton.icon(onPressed: () => abrir(FiltroPrazo.vencidos),
+          icon: const Icon(Icons.event_busy_outlined),
+          label: Text('$vencidos ${vencidos == 1 ? 'prazo vencido' : 'prazos vencidos'}')),
         Card(child: Column(children: [
-          for (final (n, p) in prazos.take(3).indexed) ...[
+          if (semana.isEmpty) const Padding(padding: EdgeInsets.all(16),
+            child: Text('Nenhum prazo nos próximos 7 dias.')),
+          for (final (n, p) in semana.take(3).indexed) ...[
             if (n > 0) const Divider(height: 1, indent: 52, endIndent: 12),
             _LinhaPrazo(prazo: p, hoje: hoje, onItem: onItem, onColecao: onColecao),
           ],
+          if (semana.length > 3) TextButton(onPressed: () => abrir(FiltroPrazo.proximos),
+            child: Text('Ver mais ${semana.length - 3} desta semana')),
         ])),
       ]));
   }
@@ -128,15 +142,16 @@ class ProximosPrazos extends StatelessWidget {
 
 /// Consulta os mesmos dados locais em tempo real, inclusive após editar um item.
 class TodosPrazosScreen extends ConsumerStatefulWidget {
-  const TodosPrazosScreen({super.key, required this.onItem, required this.onColecao});
+  const TodosPrazosScreen({super.key, required this.onItem, required this.onColecao, this.filtroInicial = FiltroPrazo.todos});
   final ValueChanged<String> onItem, onColecao;
+  final FiltroPrazo filtroInicial;
 
   @override
   ConsumerState<TodosPrazosScreen> createState() => _TodosPrazosScreenState();
 }
 
 class _TodosPrazosScreenState extends ConsumerState<TodosPrazosScreen> {
-  FiltroPrazo filtro = FiltroPrazo.todos;
+  late FiltroPrazo filtro = widget.filtroInicial;
 
   @override
   Widget build(BuildContext context) {
@@ -159,7 +174,7 @@ class _TodosPrazosScreenState extends ConsumerState<TodosPrazosScreen> {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: Wrap(
                 spacing: 8, runSpacing: 4, children: [
-                  for (final f in FiltroPrazo.values) ChoiceChip(
+                  for (final f in FiltroPrazo.values.where((f) => f != FiltroPrazo.futuros)) ChoiceChip(
                     label: Text(f.rotulo),
                     selected: filtro == f,
                     showCheckmark: true,
