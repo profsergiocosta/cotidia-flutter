@@ -57,7 +57,7 @@ A exclusão definitiva apaga o item, suas sessões e vínculos. Anotações e ca
 
 No editor, informe o ISBN ou DOI e toque em Buscar. Para livros, o ícone de câmera lê o ISBN-13 impresso no código de barras, sem conexão. Depois, toque em Buscar livro para consultar Open Library ou Google Books; para DOI, a fonte é Crossref. Confira a prévia e escolha usar os dados ou, quando disponível, usar dados e capa. Campos existentes e capas locais são preservados. A consulta é opcional, exige conexão e pode não encontrar todos os materiais. O cadastro manual continua disponível.
 
-No Início, Próximos prazos reúne itens não concluídos e seções de coleção com prazo, em ordem de data. Vencidos também aparecem; toque para abrir o item ou coleção.
+No Início, **Próximos prazos** aparece logo abaixo da data e do guia inicial (quando exibido), antes do resumo semanal. Mostra até três prazos pendentes, em ordem de data, incluindo vencidos. A cor e o texto indicam vencimento, hoje ou proximidade. Toque para abrir o item ou coleção. Em **Ver todos**, consulte a lista completa e filtre por vencidos, hoje, próximos sete dias (sem incluir hoje) ou mais adiante. A lista se atualiza após edições e não aparece no Início quando não há prazos pendentes.
 
 ### Histórico de um item
 

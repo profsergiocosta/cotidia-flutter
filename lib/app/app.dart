@@ -162,6 +162,10 @@ class InicioScreen extends ConsumerWidget {
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: 12),
           const GuiaPrimeirosPassos(),
+          ProximosPrazos(prazos: listarPrazos(lista, ref.watch(colecoesProvider).value ?? []),
+            hoje: hoje, onItem: (id) => abrirDetalhe(context, id),
+            onColecao: (id) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+              ColecaoDetalhe(id: id, onAbrirItem: (item) => abrirDetalhe(context, item))))),
           const ResumoSemanal(),
           if(ref.watch(estadoBackupProvider).value?.pendente(hoje)==true)
             Card(child:ListTile(
@@ -174,10 +178,6 @@ class InicioScreen extends ConsumerWidget {
           HabitosHoje(itens: lista, onAbrir: (id) {
             if (id == idPraticaRevisao) { onCaderno(); } else { abrirDetalhe(context, id); }
           }),
-          ProximosPrazos(prazos: listarPrazos(lista, ref.watch(colecoesProvider).value ?? []),
-            hoje: hoje, onItem: (id) => abrirDetalhe(context, id),
-            onColecao: (id) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-              ColecaoDetalhe(id: id, onAbrirItem: (item) => abrirDetalhe(context, item))))),
           const SizedBox(height: 20),
           Text('Caderno', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
