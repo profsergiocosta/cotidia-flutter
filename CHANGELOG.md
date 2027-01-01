@@ -2,6 +2,8 @@
 
 ## 1.2.0 — em desenvolvimento (branch de paridade acadêmica)
 
+- UX do detalhe de item: abas Resumo, Histórico e Referências; ações de estudo em destaque, total de tempo e última sessão no resumo, organização, hábitos, prazos e anotações do item recolhíveis. Histórico preserva as cinco sessões recentes e acesso à lista completa, com constância recolhível; referências e consultas permanecem acessíveis. Sem alteração de banco.
+
 - UX do Início: resumo semanal, hábitos, continuidade dos estudos, caderno e próximos prazos, nessa ordem. O lembrete de backup permanece disponível ao final; guia de primeiros passos preservado.
 
 - Importação local BibTeX e RIS: prévia selecionável, avisos de leitura, deduplicação por DOI/ISBN e possíveis homônimos, conferência transacional; não sobrescreve itens existentes. Suporta campos bibliográficos comuns, sem importar anexos nem referências citadas automaticamente.
