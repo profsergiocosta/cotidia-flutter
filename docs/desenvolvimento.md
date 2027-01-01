@@ -134,3 +134,15 @@ para o teste fechado antes de solicitar acesso à produção.
 ### Branch de paridade acadêmica (1.2.0)
 
 A branch `feature/paridade-academica` parte da 1.1.0, preservando `feature/bibliografia-prazos` para estabilização. A CI gera apenas a variante Dev, com o mesmo identificador e a chave de teste permanente já configurada. Não alterar `main`, criar tag de release ou publicar na Play Console até validação explícita. Como as duas branches Dev compartilham identificador e armazenamento, não são instaláveis lado a lado; faça backup antes de trocar a versão.
+
+## Fila de evolução — Flutter 1.2.0
+
+Melhorias propostas pelo desenvolvedor para implementar e validar na branch de paridade acadêmica. Não são funcionalidades já entregues.
+
+- [ ] **Cadastro adaptado ao tipo de item.** Ao criar um item, escolher primeiro o tipo; mostrar somente campos relevantes (ISBN/câmera para livros, DOI para artigos, metas para práticas etc.). Manter título, estado, tópicos e notas; dados avançados opcionais em seção expansível. Permitir mudar o tipo sem apagar automaticamente metadados existentes. Preservar o fluxo de compartilhamento e de cadastro a partir de referências, com tipo inicial sugerido.
+- [ ] **Checklist Markdown interativo nas anotações.** Na leitura de uma anotação, tocar na caixa para alternar `- [ ]` e `- [x]`, sem abrir o editor; salvar imediatamente no banco local, mantendo o restante do Markdown intacto, inclusive listas aninhadas, e não interpretar caixas em blocos de código. Permitir desmarcar; preservar o estado ao reabrir e no backup JSON/ZIP. Validar no modo claro/escuro, com toques acessíveis e tratamento de erro sem perder alterações. Manter o editor Markdown como alternativa.
+- [ ] **Metadados bibliográficos completos.** Integrar a edição manual ao cadastro adaptado, sem sobrescrever automaticamente campos preenchidos por consulta externa.
+- [ ] **Importação BibTeX e RIS.** Prévia, seleção e deduplicação antes de criar itens.
+- [ ] **Portabilidade de referências entre Flutter e Django.** Conferir intercâmbio e preservar vínculos manuais.
+
+Prioridade: estabilizar tópicos e filtros, então implementar cadastro/metadados e checklists; avançar para os formatos bibliográficos e a portabilidade. Continuar sem PR ou merge na main até autorização.
