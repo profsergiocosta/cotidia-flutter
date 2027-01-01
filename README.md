@@ -52,6 +52,8 @@ também seja útil para outras pessoas.
 
 ## Variante Dev (Android)
 
+Consulte o [guia de desenvolvimento e distribuição Android](docs/desenvolvimento.md) para o fluxo de branches, assinatura, instalação lado a lado e preparação da versão oficial.
+
 O CI de `feature/bibliografia-prazos` gera o **Coti·dia Dev**, com `applicationId` `org.lambdageo.cotidia.dev`, ícone âmbar e armazenamento separado. Instala ao lado do aplicativo oficial sem atualizá-lo. Baixe o artefato `cotidia-dev-1.1.0-teste-assinado` do GitHub Actions (chave permanente de testes, quando configurada). Não publique esse APK na Play Console. Se não houver assinatura permanente, a compilação debug pode exigir instalação nova em futuros builds; exporte o ZIP antes de desinstalar somente o Dev.
 
 Para testar localmente:
@@ -68,7 +70,7 @@ Para retornar ao identificador de distribuição, execute `bash scripts/bootstra
 - Busca opcional de ISBN (Open Library, com fallback para Google Books) e DOI (Crossref), com prévia antes de preencher o cadastro.
 - Leitura de código de barras ISBN-13 pela câmera, local e offline. A busca online é uma ação separada.
 - Capa bibliográfica opcional quando fornecida pelo serviço; capas já existentes são preservadas. Metadados bibliográficos integram o JSON existente.
-- Próximos prazos no Início, com vencidos, itens e seções de coleções. Mostra até cinco e permite abrir todos.
+- Próximos prazos no Início, com vencidos, itens e seções de coleções. Mostra até três no topo e permite abrir todos com filtros.
 - Sem alteração no esquema SQLite. A versão 1.0.0 continua sendo a release pública.
 
 ## Funcionalidades atuais
@@ -89,6 +91,8 @@ A versão 1.0.0 é o primeiro lançamento público. Antes de desinstalar ou atua
 um backup completo ZIP, que inclui também as capas personalizadas.
 
 ## Executar
+
+Veja também o [guia de desenvolvimento](docs/desenvolvimento.md) e o [histórico de versões](CHANGELOG.md).
 
 Requisitos: Flutter estável com Dart >= 3.10, Android SDK (para rodar/gerar APK),
 Python 3 e Bash (Linux/macOS/WSL). Não há dependência de backend.

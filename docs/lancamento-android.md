@@ -2,6 +2,10 @@
 
 A versão de produção é gerada pelo workflow **Android release — APK e AAB assinados**. Ele não publica automaticamente um GitHub Release e não envia arquivos ao Google Play nem ao Zenodo.
 
+## Variante Dev
+
+Antes de preparar a release oficial, siga o [guia de desenvolvimento e distribuição Android](desenvolvimento.md). O APK Dev tem outro identificador e serve somente à validação lado a lado; não é o pacote de upload da Google Play. A versão oficial deve manter o identificador e a assinatura compatíveis com a versão já distribuída.
+
 ## Artefatos
 
 - `cotidia-1.0.0.apk`: instalação direta, em modo release, assinado com a chave atual.
