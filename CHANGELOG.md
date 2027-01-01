@@ -2,6 +2,10 @@
 
 ## 1.2.0 — em desenvolvimento (branch de paridade acadêmica)
 
+- UX do Caderno: atalhos separados para anotações, diário e cartões no Início, criação rápida de anotação, fixadas visíveis na visão por tópicos e busca tolerante a acentos. Seletores pesquisáveis de fonte, coleção e tópico nos filtros e vínculos de anotações/cartões, com cancelamento sem alteração e opção de desvincular; criação respeita o recorte selecionado.
+- UX do cadastro: rótulos adequados ao tipo, detalhes opcionais contextualizados, tópicos, progresso e anotações recolhíveis; práticas podem acompanhar progresso em unidades ou outras medidas. Os valores são preservados ao recolher as seções. Sem migração de banco.
+- Correção de dois avisos de lint que impediam a validação da etapa de biblioteca.
+
 - UX da biblioteca: busca local por título, autoria, DOI, ISBN, tópicos e URL, tolerante a acentos; identificação de ISBN formatado/ISBN-10 e DOI em endereço web. Ordenação por atualização, título, primeiro autor, cadastro ou última sessão, na lista e na estante. Autoria visível na lista, recuperação de filtros sem resultados, seletores de coleção e itens pesquisáveis e atalho de importação BibTeX/RIS no botão + e na biblioteca vazia. Sem migração de banco.
 
 - UX do detalhe de item: abas Resumo, Histórico e Referências; ações de estudo em destaque, total de tempo e última sessão no resumo, organização, hábitos, prazos e anotações do item recolhíveis. Histórico preserva as cinco sessões recentes e acesso à lista completa, com constância recolhível; referências e consultas permanecem acessíveis. Sem alteração de banco.
