@@ -129,10 +129,38 @@ void main() {
     expect(find.text('Salvar'), findsOneWidget);
   });
 
-  testWidgets('destino item sem URL permite guardar como anotação', (tester) async {
+  test('reconhece ISBN e DOI localmente, preserva título e rejeita ISBN inválido', () {
+    final livro=rascunhoBibliotecaCompartilhada('ISBN-10: 0-306-40615-2');
+    expect(livro.isbn,'9780306406157');
+    expect(livro.titulo,isEmpty);
+    final artigo=rascunhoBibliotecaCompartilhada('Título do artigo\nhttps://doi.org/10.1000/ABC');
+    expect(artigo.doi,'10.1000/abc');
+    expect(artigo.titulo,'Título do artigo');
+    expect(rascunhoBibliotecaCompartilhada('DOI: 10.1000/abc').titulo,isEmpty);
+    expect(rascunhoBibliotecaCompartilhada('9780306406158').isbn,isEmpty);
+    expect(rascunhoBibliotecaCompartilhada('Título\nDescrição').notas,'Título\nDescrição');
+  });
+
+  testWidgets('destino item sem URL oferece escolha de tipo e título recebido', (tester) async {
     await abrirEscolha(tester, 'Texto sem link', destino:'item');
-    expect(find.text('Novo item'), findsNothing);
-    expect(find.text('Nova anotação'), findsOneWidget);
+    expect(find.text('O que você quer adicionar?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton,'Prática'));
+    await tester.pumpAndSettle();
+    expect(tester.widgetList<TextField>(find.byType(TextField)).map((w)=>w.controller?.text),contains('Texto sem link'));
+  });
+
+  testWidgets('destino item ISBN abre livro sem consulta automática', (tester) async {
+    await abrirEscolha(tester, '9780306406157', destino:'item');
+    expect(find.text('Buscar livro'), findsOneWidget);
+    expect(tester.widgetList<TextField>(find.byType(TextField)).map((w)=>w.controller?.text),contains('9780306406157'));
+    expect(find.byType(AlertDialog),findsNothing);
+  });
+
+  testWidgets('destino item DOI abre artigo sem consulta automática', (tester) async {
+    await abrirEscolha(tester, '10.1000/abc', destino:'item');
+    expect(find.text('Buscar DOI'), findsOneWidget);
+    expect(tester.widgetList<TextField>(find.byType(TextField)).map((w)=>w.controller?.text),contains('10.1000/abc'));
+    expect(find.byType(AlertDialog),findsNothing);
   });
 
   testWidgets('edição de anotação deixa salvar acima da área do sistema e excluir no menu', (tester) async {
