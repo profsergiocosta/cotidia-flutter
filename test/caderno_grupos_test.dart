@@ -130,7 +130,7 @@ void main(){
     final seletor=find.widgetWithText(SeletorCaderno,'Tópico');
     await tester.tap(seletor);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ListTile,'inglês'));
+    await tester.tap(find.descendant(of:find.byType(AlertDialog),matching:find.widgetWithText(ListTile,'inglês')));
     await tester.pumpAndSettle();
     expect(find.text('Nota C'),findsNothing);
     expect(find.text('Nota A'),findsOneWidget);
