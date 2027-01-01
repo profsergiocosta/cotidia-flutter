@@ -53,7 +53,7 @@ class MarkdownAnotacao extends StatelessWidget {
   Widget build(BuildContext context){
     final tema=Theme.of(context);
     final esquema=tema.colorScheme;
-    final estados = onTarefa == null ? <bool>[] : estadosTarefasMarkdown(fonte);
+    final estados = onTarefa == null ? <({bool marcado, String rotulo})>[] : descreverTarefasMarkdown(fonte);
     var proxima = 0;
     return MarkdownBody(
       key: onTarefa == null ? null : ValueKey((fonte, tarefasOcupadas)),
@@ -62,7 +62,8 @@ class MarkdownAnotacao extends StatelessWidget {
         final indice = proxima++ % estados.length;
         return SizedBox(width:48,height:48,child:Checkbox(
           value:marcado,
-          onChanged:tarefasOcupadas || estados[indice] != marcado ? null :
+          semanticLabel: estados[indice].rotulo,
+          onChanged:tarefasOcupadas || estados[indice].marcado != marcado ? null :
             (valor) { if (valor != null) onTarefa!(indice,valor); },
         ));
       },
