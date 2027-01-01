@@ -30,6 +30,7 @@ import '../caderno/caderno_screen.dart';
 import '../cartoes/cartoes_repository.dart';
 import '../colecoes/colecoes_screen.dart';
 import '../producoes/producoes_screen.dart';
+import '../portabilidade/portabilidade_screen.dart';
 
 void abrirEditor(BuildContext context, [ItemLocal? item]) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorItem(item: item)));
@@ -75,6 +76,7 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   Set<String> filtrosTopicos = {};
   Set<String> filtrosColecoes = {};
   VisaoBiblioteca visao = VisaoBiblioteca.lista;
+  OrdenacaoBiblioteca ordenacao = OrdenacaoBiblioteca.atualizados;
   final preferencias = const PreferenciaVisualizacao();
   bool selecionou = false;
   Future<void> filaPreferencias = Future.value();
@@ -111,6 +113,15 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   void dispose() {
     buscaController.dispose();
     super.dispose();
+  }
+
+  void _limparBuscaEFiltros() {
+    buscaController.clear();
+    setState(() {
+      busca = '';
+      filtrosTipo.clear(); filtrosEstado.clear();
+      filtrosTopicos.clear(); filtrosColecoes.clear();
+    });
   }
 
   // Uma seleção vazia representa todos os valores daquele grupo.
@@ -164,7 +175,7 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
             ]),
             const SizedBox(height: 16),
             if (disponiveis.length + idsColecoes.length > 12)
-              TextField(onChanged: (v) => atualizar(() => buscarOrganizacao = v.trim().toLowerCase()),
+              TextField(onChanged: (v) => atualizar(() => buscarOrganizacao = normalizarBuscaBiblioteca(v)),
                 decoration: const InputDecoration(labelText: 'Buscar tópico ou coleção',
                   prefixIcon: Icon(Icons.search))),
             Text('Tópicos', style: Theme.of(ctx).textTheme.titleMedium),
@@ -172,7 +183,7 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
             if (disponiveis.isEmpty) const Text('Nenhum tópico cadastrado.'),
             Wrap(spacing: 6, runSpacing: 3, children: [
               opcao('Todos', topicos.isEmpty, (_) => atualizar(topicos.clear)),
-              for (final t in disponiveis.where((t) => topicos.contains(t) || t.contains(buscarOrganizacao)))
+              for (final t in disponiveis.where((t) => topicos.contains(t) || normalizarBuscaBiblioteca(t).contains(buscarOrganizacao)))
                 opcao(t, topicos.contains(t), (marcar) => alternar(topicos, t, marcar)),
             ]),
             const SizedBox(height: 16),
@@ -182,7 +193,7 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
             Wrap(spacing: 6, runSpacing: 3, children: [
               opcao('Todas', colecoes.isEmpty, (_) => atualizar(colecoes.clear)),
               for (final c in idsColecoes.where((c) => colecoes.contains(c) ||
-                  (nomes[c] ?? '').toLowerCase().contains(buscarOrganizacao)))
+                  normalizarBuscaBiblioteca(nomes[c] ?? '').contains(buscarOrganizacao)))
                 opcao(nomes[c] ?? 'Coleção removida', colecoes.contains(c),
                   (marcar) => alternar(colecoes, c, marcar)),
             ]),
@@ -214,25 +225,37 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
         (colecoesPorItem[e.itemId] ??= {}).add(c.id);
       }
     }
-    final filtrados = itens.where((i) => i.titulo.toLowerCase().contains(busca) &&
+    final estadoAutores = ref.watch(dadosProducaoProvider);
+    final dadosAutores = estadoAutores.value;
+    final autores = {for (final i in itens) i.id: dadosAutores?.autores(i.id) ?? const <String>[]};
+    final estadoSessoes = ordenacao == OrdenacaoBiblioteca.sessao ? ref.watch(todasSessoesProvider) : null;
+    final ultimasSessoes = <String,String>{};
+    for (final s in estadoSessoes?.value ?? const <SessaoLocal>[]) {
+      if (s.data.compareTo(ultimasSessoes[s.itemId] ?? '') > 0) {
+        ultimasSessoes[s.itemId] = s.data;
+      }
+    }
+    final filtrados = itens.where((i) => correspondeBuscaBiblioteca(i, busca,
+      autores: autores[i.id] ?? [], topicos: mapaTopicos[i.id] ?? []) &&
       (filtrosTipo.isEmpty || filtrosTipo.contains(i.tipo)) &&
       (filtrosEstado.isEmpty || filtrosEstado.contains(i.status)) &&
       atendeFiltrosOrganizacao(topicosItem: mapaTopicos[i.id] ?? [],
         colecoesItem: colecoesPorItem[i.id] ?? {},
         topicos: filtrosTopicos, colecoes: filtrosColecoes)).toList();
+    ordenarBiblioteca(filtrados, ordenacao, autores: autores, ultimasSessoes: ultimasSessoes);
     final ativos = filtrosTipo.length + filtrosEstado.length + filtrosTopicos.length + filtrosColecoes.length;
     final tema = Theme.of(context);
     return Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 0), child: TextField(
         controller: buscaController,
         decoration: InputDecoration(prefixIcon: const Icon(Icons.search, size: 21),
-          hintText: 'Buscar na biblioteca',
+          hintText: 'Título, autor, DOI, ISBN…',
           suffixIcon: busca.isEmpty ? null : IconButton(tooltip: 'Limpar busca',
             icon: const Icon(Icons.close, size: 19), onPressed: () {
               buscaController.clear();
               setState(() => busca = '');
             })),
-        onChanged: (v) => setState(() => busca = v.toLowerCase().trim()),
+        onChanged: (v) => setState(() => busca = normalizarBuscaBiblioteca(v)),
       )),
       Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: Row(children: [
         Expanded(child: Text(dados.isLoading ? '' : '${filtrados.length} ${filtrados.length == 1 ? 'item' : 'itens'}',
@@ -241,9 +264,23 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
         IconButton.filledTonal(tooltip: ativos == 0 ? 'Filtros' : ativos == 1 ? '1 filtro ativo' : '$ativos filtros ativos',
           onPressed: _abrirFiltros, icon: Badge(isLabelVisible: ativos > 0,
             label: Text('$ativos'), child: const Icon(Icons.tune_rounded, size: 22))),
-        const SizedBox(width: 8),
+        PopupMenuButton<OrdenacaoBiblioteca>(
+          tooltip: 'Ordenar biblioteca',
+          icon: Icon(Icons.sort_rounded, color: ordenacao == OrdenacaoBiblioteca.atualizados
+            ? tema.colorScheme.onSurfaceVariant : tema.colorScheme.primary),
+          onSelected: (valor) => setState(() => ordenacao = valor),
+          itemBuilder: (_) => [
+            for (final o in OrdenacaoBiblioteca.values)
+              CheckedPopupMenuItem(value: o, checked: o == ordenacao, child: Text(o.rotulo)),
+          ]),
         SeletorVisaoBiblioteca(visao: visao, onMudar: _mudarVisao),
       ])),
+      if ((busca.isNotEmpty || ordenacao == OrdenacaoBiblioteca.autor) && estadoAutores.isLoading ||
+          estadoSessoes?.isLoading == true) const LinearProgressIndicator(),
+      if ((busca.isNotEmpty || ordenacao == OrdenacaoBiblioteca.autor) && estadoAutores.hasError ||
+          estadoSessoes?.hasError == true)
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Text('Alguns dados de busca ou ordenação estão indisponíveis.')),
       if (ativos > 0) Align(alignment: Alignment.centerLeft,
         child: SingleChildScrollView(scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
@@ -279,11 +316,19 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
                 ? 'Adicione seu primeiro livro, artigo, prática ou curso para registrar sessões e acompanhar o progresso.'
                 : 'Tente alterar os filtros ou a busca.',
               acao: itens.isEmpty && !widget.arquivados
-                ? FilledButton(onPressed: () => abrirEditor(context), child: const Text('Novo item')) : null)));
+                ? Column(mainAxisSize: MainAxisSize.min, children: [
+                    FilledButton(onPressed: () => abrirEditor(context), child: const Text('Novo item')),
+                    TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const PortabilidadeScreen(somenteBibliografia: true))),
+                      icon: const Icon(Icons.upload_file), label: const Text('Importar bibliografia')),
+                  ])
+                : (ativos > 0 || busca.isNotEmpty)
+                  ? FilledButton(onPressed: _limparBuscaEFiltros, child: const Text('Limpar busca e filtros'))
+                  : null)));
         }
         void abrir(String id) => abrirDetalhe(context,id);
         return switch(visao) {
-          VisaoBiblioteca.lista => ListaBiblioteca(itens:lista,onAbrir:abrir),
+          VisaoBiblioteca.lista => ListaBiblioteca(itens:lista,onAbrir:abrir,autores:autores),
           VisaoBiblioteca.estante => EstanteBiblioteca(itens:lista,onAbrir:abrir),
         };
       },
