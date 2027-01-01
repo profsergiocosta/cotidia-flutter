@@ -163,17 +163,27 @@ class InicioScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           const GuiaPrimeirosPassos(),
           const ResumoSemanal(),
-          if(ref.watch(estadoBackupProvider).value?.pendente(hoje)==true)
-            Card(child:ListTile(
-              leading:const Icon(Icons.backup_outlined),
-              title:const Text('Hora de criar um backup'),
-              subtitle:const Text('Guarde uma cópia ZIP dos seus dados.'),
-              trailing:const Icon(Icons.chevron_right),
-              onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const PortabilidadeScreen())))),
           const SizedBox(height: 20),
           HabitosHoje(itens: lista, onAbrir: (id) {
             if (id == idPraticaRevisao) { onCaderno(); } else { abrirDetalhe(context, id); }
           }),
+          const SizedBox(height: 20),
+          Text('Continuar', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 8),
+          if (emAndamento.isEmpty)
+            EstadoVazio(icone: Icons.auto_stories_outlined, titulo: 'Seu próximo estudo',
+              mensagem: 'Escolha um item da biblioteca para começar.',
+              acao: OutlinedButton(onPressed: onBiblioteca, child: const Text('Abrir biblioteca')))
+          else Card(child: Column(children: [
+            for (final (n, i) in emAndamento.take(5).indexed) ...[
+              if (n > 0) const Divider(height: 1, indent: 68, endIndent: 12),
+              ListTile(leading: CapaItem(tipo: i.tipo, largura: 32, titulo: i.titulo, id: i.id),
+                title: Text(i.titulo, maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text(recentes[i.id] == null ? TipoItem.values.byName(i.tipo).rotulo :
+                  'Última sessão: ${recentes[i.id]!.split('-').reversed.join('/')}'),
+                trailing: IniciarRapido(item: i), onTap: () => abrirDetalhe(context, i.id)),
+            ],
+          ])),
           const SizedBox(height: 20),
           Text('Caderno', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
@@ -194,22 +204,15 @@ class InicioScreen extends ConsumerWidget {
             hoje: hoje, onItem: (id) => abrirDetalhe(context, id),
             onColecao: (id) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
               ColecaoDetalhe(id: id, onAbrirItem: (item) => abrirDetalhe(context, item))))),
-          Text('Continuar', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          if (emAndamento.isEmpty)
-            EstadoVazio(icone: Icons.auto_stories_outlined, titulo: 'Seu próximo estudo',
-              mensagem: 'Escolha um item da biblioteca para começar.',
-              acao: OutlinedButton(onPressed: onBiblioteca, child: const Text('Abrir biblioteca')))
-          else Card(child: Column(children: [
-            for (final (n, i) in emAndamento.take(5).indexed) ...[
-              if (n > 0) const Divider(height: 1, indent: 68, endIndent: 12),
-              ListTile(leading: CapaItem(tipo: i.tipo, largura: 32, titulo: i.titulo, id: i.id),
-                title: Text(i.titulo, maxLines: 2, overflow: TextOverflow.ellipsis),
-                subtitle: Text(recentes[i.id] == null ? TipoItem.values.byName(i.tipo).rotulo :
-                  'Última sessão: ${recentes[i.id]!.split('-').reversed.join('/')}'),
-                trailing: IniciarRapido(item: i), onTap: () => abrirDetalhe(context, i.id)),
-            ],
-          ])),
+          if(ref.watch(estadoBackupProvider).value?.pendente(hoje)==true) ...[
+            const SizedBox(height: 12),
+            Card(child:ListTile(
+              leading:const Icon(Icons.backup_outlined),
+              title:const Text('Hora de criar um backup'),
+              subtitle:const Text('Guarde uma cópia ZIP dos seus dados.'),
+              trailing:const Icon(Icons.chevron_right),
+              onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const PortabilidadeScreen())))),
+          ],
         ]);
       },
     );
