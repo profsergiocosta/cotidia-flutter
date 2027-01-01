@@ -488,8 +488,10 @@ class _EditorItemState extends ConsumerState<EditorItem> {
         builder:(_) => EditorMetadados(tipo:tipo,dados:atual)));
       if (mounted && patch != null) setState(() => metadadosManuais = {...metadadosManuais,...patch});
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Não foi possível abrir os dados bibliográficos.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content:Text('Não foi possível abrir os dados bibliográficos.')));
+      }
     } finally { if (mounted) setState(() => consultando = false); }
   }
 

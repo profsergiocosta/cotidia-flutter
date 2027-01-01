@@ -104,10 +104,10 @@ class _EditorMetadadosState extends State<EditorMetadados> {
       actions:[
         TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),
         FilledButton(onPressed:(){
-          if(chave.currentState!.validate()) Navigator.pop(ctx,{
+          if(chave.currentState!.validate()) { Navigator.pop(ctx,{
             ...inicial,'nome':nome.trim(),'sobrenome':sobrenome.trim(),
             'orcid':orcid.trim().isEmpty?null:orcid.trim().toUpperCase(),
-          });
+          }); }
         },child:const Text('Aplicar')),
       ],
     ));

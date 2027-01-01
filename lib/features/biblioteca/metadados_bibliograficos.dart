@@ -75,7 +75,9 @@ void validarEdicaoMeta(Map<String,dynamic> edicao) {
         }
       case 'onde' || 'editora':
         if (v is! Map<String,dynamic> || validarTexto(v['nome'],300).trim().isEmpty ||
-            !categoriasPublicacao.containsKey(v['categoria'])) throw const FormatException('Publicação inválida.');
+            !categoriasPublicacao.containsKey(v['categoria'])) {
+          throw const FormatException('Publicação inválida.');
+        }
       default:
         validarTexto(v,e.key == 'titulo_obra' ? 500 : 30);
     }

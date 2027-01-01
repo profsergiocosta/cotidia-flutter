@@ -11,6 +11,9 @@ import '../ajuda/preferencia_guia.dart';
 import '../biblioteca/regras_item.dart';
 import 'portabilidade.dart';
 import 'integracoes.dart';
+import 'bibliografia_importacao.dart';
+import 'importador_bibliografia.dart';
+import 'previa_bibliografia.dart';
 import 'backup_completo.dart';
 import 'preferencia_backup.dart';
 import 'markdown_intercambio.dart';
@@ -127,6 +130,26 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
     if(caminho!=null&&mounted) setState(()=>resultado='Bibliografia BibTeX exportada.');
   });
 
+  Future<void> _importarBibliografia(String formato) => _acao(() async {
+    final escolha=await FilePicker.platform.pickFiles(type:FileType.custom,
+      allowedExtensions:formato=='BibTeX'?['bib','bibtex']:['ris'],withData:false);
+    if(escolha==null||!mounted)return;
+    final f=escolha.files.single;
+    if(f.path==null||f.size>limiteBibliografia)throw const FormatException('Arquivo inacessível ou maior que 2 MB.');
+    final arquivo=File(f.path!);
+    if(await arquivo.length()>limiteBibliografia)throw const FormatException('Arquivo maior que 2 MB.');
+    final dados=lerBibliografia(await arquivo.readAsBytes(),formato);
+    if(!mounted)return;
+    final importador=ImportadorBibliografia(ref.read(portabilidadeProvider));
+    final previa=await importador.previa(dados.itens);
+    if(!mounted)return;
+    final selecionados=await Navigator.of(context).push<List<Objeto>>(MaterialPageRoute(
+      builder:(_)=>PreviaBibliografia(entradas:previa,avisos:dados.avisos,arquivo:f.name)));
+    if(selecionados==null||selecionados.isEmpty||!mounted)return;
+    final r=await importador.importar(selecionados);
+    if(mounted)setState(()=>resultado='Importação bibliográfica concluída.\n${r.novos} itens novos · ${r.ignorados} ignorados na conferência final.');
+  });
+
   Future<void> _importar([String formato = 'JSON']) => _acao(() async {
     final markdown=formato=='Markdown';
     final limite=markdown?limiteZip:limiteArquivoWeb;
@@ -241,8 +264,19 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
               icon:const Icon(Icons.download_outlined,size:18),label:const Text('Exportar caderno')),
           ]),
         ]))),
-      Card(child:ListTile(leading:const Icon(Icons.menu_book_outlined),title:const Text('Bibliografia BibTeX'),
-        subtitle:const Text('Biblioteca inteira ou uma coleção · Zotero, JabRef, LaTeX'),trailing:const Icon(Icons.download_outlined),onTap:ocupado?null:_exportarBibliografia)),
+      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(
+        crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Text('Bibliografia',style:Theme.of(context).textTheme.titleMedium),
+          const Text('Importe referências de Zotero, JabRef e outros gerenciadores. Selecione os itens na prévia.'),
+          Wrap(spacing:8,children:[
+            OutlinedButton.icon(onPressed:ocupado?null:()=>_importarBibliografia('BibTeX'),
+              icon:const Icon(Icons.upload_file),label:const Text('Importar BibTeX')),
+            OutlinedButton.icon(onPressed:ocupado?null:()=>_importarBibliografia('RIS'),
+              icon:const Icon(Icons.upload_file),label:const Text('Importar RIS')),
+            OutlinedButton.icon(onPressed:ocupado?null:_exportarBibliografia,
+              icon:const Icon(Icons.download_outlined),label:const Text('Exportar BibTeX')),
+          ]),
+        ]))),
       Card(child:ListTile(leading:const Icon(Icons.table_chart_outlined),title:const Text('Sessões CSV'),
         subtitle:const Text('Planilhas e análise de dados'),trailing:const Icon(Icons.download_outlined),onTap:ocupado?null:()=>_exportarExterno('Sessões CSV'))),
       Card(child:ListTile(leading:const Icon(Icons.calendar_month_outlined),title:const Text('Sessões iCalendar (.ics)'),
