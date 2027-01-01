@@ -382,3 +382,7 @@ Preparação do APK e AAB de produção com assinatura permanente, mantendo o id
 ### Consultas de estudo
 
 No detalhe de um item, abra **Consultas de estudo** para registrar um link avulso ou ligar um item da biblioteca. A seção **Consultado ao estudar** mostra os vínculos recebidos. As consultas são pessoais, funcionam offline e não criam itens automaticamente. Use **Adicionar à biblioteca** para converter explicitamente um link; as notas e os vínculos fazem parte do JSON/ZIP compatível com o Django.
+
+### Tópicos e filtros da biblioteca
+
+No cadastro/edição do item, adicione tópicos ou escolha sugestões existentes. Os tópicos aparecem no detalhe e são preservados no formato JSON/ZIP. O painel **Filtrar biblioteca** permite selecionar vários tipos, estados, tópicos e coleções: basta corresponder a uma opção de cada grupo selecionado. Sem seleção, o grupo não restringe a busca.

@@ -197,7 +197,7 @@ class PortabilidadeRepository {
       } else {
         r.existentes++;
       }
-      // Campos bibliográficos e tópicos sem interface estão disponíveis na próxima exportação.
+      // Campos bibliográficos e tópicos são preservados na próxima exportação.
       metaItens.putIfAbsent(id, () => <String, dynamic>{
         for (final k in ['autores','onde','editora','titulo_obra','volume','numero','paginas','edicao','paginas_total'])
           if (i.containsKey(k)) k: i[k],
@@ -352,7 +352,7 @@ class PortabilidadeRepository {
     await _guardarExtras(extras);
     if (metaItens.isNotEmpty || colecoes.isNotEmpty || consultas.isNotEmpty || extras['meta'] != null ||
         metas.isNotEmpty) {
-      r.avisos.add('Metadados bibliográficos, tópicos dos itens e metas gerais/por recorte são preservados para reexportação. Autores ficam disponíveis no detalhe e nas sugestões de produções. Coleções ficam disponíveis na Biblioteca; consultas, no detalhe dos itens. Metas gerais importadas ficam disponíveis no Progresso; as já existentes são preservadas.');
+      r.avisos.add('Metadados bibliográficos e metas gerais/por recorte são preservados para reexportação. Tópicos dos itens ficam disponíveis na Biblioteca. Autores ficam disponíveis no detalhe e nas sugestões de produções. Coleções ficam disponíveis na Biblioteca; consultas, no detalhe dos itens. Metas gerais importadas ficam disponíveis no Progresso; as já existentes são preservadas.');
     }
     r.avisos.add('Perfil, seguidores e visibilidade social não são importados.');
     return r;

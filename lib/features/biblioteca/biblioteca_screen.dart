@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import 'regras_item.dart';
+import 'topicos_itens.dart';
 import 'link_item.dart';
 import 'visualizacoes.dart';
 import 'editar_capa.dart';
@@ -68,6 +69,8 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   String busca = '';
   Set<String> filtrosTipo = {};
   Set<String> filtrosEstado = {};
+  Set<String> filtrosTopicos = {};
+  Set<String> filtrosColecoes = {};
   VisaoBiblioteca visao = VisaoBiblioteca.lista;
   final preferencias = const PreferenciaVisualizacao();
   bool selecionou = false;
@@ -110,7 +113,16 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   // Uma seleção vazia representa todos os valores daquele grupo.
   Future<void> _abrirFiltros() async {
     final tipos = {...filtrosTipo}, estados = {...filtrosEstado};
-    final escolha = await mostrarPainelInferior<({Set<String> tipos, Set<String> estados})>(
+    final topicos = {...filtrosTopicos}, colecoes = {...filtrosColecoes};
+    final mapa = ref.read(topicosItensProvider).value ?? <String, List<String>>{};
+    final grupos = ref.read(colecoesProvider).value ?? [];
+    final disponiveis = {...mapa.values.expand((v) => v), ...topicos}.toList()..sort();
+    final nomes = {for (final c in grupos) c.id: c.nome};
+    final idsColecoes = {...nomes.keys, ...colecoes}.toList()
+      ..sort((a,b) => (nomes[a] ?? a).compareTo(nomes[b] ?? b));
+    String buscarOrganizacao = '';
+    final escolha = await mostrarPainelInferior<({Set<String> tipos, Set<String> estados,
+        Set<String> topicos, Set<String> colecoes})>(
       context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, atualizar) {
         final cores = Theme.of(ctx).colorScheme;
@@ -147,15 +159,42 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
               for (final s in StatusItem.values) opcao(s.rotulo, estados.contains(s.codigo),
                 (marcar) => alternar(estados, s.codigo, marcar)),
             ]),
+            const SizedBox(height: 16),
+            if (disponiveis.length + idsColecoes.length > 12)
+              TextField(onChanged: (v) => atualizar(() => buscarOrganizacao = v.trim().toLowerCase()),
+                decoration: const InputDecoration(labelText: 'Buscar tópico ou coleção',
+                  prefixIcon: Icon(Icons.search))),
+            Text('Tópicos', style: Theme.of(ctx).textTheme.titleMedium),
+            const SizedBox(height: 6),
+            if (disponiveis.isEmpty) const Text('Nenhum tópico cadastrado.'),
+            Wrap(spacing: 6, runSpacing: 3, children: [
+              opcao('Todos', topicos.isEmpty, (_) => atualizar(topicos.clear)),
+              for (final t in disponiveis.where((t) => topicos.contains(t) || t.contains(buscarOrganizacao)))
+                opcao(t, topicos.contains(t), (marcar) => alternar(topicos, t, marcar)),
+            ]),
+            const SizedBox(height: 16),
+            Text('Coleções', style: Theme.of(ctx).textTheme.titleMedium),
+            const SizedBox(height: 6),
+            if (idsColecoes.isEmpty) const Text('Nenhuma coleção cadastrada.'),
+            Wrap(spacing: 6, runSpacing: 3, children: [
+              opcao('Todas', colecoes.isEmpty, (_) => atualizar(colecoes.clear)),
+              for (final c in idsColecoes.where((c) => colecoes.contains(c) ||
+                  (nomes[c] ?? '').toLowerCase().contains(buscarOrganizacao)))
+                opcao(nomes[c] ?? 'Coleção removida', colecoes.contains(c),
+                  (marcar) => alternar(colecoes, c, marcar)),
+            ]),
             const SizedBox(height: 18),
-            FilledButton(onPressed: () => Navigator.pop(ctx, (tipos: tipos, estados: estados)),
+            FilledButton(onPressed: () => Navigator.pop(ctx,
+                (tipos: tipos, estados: estados, topicos: topicos, colecoes: colecoes)),
               child: const Text('Aplicar filtros')),
-            TextButton(onPressed: () => Navigator.pop(ctx, (tipos: <String>{}, estados: <String>{})),
+            TextButton(onPressed: () => Navigator.pop(ctx,
+                (tipos: <String>{}, estados: <String>{}, topicos: <String>{}, colecoes: <String>{})),
               child: const Text('Limpar filtros')),
           ]));
       }));
     if (escolha != null && mounted) {
-      setState(() { filtrosTipo = escolha.tipos; filtrosEstado = escolha.estados; });
+      setState(() { filtrosTipo = escolha.tipos; filtrosEstado = escolha.estados;
+        filtrosTopicos = escolha.topicos; filtrosColecoes = escolha.colecoes; });
     }
   }
 
@@ -163,10 +202,22 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   Widget build(BuildContext context) {
     final dados = ref.watch(itensProvider(widget.arquivados));
     final itens = dados.value ?? <ItemLocal>[];
+    final mapaTopicos = ref.watch(topicosItensProvider).value ?? <String, List<String>>{};
+    final colecoes = ref.watch(colecoesProvider).value ?? [];
+    final nomesColecoes = {for (final c in colecoes) c.id: c.nome};
+    final colecoesPorItem = <String, Set<String>>{};
+    for (final c in colecoes) {
+      for (final e in c.entradas) {
+        (colecoesPorItem[e.itemId] ??= {}).add(c.id);
+      }
+    }
     final filtrados = itens.where((i) => i.titulo.toLowerCase().contains(busca) &&
       (filtrosTipo.isEmpty || filtrosTipo.contains(i.tipo)) &&
-      (filtrosEstado.isEmpty || filtrosEstado.contains(i.status))).toList();
-    final ativos = filtrosTipo.length + filtrosEstado.length;
+      (filtrosEstado.isEmpty || filtrosEstado.contains(i.status)) &&
+      atendeFiltrosOrganizacao(topicosItem: mapaTopicos[i.id] ?? [],
+        colecoesItem: colecoesPorItem[i.id] ?? {},
+        topicos: filtrosTopicos, colecoes: filtrosColecoes)).toList();
+    final ativos = filtrosTipo.length + filtrosEstado.length + filtrosTopicos.length + filtrosColecoes.length;
     final tema = Theme.of(context);
     return Column(children: [
       Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 0), child: TextField(
@@ -202,6 +253,15 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
             Padding(padding: const EdgeInsets.only(right: 6), child: InputChip(
               label: Text(s.rotulo), deleteButtonTooltipMessage: 'Remover filtro ${s.rotulo}',
               onDeleted: () => setState(() => filtrosEstado.remove(s.codigo)))),
+          for (final t in filtrosTopicos)
+            Padding(padding: const EdgeInsets.only(right: 6), child: InputChip(
+              label: Text(t), deleteButtonTooltipMessage: 'Remover tópico $t',
+              onDeleted: () => setState(() => filtrosTopicos.remove(t)))),
+          for (final c in filtrosColecoes)
+            Padding(padding: const EdgeInsets.only(right: 6), child: InputChip(
+              label: Text(nomesColecoes[c] ?? 'Coleção removida'),
+              deleteButtonTooltipMessage: 'Remover filtro de coleção',
+              onDeleted: () => setState(() => filtrosColecoes.remove(c)))),
         ]))),
     Expanded(child: dados.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -241,6 +301,9 @@ class EditorItem extends ConsumerStatefulWidget {
 class _EditorItemState extends ConsumerState<EditorItem> {
   final form = GlobalKey<FormState>();
   late final TextEditingController titulo, notas, doi, isbn, url, posicao, total;
+  final novoTopico = TextEditingController();
+  List<String> topicos = [], topicosIniciais = [];
+  bool carregandoTopicos = false, topicosIndisponiveis = false;
   late TipoItem tipo;
   late StatusItem status;
   late String medida;
@@ -269,16 +332,44 @@ class _EditorItemState extends ConsumerState<EditorItem> {
     tipo = i == null ? (widget.doiInicial.isNotEmpty ? TipoItem.artigo : widget.urlInicial.isEmpty?TipoItem.livro:TipoItem.outro) : TipoItem.values.byName(i.tipo);
     status = i == null ? StatusItem.queroEstudar : StatusItem.fromCode(i.status);
     medida = i?.medida ?? '';
+    if (i != null) {
+      carregandoTopicos = true;
+      unawaited(_carregarTopicos(i.id));
+    }
+  }
+
+  Future<void> _carregarTopicos(String id) async {
+    try {
+      final dados = await ref.read(bibliotecaProvider).topicosDoItem(id);
+      if (!mounted) return;
+      setState(() { topicos = [...dados]; topicosIniciais = [...dados]; });
+    } catch (_) {
+      if (mounted) setState(() => topicosIndisponiveis = true);
+    } finally {
+      if (mounted) setState(() => carregandoTopicos = false);
+    }
+  }
+
+  void _adicionarTopico(String nome) {
+    try {
+      final tags = normalizarTopicosItens([...topicos, nome]);
+      setState(() { topicos = tags; novoTopico.clear(); });
+    } on FormatException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
   @override
   void dispose() {
-    for (final c in [titulo, notas, doi, isbn, url, posicao, total]) { c.dispose(); }
+    for (final c in [titulo, notas, doi, isbn, url, posicao, total, novoTopico]) { c.dispose(); }
     super.dispose();
   }
 
   bool temAlteracao(){
-    if (bibliografia != null) return true;
+    if (bibliografia != null || novoTopico.text.trim().isNotEmpty ||
+        topicos.join('\n') != topicosIniciais.join('\n')) {
+      return true;
+    }
     final i=widget.item;
     if(i==null) return [titulo,notas,doi,isbn,url,posicao,total].any((c)=>c.text.trim().isNotEmpty);
     return titulo.text!=i.titulo||notas.text!=i.notas||
@@ -366,7 +457,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
   }
 
   Future<void> salvar() async {
-    if (consultando || !form.currentState!.validate()) return;
+    if (consultando || carregandoTopicos || !form.currentState!.validate()) return;
     setState(() => salvando = true);
     try {
       final dados = bibliografia != null &&
@@ -378,7 +469,10 @@ class _EditorItemState extends ConsumerState<EditorItem> {
         total: int.tryParse(total.text.trim()), medida: medida,
         producao: widget.item == null ? novaProducao : null,
         anoBibliografico: dados?.ano, metadadosBibliograficos: dados?.metadados,
-        referenciasCrossref: dados?.referencias);
+        referenciasCrossref: dados?.referencias,
+        topicos: topicosIndisponiveis || (novoTopico.text.trim().isEmpty &&
+          topicos.join('\n') == topicosIniciais.join('\n')) ? null :
+          normalizarTopicosItens([...topicos, novoTopico.text]));
       if (dados != null && capaConsultada != null) {
         try {
           if (!await CapasLocais.instancia.existe(id)) {
@@ -411,10 +505,10 @@ class _EditorItemState extends ConsumerState<EditorItem> {
 
   @override
   Widget build(BuildContext context) => ProtegerRascunho(
-    campos:[titulo,notas,doi,isbn,url,posicao,total],temAlteracao:temAlteracao,
+    campos:[titulo,notas,doi,isbn,url,posicao,total,novoTopico],temAlteracao:temAlteracao,
     ocupado:salvando||consultando,child:Scaffold(
     appBar: AppBar(title: Text(widget.item == null ? (widget.novaProducao ? 'Nova produção' : 'Novo item') : 'Editar item')),
-    bottomNavigationBar: BarraSalvarEditor(rotulo:salvando?'Salvando…':'Salvar',onPressed:salvando||consultando?null:salvar),
+    bottomNavigationBar: BarraSalvarEditor(rotulo:salvando?'Salvando…':'Salvar',onPressed:salvando||consultando||carregandoTopicos?null:salvar),
     body: SafeArea(top:false,child: Form(key: form, child: ListView(
       padding: margemEditor, children: [
         Text('Buscar dados bibliográficos', style: Theme.of(context).textTheme.titleMedium),
@@ -451,6 +545,28 @@ class _EditorItemState extends ConsumerState<EditorItem> {
         if (widget.item == null) SwitchListTile(contentPadding: EdgeInsets.zero,
           title: const Text('Minha produção'), value: novaProducao,
           onChanged: (v) => setState(() => novaProducao = v)),
+        const SizedBox(height: 18),
+        Text('Tópicos', style: Theme.of(context).textTheme.titleMedium),
+        if (carregandoTopicos) const LinearProgressIndicator()
+        else if (topicosIndisponiveis) const Text('Não foi possível carregar os tópicos; serão preservados.')
+        else ...[
+          Wrap(spacing: 6, runSpacing: 3, children: [
+            for (final t in topicos) InputChip(label: Text(t),
+              deleteButtonTooltipMessage: 'Remover tópico $t',
+              onDeleted: salvando ? null : () => setState(() => topicos.remove(t))),
+          ]),
+          TextField(controller: novoTopico, maxLength: 80, enabled: !salvando,
+            onSubmitted: _adicionarTopico,
+            decoration: InputDecoration(labelText: 'Adicionar tópico',
+              suffixIcon: IconButton(tooltip: 'Adicionar tópico', icon: const Icon(Icons.add),
+                onPressed: salvando ? null : () => _adicionarTopico(novoTopico.text)))),
+          if (ref.watch(topicosItensProvider).value != null)
+            Wrap(spacing: 6, runSpacing: 3, children: [
+              for (final t in (ref.watch(topicosItensProvider).value!.values.expand((v) => v)
+                    .where((t) => !topicos.contains(t)).toSet().toList()..sort()).take(10))
+                ActionChip(label: Text(t), onPressed: salvando ? null : () => _adicionarTopico(t)),
+            ]),
+        ],
         const SizedBox(height: 18),
         Text('Progresso', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 10),
@@ -530,6 +646,10 @@ class DetalheItem extends ConsumerWidget {
         Align(alignment: Alignment.centerLeft, child: TextButton.icon(
           onPressed: () => abrirEditorCapa(context, id: i.id, tipo: i.tipo, titulo: i.titulo),
           icon: const Icon(Icons.image_outlined, size: 18), label: const Text('Alterar capa'))),
+        if ((ref.watch(topicosItensProvider).value?[id] ?? []).isNotEmpty)
+          Padding(padding: const EdgeInsets.only(bottom: 8), child: Wrap(spacing: 6, runSpacing: 3,
+            children: [for (final t in ref.watch(topicosItensProvider).value![id]!)
+              Chip(label: Text(t))])),
         ControleProducao(item: i),
         if (frac != null) ...[
           const SizedBox(height: 16),

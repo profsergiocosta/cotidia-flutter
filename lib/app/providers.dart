@@ -72,3 +72,6 @@ final consultasRepositoryProvider = Provider<ConsultasRepository>((ref) =>
     ConsultasRepository(ref.watch(databaseProvider)));
 final consultasProvider = StreamProvider<List<ConsultaLocal>>((ref) =>
     ref.watch(consultasRepositoryProvider).observar());
+
+final topicosItensProvider = StreamProvider<Map<String, List<String>>>((ref) =>
+    ref.watch(bibliotecaProvider).observarTopicos());
