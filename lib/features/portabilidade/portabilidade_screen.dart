@@ -21,7 +21,8 @@ import '../../core/ui/capas_locais.dart';
 import '../../core/ui/aparencia.dart';
 
 class PortabilidadeScreen extends ConsumerStatefulWidget {
-  const PortabilidadeScreen({super.key});
+  const PortabilidadeScreen({super.key, this.somenteBibliografia = false});
+  final bool somenteBibliografia;
   @override
   ConsumerState<PortabilidadeScreen> createState() => _PortabilidadeScreenState();
 }
@@ -202,8 +203,31 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
       if(mounted)ref.invalidate(estadoBackupProvider);
     }catch(_){if(mounted)setState(()=>resultado='Não foi possível salvar a preferência de lembrete.');}
   }
+  Widget _cartaoBibliografia() => Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(
+        crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          Text('Bibliografia',style:Theme.of(context).textTheme.titleMedium),
+          const Text('Importe referências de Zotero, JabRef e outros gerenciadores. Selecione os itens na prévia.'),
+          Wrap(spacing:8,children:[
+            OutlinedButton.icon(onPressed:ocupado?null:()=>_importarBibliografia('BibTeX'),
+              icon:const Icon(Icons.upload_file),label:const Text('Importar BibTeX')),
+            OutlinedButton.icon(onPressed:ocupado?null:()=>_importarBibliografia('RIS'),
+              icon:const Icon(Icons.upload_file),label:const Text('Importar RIS')),
+            OutlinedButton.icon(onPressed:ocupado?null:_exportarBibliografia,
+              icon:const Icon(Icons.download_outlined),label:const Text('Exportar BibTeX')),
+          ]),
+        ])));
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => widget.somenteBibliografia
+    ? Scaffold(
+      appBar: AppBar(title: const Text('Importar bibliografia')),
+      body: SafeArea(top: false, child: ListView(padding: const EdgeInsets.all(20), children: [
+        _cartaoBibliografia(),
+        if (ocupado) const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator()),
+        if (resultado != null) Padding(padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Semantics(liveRegion: true, child: SelectableText(resultado!))),
+      ])))
+    : Scaffold(
     appBar: AppBar(title: const Text('Importação e exportação')),
     body: SafeArea(top:false,child:ListView(padding: const EdgeInsets.fromLTRB(20,20,20,32), children: [
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
@@ -264,19 +288,7 @@ class _PortabilidadeScreenState extends ConsumerState<PortabilidadeScreen> {
               icon:const Icon(Icons.download_outlined,size:18),label:const Text('Exportar caderno')),
           ]),
         ]))),
-      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(
-        crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Text('Bibliografia',style:Theme.of(context).textTheme.titleMedium),
-          const Text('Importe referências de Zotero, JabRef e outros gerenciadores. Selecione os itens na prévia.'),
-          Wrap(spacing:8,children:[
-            OutlinedButton.icon(onPressed:ocupado?null:()=>_importarBibliografia('BibTeX'),
-              icon:const Icon(Icons.upload_file),label:const Text('Importar BibTeX')),
-            OutlinedButton.icon(onPressed:ocupado?null:()=>_importarBibliografia('RIS'),
-              icon:const Icon(Icons.upload_file),label:const Text('Importar RIS')),
-            OutlinedButton.icon(onPressed:ocupado?null:_exportarBibliografia,
-              icon:const Icon(Icons.download_outlined),label:const Text('Exportar BibTeX')),
-          ]),
-        ]))),
+      _cartaoBibliografia(),
       Card(child:ListTile(leading:const Icon(Icons.table_chart_outlined),title:const Text('Sessões CSV'),
         subtitle:const Text('Planilhas e análise de dados'),trailing:const Icon(Icons.download_outlined),onTap:ocupado?null:()=>_exportarExterno('Sessões CSV'))),
       Card(child:ListTile(leading:const Icon(Icons.calendar_month_outlined),title:const Text('Sessões iCalendar (.ics)'),
