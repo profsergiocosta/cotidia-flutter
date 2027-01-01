@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:cotidia/features/portabilidade/previa_bibliografia.dart';
 import 'package:cotidia/core/database/app_database.dart';
 import 'package:cotidia/features/portabilidade/bibliografia_importacao.dart';
 import 'package:cotidia/features/portabilidade/importador_bibliografia.dart';
@@ -8,6 +10,32 @@ import 'package:cotidia/features/portabilidade/integracoes.dart';
 import 'package:cotidia/features/portabilidade/portabilidade.dart';
 
 void main(){
+  testWidgets('prévia filtra sem perder seleções fora da busca', (tester) async {
+    final dados = lerBibliografia(utf8.encode('@article{a,title={Álgebra}} @book{b,title={Cartografia}} @book{c,title={História}}'), 'BibTeX');
+    await tester.pumpWidget(MaterialApp(home: PreviaBibliografia(
+      arquivo: 'teste.bib', avisos: const [], entradas: [
+        EntradaBibliografia(dados.itens[0], null),
+        EntradaBibliografia(dados.itens[1], null),
+        EntradaBibliografia(dados.itens[2], 'Já existente'),
+      ])));
+    await tester.pumpAndSettle();
+    expect(find.text('Importar 2 itens'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'algebra');
+    await tester.pumpAndSettle();
+    expect(find.text('Álgebra'), findsOneWidget);
+    expect(find.text('Cartografia'), findsNothing);
+    await tester.tap(find.text('Desmarcar visíveis'));
+    await tester.pumpAndSettle();
+    expect(find.text('Importar 1 item'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Somente novos'));
+    await tester.pumpAndSettle();
+    expect(find.text('História'), findsNothing);
+    expect(tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, 'Cartografia')).value, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   test('BibTeX interpreta chaves aninhadas, macros, autores e DOI',(){
     final dados=lerBibliografia(utf8.encode('''
 @string{j = "Revista de Dados"}
