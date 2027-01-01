@@ -2,6 +2,8 @@
 
 ## 1.2.0 — em desenvolvimento (branch de paridade acadêmica)
 
+- UX da biblioteca: busca local por título, autoria, DOI, ISBN, tópicos e URL, tolerante a acentos; identificação de ISBN formatado/ISBN-10 e DOI em endereço web. Ordenação por atualização, título, primeiro autor, cadastro ou última sessão, na lista e na estante. Autoria visível na lista, recuperação de filtros sem resultados, seletores de coleção e itens pesquisáveis e atalho de importação BibTeX/RIS no botão + e na biblioteca vazia. Sem migração de banco.
+
 - UX do detalhe de item: abas Resumo, Histórico e Referências; ações de estudo em destaque, total de tempo e última sessão no resumo, organização, hábitos, prazos e anotações do item recolhíveis. Histórico preserva as cinco sessões recentes e acesso à lista completa, com constância recolhível; referências e consultas permanecem acessíveis. Sem alteração de banco.
 
 - UX do Início: resumo semanal, hábitos, continuidade dos estudos, caderno e próximos prazos, nessa ordem. O lembrete de backup permanece disponível ao final; guia de primeiros passos preservado.
