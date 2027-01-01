@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../core/database/app_database.dart';
 import 'regras_item.dart';
 import 'topicos_itens.dart';
+import 'cadastro_tipo.dart';
 import 'link_item.dart';
 import 'visualizacoes.dart';
 import 'editar_capa.dart';
@@ -305,6 +306,8 @@ class _EditorItemState extends ConsumerState<EditorItem> {
   List<String> topicos = [], topicosIniciais = [];
   bool carregandoTopicos = false, topicosIndisponiveis = false;
   late TipoItem tipo;
+  late bool tipoEscolhido;
+  int? metaSemanal;
   late StatusItem status;
   late String medida;
   bool salvando = false;
@@ -330,8 +333,10 @@ class _EditorItemState extends ConsumerState<EditorItem> {
     posicao = TextEditingController(text: i?.posicao?.toString());
     total = TextEditingController(text: i?.total?.toString());
     tipo = i == null ? (widget.doiInicial.isNotEmpty ? TipoItem.artigo : widget.urlInicial.isEmpty?TipoItem.livro:TipoItem.outro) : TipoItem.values.byName(i.tipo);
+    tipoEscolhido = i != null || widget.doiInicial.isNotEmpty || widget.urlInicial.isNotEmpty || widget.tituloInicial.isNotEmpty;
+    metaSemanal = i?.metaSemanal;
     status = i == null ? StatusItem.queroEstudar : StatusItem.fromCode(i.status);
-    medida = i?.medida ?? '';
+    medida = i?.medida ?? medidaSugerida(tipo);
     if (i != null) {
       carregandoTopicos = true;
       unawaited(_carregarTopicos(i.id));
@@ -371,11 +376,11 @@ class _EditorItemState extends ConsumerState<EditorItem> {
       return true;
     }
     final i=widget.item;
-    if(i==null) return [titulo,notas,doi,isbn,url,posicao,total].any((c)=>c.text.trim().isNotEmpty);
+    if(i==null) return metaSemanal != null || [titulo,notas,doi,isbn,url,posicao,total].any((c)=>c.text.trim().isNotEmpty);
     return titulo.text!=i.titulo||notas.text!=i.notas||
       doi.text!=(i.doi??'')||isbn.text!=(i.isbn??'')||url.text!=i.url||
       posicao.text!=(i.posicao?.toString()??'')||total.text!=(i.total?.toString()??'')||
-      tipo.name!=i.tipo||status!=StatusItem.fromCode(i.status)||medida!=i.medida;
+      tipo.name!=i.tipo||status!=StatusItem.fromCode(i.status)||medida!=i.medida||metaSemanal!=i.metaSemanal;
   }
 
   Future<void> lerIsbn() async {
@@ -426,7 +431,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
         capaConsultada = null;
         if (titulo.text.trim().isEmpty) titulo.text = dados.titulo;
         if (url.text.trim().isEmpty) url.text = dados.url;
-        if (widget.item == null) tipo = dados.tipo;
+        if (widget.item == null && tipo == TipoItem.outro) tipo = dados.tipo;
         if (total.text.trim().isEmpty && posicao.text.trim().isEmpty && dados.paginas != null &&
             (medida.isEmpty || medida == 'paginas')) {
           medida = 'paginas';
@@ -457,7 +462,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
   }
 
   Future<void> salvar() async {
-    if (consultando || carregandoTopicos || !form.currentState!.validate()) return;
+    if (!tipoEscolhido || consultando || carregandoTopicos || !form.currentState!.validate()) return;
     setState(() => salvando = true);
     try {
       final dados = bibliografia != null &&
@@ -468,6 +473,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
         url: url.text, posicao: int.tryParse(posicao.text.trim()),
         total: int.tryParse(total.text.trim()), medida: medida,
         producao: widget.item == null ? novaProducao : null,
+        metaSemanal: metaSemanal, alterarMetaSemanal: metaSemanal != widget.item?.metaSemanal,
         anoBibliografico: dados?.ano, metadadosBibliograficos: dados?.metadados,
         referenciasCrossref: dados?.referencias,
         topicos: topicosIndisponiveis || (novoTopico.text.trim().isEmpty &&
@@ -503,45 +509,130 @@ class _EditorItemState extends ConsumerState<EditorItem> {
     return n == null || n < minimo ? 'Informe um inteiro válido' : null;
   }
 
+  void _escolherTipo(TipoItem novo) {
+    setState(() {
+      if (posicao.text.isEmpty && total.text.isEmpty &&
+          (medida.isEmpty || medida == medidaSugerida(tipo))) {
+        medida = medidaSugerida(novo);
+      }
+      tipo = novo;
+      tipoEscolhido = true;
+    });
+  }
+
+  IconData _iconeTipo(TipoItem t) => switch (t) {
+    TipoItem.livro => Icons.menu_book_outlined,
+    TipoItem.artigo => Icons.article_outlined,
+    TipoItem.pratica => Icons.repeat,
+    TipoItem.curso => Icons.school_outlined,
+    TipoItem.video => Icons.play_circle_outline,
+    TipoItem.capitulo => Icons.book_outlined,
+    TipoItem.tese => Icons.description_outlined,
+    TipoItem.palestra => Icons.record_voice_over_outlined,
+    TipoItem.podcast => Icons.headphones,
+    TipoItem.documentacao => Icons.description_outlined,
+    TipoItem.repositorio => Icons.code,
+    TipoItem.outro => Icons.more_horiz,
+  };
+
+  Widget _seletorInicial() {
+    final tipos = [TipoItem.livro, TipoItem.artigo, TipoItem.pratica, TipoItem.curso,
+      TipoItem.video, TipoItem.capitulo, TipoItem.tese, TipoItem.podcast,
+      TipoItem.documentacao, TipoItem.repositorio, TipoItem.palestra, TipoItem.outro];
+    return Scaffold(appBar: AppBar(title: Text(widget.novaProducao ? 'Nova produção' : 'Novo item')),
+      body: SafeArea(top: false, child: LayoutBuilder(builder: (context, limites) =>
+        ListView(padding: margemEditor, children: [
+          Text('O que você quer adicionar?', style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 16),
+          GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: limites.maxWidth < 350 ? 2 : limites.maxWidth < 600 ? 3 : 4,
+              mainAxisExtent: 114, crossAxisSpacing: 8, mainAxisSpacing: 8),
+            itemCount: tipos.length, itemBuilder: (context, n) {
+              final t = tipos[n];
+              return OutlinedButton(onPressed: () => _escolherTipo(t),
+                style: OutlinedButton.styleFrom(padding: const EdgeInsets.all(8)),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(_iconeTipo(t), size: 28),
+                  const SizedBox(height: 6),
+                  Flexible(child: Text(t.rotulo, textAlign: TextAlign.center,
+                    maxLines: 3, overflow: TextOverflow.ellipsis)),
+                ]));
+            }),
+        ]))));
+  }
+
+  Widget _isbn() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    TextFormField(controller: isbn, enabled: !consultando && !salvando,
+      decoration: InputDecoration(labelText: 'ISBN', suffixIcon: IconButton(
+        tooltip: 'Ler ISBN pela câmera', icon: const Icon(Icons.qr_code_scanner),
+        onPressed: consultando || salvando ? null : lerIsbn))),
+    OutlinedButton.icon(onPressed: consultando || salvando ? null : () => consultar(true),
+      icon: const Icon(Icons.search), label: const Text('Buscar livro')),
+  ]);
+
+  Widget _doi() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    TextFormField(controller: doi, enabled: !consultando && !salvando,
+      decoration: const InputDecoration(labelText: 'DOI')),
+    OutlinedButton.icon(onPressed: consultando || salvando ? null : () => consultar(false),
+      icon: const Icon(Icons.search), label: const Text('Buscar DOI')),
+  ]);
+
   @override
-  Widget build(BuildContext context) => ProtegerRascunho(
+  Widget build(BuildContext context) {
+    if (!tipoEscolhido) return _seletorInicial();
+    return ProtegerRascunho(
     campos:[titulo,notas,doi,isbn,url,posicao,total,novoTopico],temAlteracao:temAlteracao,
     ocupado:salvando||consultando,child:Scaffold(
     appBar: AppBar(title: Text(widget.item == null ? (widget.novaProducao ? 'Nova produção' : 'Novo item') : 'Editar item')),
     bottomNavigationBar: BarraSalvarEditor(rotulo:salvando?'Salvando…':'Salvar',onPressed:salvando||consultando||carregandoTopicos?null:salvar),
     body: SafeArea(top:false,child: Form(key: form, child: ListView(
       padding: margemEditor, children: [
-        Text('Buscar dados bibliográficos', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        TextFormField(controller: isbn, enabled: !consultando && !salvando,
-          decoration: InputDecoration(labelText: 'ISBN', suffixIcon: IconButton(
-            tooltip: 'Ler ISBN pela câmera', icon: const Icon(Icons.qr_code_scanner),
-            onPressed: consultando || salvando ? null : lerIsbn))),
-        OutlinedButton.icon(onPressed: consultando || salvando ? null : () => consultar(true),
-          icon: const Icon(Icons.search), label: const Text('Buscar livro')),
-        TextFormField(controller: doi, enabled: !consultando && !salvando,
-          decoration: const InputDecoration(labelText: 'DOI')),
-        OutlinedButton.icon(onPressed: consultando || salvando ? null : () => consultar(false),
-          icon: const Icon(Icons.search), label: const Text('Buscar DOI')),
-        const Text('Consulta online opcional. O cadastro manual funciona offline.'),
-        if (consultando) const LinearProgressIndicator(),
-        if (bibliografia != null) Text('Dados de ${bibliografia!.fonte} selecionados'),
-        const SizedBox(height: 18),
-        TextFormField(controller: titulo, decoration: const InputDecoration(labelText: 'Título'),
-          maxLength: 500, validator: (v) => (v ?? '').trim().isEmpty ? 'Informe o título' : null),
-        const SizedBox(height: 12),
-        TextFormField(controller: url, keyboardType: TextInputType.url,
-          decoration: const InputDecoration(labelText: 'URL')),
-        const SizedBox(height: 12),
         DropdownButtonFormField<TipoItem>(key: ValueKey(tipo), initialValue: tipo,
           decoration: const InputDecoration(labelText: 'Tipo'),
           items: TipoItem.values.map((v) => DropdownMenuItem(value: v, child: Text(v.rotulo))).toList(),
-          onChanged: (v) => setState(() => tipo = v ?? tipo)),
+          onChanged: salvando || consultando ? null : (v) {if (v != null) _escolherTipo(v);}),
+        const SizedBox(height: 12),
+        TextFormField(controller: titulo, decoration: const InputDecoration(labelText: 'Título'),
+          maxLength: 500, validator: (v) => (v ?? '').trim().isEmpty ? 'Informe o título' : null),
+        if (mostraIsbn(tipo) || mostraDoi(tipo)) ...[
+          const SizedBox(height: 8),
+          if (mostraIsbn(tipo)) _isbn(),
+          if (mostraDoi(tipo)) _doi(),
+          Text('Consulta online opcional', style: Theme.of(context).textTheme.bodySmall),
+        ],
+        if (consultando) const LinearProgressIndicator(),
+        if (bibliografia != null) Text('Dados de ${bibliografia!.fonte} selecionados'),
+        if (tipo != TipoItem.pratica) ...[
+          const SizedBox(height: 12),
+          TextFormField(controller: url, keyboardType: TextInputType.url,
+            decoration: const InputDecoration(labelText: 'URL (opcional)')),
+        ],
+        if (tipo == TipoItem.pratica)
+          ExpansionTile(tilePadding: EdgeInsets.zero, initiallyExpanded: url.text.isNotEmpty,
+            title: const Text('Link opcional'),
+            children: [TextFormField(controller: url, keyboardType: TextInputType.url,
+              decoration: const InputDecoration(labelText: 'URL (opcional)'))]),
+        if ((!mostraIsbn(tipo) && isbn.text.isNotEmpty) ||
+            (!mostraDoi(tipo) && doi.text.isNotEmpty) || tipo == TipoItem.livro || tipo == TipoItem.artigo)
+          ExpansionTile(tilePadding: EdgeInsets.zero, title: const Text('Outros identificadores'),
+            children: [
+              if (!mostraIsbn(tipo) && (isbn.text.isNotEmpty || tipo == TipoItem.artigo)) _isbn(),
+              if (!mostraDoi(tipo) && (doi.text.isNotEmpty || tipo == TipoItem.livro)) _doi(),
+            ]),
         const SizedBox(height: 12),
         DropdownButtonFormField<StatusItem>(initialValue: status,
           decoration: const InputDecoration(labelText: 'Status'),
           items: StatusItem.values.map((v) => DropdownMenuItem(value: v, child: Text(v.rotulo))).toList(),
           onChanged: (v) => setState(() => status = v ?? status)),
+        if (tipo == TipoItem.pratica || metaSemanal != null) ...[
+          const SizedBox(height: 12),
+          DropdownButtonFormField<int>(initialValue: metaSemanal ?? 0,
+            decoration: const InputDecoration(labelText: 'Meta semanal (opcional)'),
+            items: [const DropdownMenuItem(value: 0, child: Text('Sem meta')),
+              for (var n = 1; n <= 7; n++) DropdownMenuItem(value: n, child: Text(n == 1 ? '1 dia por semana' : '$n dias por semana'))],
+            onChanged: salvando ? null : (v) => setState(() => metaSemanal = v == 0 ? null : v)),
+        ],
         if (widget.item == null) SwitchListTile(contentPadding: EdgeInsets.zero,
           title: const Text('Minha produção'), value: novaProducao,
           onChanged: (v) => setState(() => novaProducao = v)),
@@ -568,6 +659,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
             ]),
         ],
         const SizedBox(height: 18),
+        if (tipo != TipoItem.pratica || posicao.text.isNotEmpty || total.text.isNotEmpty) ...[
         Text('Progresso', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(key: ValueKey(medida), initialValue: medida,
@@ -580,9 +672,10 @@ class _EditorItemState extends ConsumerState<EditorItem> {
             decoration: const InputDecoration(labelText: 'Onde parei'), validator: validarNumero)),
           const SizedBox(width: 12),
           Expanded(child: TextFormField(controller: total, keyboardType: TextInputType.number,
-            enabled: medida != 'percentual', decoration: const InputDecoration(labelText: 'Total'),
+            enabled: medida != 'percentual', decoration: InputDecoration(labelText: rotuloTotal(medida)),
             validator: (v) => validarNumero(v, minimo: 1))),
         ]),
+        ],
         const SizedBox(height: 18),
         TextFormField(controller: notas, minLines: 4, maxLines: 10,
           decoration: const InputDecoration(labelText: 'Anotações', alignLabelWithHint: true)),
@@ -590,6 +683,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
       ],
     ))),
   ));
+  }
 }
 
 class DetalheItem extends ConsumerWidget {

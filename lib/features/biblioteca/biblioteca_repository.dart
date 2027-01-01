@@ -44,6 +44,8 @@ class BibliotecaRepository {
     Map<String, dynamic>? metadadosBibliograficos,
     List<Map<String, dynamic>>? referenciasCrossref,
     List<String>? topicos,
+    int? metaSemanal,
+    bool alterarMetaSemanal = false,
   }) async {
     titulo = titulo.trim();
     if (titulo.isEmpty || titulo.length > 500) {
@@ -56,6 +58,9 @@ class BibliotecaRepository {
       if (uri == null || !['http', 'https'].contains(uri.scheme) || uri.host.isEmpty) {
         throw const FormatException('Informe um endereço HTTP ou HTTPS válido.');
       }
+    }
+    if (metaSemanal != null && (metaSemanal < 1 || metaSemanal > 7)) {
+      throw const FormatException('Escolha de 1 a 7 dias por semana.');
     }
     final tags = topicos == null ? null : normalizarTopicosItens(topicos);
     final doiLimpo = normalizarDoi(doi);
@@ -81,6 +86,7 @@ class BibliotecaRepository {
         ano: anoBibliografico != null && existing?.ano == null ? Value(anoBibliografico) : const Value.absent(),
         iniciadoEm: Value(progresso.iniciadoEm), concluidoEm: Value(progresso.concluidoEm),
         producao: producao == null ? const Value.absent() : Value(producao),
+        metaSemanal: alterarMetaSemanal || metaSemanal != null ? Value(metaSemanal) : const Value.absent(),
         criadoEm: existing == null ? Value(agora.toUtc()) : const Value.absent(),
         atualizadoEm: Value(agora.toUtc()),
       );

@@ -2,6 +2,8 @@
 
 ## 1.2.0 — em desenvolvimento (branch de paridade acadêmica)
 
+- Cadastro de itens por tipo: seleção visual inicial, título em destaque, ISBN/câmera para livros, DOI para artigos e teses, meta semanal para práticas e unidades de progresso sugeridas. Identificadores existentes continuam acessíveis; compartilhamento abre diretamente o formulário preenchido. Sem migração de banco.
+
 - Consultas de estudo: registrar links avulsos, vincular itens existentes, consultar vínculos inversos, editar notas e retirar vínculos; adicionar um link à biblioteca somente mediante ação explícita. Compatível com o campo `consultas` do JSON/ZIP da web, sem migração de banco.
 
 - Tópicos nos itens da biblioteca: criação/edição no cadastro, sugestões de tópicos existentes e exibição no detalhe. Filtros multisseleção por tópicos e coleções, combináveis com tipo e estado. Usa os tópicos já importados, sem migração do banco.
