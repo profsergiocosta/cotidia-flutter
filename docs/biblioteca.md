@@ -62,3 +62,11 @@ No Início, **Próximos prazos** aparece logo abaixo da data e do guia inicial (
 ### Histórico de um item
 
 O detalhe mostra o total de sessões e tempo de estudo, com as cinco sessões mais recentes e notas resumidas. Acesse **Ver histórico completo** para consultar apenas as sessões desse item, filtrar por mês e carregar mais registros (40 por vez). Toque em uma sessão para conferir ou editar a nota completa. Nenhum registro é removido.
+
+### Referências bibliográficas (1.1.0 em teste)
+
+Ao usar os dados de um DOI, a lista de obras citadas que o Crossref disponibilizar é guardada no aparelho, sem cadastrar os artigos ou livros citados. No detalhe, toque em **Referências** para consultar a lista, filtrar por texto ou DOI e abrir as obras já cadastradas. **Buscar referências** atualiza somente quando você solicita; exige conexão. Muitas editoras não disponibilizam a lista.
+
+Uma referência com DOI pode ser aberta no navegador ou adicionada individualmente pelo editor (com DOI preenchido; confirme os dados antes de salvar). Se o DOI já existir na biblioteca, o vínculo é automático. **Ligar obra** associa um item existente da biblioteca, inclusive sem DOI; o vínculo manual pode ser retirado sem apagar o item. **Citado por** mostra somente citações conhecidas na biblioteca local, não é uma busca global de citações.
+
+Referências são incluídas no JSON e no ZIP do Flutter como extensão `_referencias`. A versão Django 0.7 não exporta/importa esse recurso no formato web; não conte com a preservação das referências em uma passagem pelo Django até que seja implementada a compatibilidade. Mantenha o backup original.

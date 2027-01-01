@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'regras_item.dart';
+import 'referencias_repository.dart';
 
 String _texto(dynamic v, [int max = 200]) {
   final s = v is String ? v.trim() : '';
@@ -24,12 +25,13 @@ Map<String, dynamic> _autor(String nome) {
 class DadosBibliograficos {
   const DadosBibliograficos({required this.titulo, required this.fonte,
     required this.tipo, this.ano, this.paginas, this.url = '', this.capa,
-    this.metadados = const {}});
+    this.metadados = const {}, this.referencias});
   final String titulo, fonte, url;
   final TipoItem tipo;
   final int? ano, paginas;
   final Uri? capa;
   final Map<String, dynamic> metadados;
+  final List<Map<String, dynamic>>? referencias;
   List<String> get autores => _lista(metadados['autores']).map((a) {
     final m = _obj(a);
     return [m['nome'], m['sobrenome']].whereType<String>().join(' ').trim();
@@ -92,6 +94,25 @@ DadosBibliograficos? lerGoogleBooks(Map<String, dynamic> json, String isbn) {
   return null;
 }
 
+/// A resposta do próprio DOI contém as citações; não consulta cada obra citada.
+List<Map<String, dynamic>> lerReferenciasCrossref(dynamic valor) {
+  final saida = <Map<String, dynamic>>[];
+  for (final raw in _lista(valor)) {
+    final r = _obj(raw);
+    final doi = ReferenciaLocal.doiValido(r['DOI']);
+    final titulo = _texto(r['article-title'] ?? r['volume-title'], 500);
+    final livre = _texto(r['unstructured'], 4000);
+    final texto = livre.isNotEmpty ? livre : [
+      _texto(r['author'], 500), titulo, _texto(r['journal-title'], 500),
+      _texto(r['year'], 20), _texto(r['volume'], 80), _texto(r['first-page'], 80),
+    ].where((s) => s.isNotEmpty).join('. ');
+    if (doi != null || texto.isNotEmpty) {
+      saida.add({'doi': doi, 'titulo': titulo, 'texto': texto});
+    }
+  }
+  return saida;
+}
+
 DadosBibliograficos? lerCrossref(Map<String, dynamic> json, String doi) {
   final b = _obj(json['message']);
   final titulo = _primeiro(b['title']);
@@ -117,6 +138,7 @@ DadosBibliograficos? lerCrossref(Map<String, dynamic> json, String doi) {
   final data = partes.isEmpty ? <dynamic>[] : _lista(partes.first);
   return DadosBibliograficos(titulo: titulo, fonte: 'Crossref', tipo: tipo,
     ano: data.isEmpty ? null : _ano(data.first), url: 'https://doi.org/$doi',
+    referencias: lerReferenciasCrossref(b['reference']),
     metadados: {if (autores.isNotEmpty) 'autores': autores,
       if (editora.isNotEmpty) 'editora': _veiculo(editora, 'editora'),
       if (onde.isNotEmpty && tipo == TipoItem.artigo)

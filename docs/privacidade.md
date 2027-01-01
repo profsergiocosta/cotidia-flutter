@@ -8,7 +8,7 @@ O Coti·dia é um aplicativo de organização do aprendizado e da produção pes
 
 ## 2. Informações armazenadas no aparelho
 
-Os materiais da biblioteca, coleções, produções, sessões de estudo, hábitos, metas, anotações, cartões, capas, preferências e nome de autor opcional são armazenados localmente para oferecer as funcionalidades do aplicativo. O banco de dados utiliza o armazenamento privado do Android; não há criptografia adicional implementada pelo aplicativo. Você decide quais informações registrar.
+Os materiais da biblioteca, referências bibliográficas, coleções, produções, sessões de estudo, hábitos, metas, anotações, cartões, capas, preferências e nome de autor opcional são armazenados localmente para oferecer as funcionalidades do aplicativo. O banco de dados utiliza o armazenamento privado do Android; não há criptografia adicional implementada pelo aplicativo. Você decide quais informações registrar.
 
 ## 3. Permissões e compartilhamento
 

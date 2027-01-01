@@ -12,6 +12,7 @@ import 'visualizacoes.dart';
 import 'editar_capa.dart';
 import 'prazo_widget.dart';
 import 'consulta_bibliografica.dart';
+import 'referencias_screen.dart';
 import 'leitor_isbn.dart';
 import '../../core/ui/capas_locais.dart';
 import '../../core/ui/identidade.dart';
@@ -228,10 +229,10 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
 }
 
 class EditorItem extends ConsumerStatefulWidget {
-  const EditorItem({super.key, this.item, this.novaProducao = false, this.tituloInicial='', this.urlInicial=''});
+  const EditorItem({super.key, this.item, this.novaProducao = false, this.tituloInicial='', this.urlInicial='', this.doiInicial=''});
   final ItemLocal? item;
   final bool novaProducao;
-  final String tituloInicial,urlInicial;
+  final String tituloInicial,urlInicial,doiInicial;
   @override
   ConsumerState<EditorItem> createState() => _EditorItemState();
 }
@@ -259,12 +260,12 @@ class _EditorItemState extends ConsumerState<EditorItem> {
     novaProducao = widget.novaProducao;
     titulo = TextEditingController(text: i?.titulo??widget.tituloInicial);
     notas = TextEditingController(text: i?.notas);
-    doi = TextEditingController(text: i?.doi);
+    doi = TextEditingController(text: i?.doi ?? widget.doiInicial);
     isbn = TextEditingController(text: i?.isbn);
     url = TextEditingController(text: i?.url??widget.urlInicial);
     posicao = TextEditingController(text: i?.posicao?.toString());
     total = TextEditingController(text: i?.total?.toString());
-    tipo = i == null ? (widget.urlInicial.isEmpty?TipoItem.livro:TipoItem.outro) : TipoItem.values.byName(i.tipo);
+    tipo = i == null ? (widget.doiInicial.isNotEmpty ? TipoItem.artigo : widget.urlInicial.isEmpty?TipoItem.livro:TipoItem.outro) : TipoItem.values.byName(i.tipo);
     status = i == null ? StatusItem.queroEstudar : StatusItem.fromCode(i.status);
     medida = i?.medida ?? '';
   }
@@ -313,6 +314,7 @@ class _EditorItemState extends ConsumerState<EditorItem> {
             if (dados.autores.isNotEmpty) Text(dados.autores.join(', ')),
             if (dados.ano != null) Text('Ano: ${dados.ano}'),
             if (dados.paginas != null) Text('${dados.paginas} páginas'),
+            if (dados.referencias != null) Text('${dados.referencias!.length} referências bibliográficas'),
             if (dados.metadados['editora'] is Map) Text('Editora: ${dados.metadados['editora']['nome']}'),
             if (dados.metadados['onde'] is Map) Text('Publicação: ${dados.metadados['onde']['nome']}'),
             const SizedBox(height: 12),
@@ -374,7 +376,8 @@ class _EditorItemState extends ConsumerState<EditorItem> {
         url: url.text, posicao: int.tryParse(posicao.text.trim()),
         total: int.tryParse(total.text.trim()), medida: medida,
         producao: widget.item == null ? novaProducao : null,
-        anoBibliografico: dados?.ano, metadadosBibliograficos: dados?.metadados);
+        anoBibliografico: dados?.ano, metadadosBibliograficos: dados?.metadados,
+        referenciasCrossref: dados?.referencias);
       if (dados != null && capaConsultada != null) {
         try {
           if (!await CapasLocais.instancia.existe(id)) {
@@ -552,6 +555,9 @@ class DetalheItem extends ConsumerWidget {
         const SizedBox(height: 16),
         MetaHabitoItem(item: i),
         PrazoItem(item: i),
+        ResumoReferencias(item: i, onAbrir: (id) => abrirDetalhe(context, id),
+          onAdicionar: (r) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+            EditorItem(doiInicial: r.doi ?? '', tituloInicial: r.titulo)))),
         const SizedBox(height: 12),
         CalendarioConstancia(itemId: id, dias: 183),
         const SizedBox(height: 24),

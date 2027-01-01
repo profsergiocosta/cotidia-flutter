@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/database/app_database.dart';
 import '../biblioteca/regras_item.dart';
+import '../biblioteca/referencias_repository.dart';
 import '../cartoes/cartoes_repository.dart';
 import '../producoes/producoes_repository.dart';
 import '../progresso/metas_repository.dart';
@@ -65,7 +66,7 @@ Objeto lerArquivoWeb(List<int> bytes, {bool backup = false}) {
   if (dados['formato'] != 'academic-tracker' || dados['versao'] != 1) {
     throw const FormatException('Selecione uma exportação JSON do Cotidia Web (versão 1).');
   }
-  for (final k in ['itens','registros','sessoes','cartoes','colecoes','consultas','metas_recorte','_anotacoes','_rodadas_revisao']) {
+  for (final k in ['itens','registros','sessoes','cartoes','colecoes','consultas','metas_recorte','_anotacoes','_rodadas_revisao','_referencias']) {
     _lista(dados[k]);
   }
   return dados;
@@ -207,6 +208,17 @@ class PortabilidadeRepository {
       final id = refs[ref];
       if (id == null) throw const FormatException('Referência a item inexistente.');
       return id;
+    }
+    if (nativo) {
+      final atuais = referenciasLocais(extras);
+      final chaves = atuais.map((r) => r.chave).toSet();
+      for (final raw in _lista(dados['_referencias'])) {
+        final ref = ReferenciaLocal.ler({...raw, 'item': vinculo(raw['item']),
+          'alvo': raw['alvo'] == null ? null : vinculo(raw['alvo'])});
+        if (ref == null || ref.item == ref.alvo) throw const FormatException('Referência bibliográfica inválida.');
+        if (chaves.add(ref.chave)) atuais.add(ref);
+      }
+      extras['referencias'] = atuais.map((r) => r.toJson()).toList();
     }
     final sessoesExistentes = await db.select(db.sessoes).get();
     final idsSessoes = sessoesExistentes.map((s) => s.id).toSet();
@@ -390,6 +402,8 @@ class PortabilidadeRepository {
         'criada_em':s.criadaEm.toUtc().toIso8601String(),
       }).toList(),
       'colecoes':colecoes,'consultas':consultas,
+      '_referencias':referenciasLocais(extras).where((r) => refs.containsKey(r.item))
+        .map((r) => {...r.toJson(), 'item': refs[r.item], 'alvo': refs[r.alvo]}).toList(),
       if(backup) '_rodadas_revisao':rodadas.map((r)=>{'_id_local':r.id,'criada_em':r.criadaEm.toUtc().toIso8601String()}).toList(),
       '_anotacoes':anotacoes.map((n)=>{'_id_local':n.id,'titulo':n.titulo,'texto':n.texto,
         'item':refs[n.itemId],'colecao':nomePorColecao[n.colecaoId],'topicos':topicosAnotacao(n),'fixada':n.fixada,

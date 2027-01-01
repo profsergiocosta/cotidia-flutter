@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/database/app_database.dart';
 import 'regras_item.dart';
+import 'referencias_repository.dart';
 
 class BibliotecaRepository {
   BibliotecaRepository(this.db, {DateTime Function()? clock})
@@ -34,6 +35,7 @@ class BibliotecaRepository {
     bool? producao,
     int? anoBibliografico,
     Map<String, dynamic>? metadadosBibliograficos,
+    List<Map<String, dynamic>>? referenciasCrossref,
   }) async {
     titulo = titulo.trim();
     if (titulo.isEmpty || titulo.length > 500) {
@@ -85,18 +87,22 @@ class BibliotecaRepository {
       } else {
         await (db.update(db.itens)..where((t) => t.id.equals(itemId))).write(dados);
       }
-      if (metadadosBibliograficos != null && metadadosBibliograficos.isNotEmpty) {
+      if (metadadosBibliograficos != null || referenciasCrossref != null ||
+          (existing != null && existing.doi != doiLimpo)) {
         final r = await db.select(db.dadosWeb).getSingleOrNull();
         final extras = r == null ? <String, dynamic>{} : jsonDecode(r.json) as Map<String, dynamic>;
         final itens = extras['itens'] is Map<String, dynamic> ? extras['itens'] as Map<String, dynamic> : <String, dynamic>{};
         final meta = itens[itemId] is Map<String, dynamic> ? itens[itemId] as Map<String, dynamic> : <String, dynamic>{};
-        for (final entry in metadadosBibliograficos.entries) {
+        for (final entry in (metadadosBibliograficos ?? <String, dynamic>{}).entries) {
           if (meta[entry.key] == null || meta[entry.key] == '' || (meta[entry.key] is List && (meta[entry.key] as List).isEmpty)) {
             meta[entry.key] = entry.value;
           }
         }
         itens[itemId] = meta;
         extras['itens'] = itens;
+        if (referenciasCrossref != null || (existing != null && existing.doi != doiLimpo)) {
+          substituirReferenciasCrossref(extras, itemId, referenciasCrossref ?? [], doiLimpo);
+        }
         await db.into(db.dadosWeb).insertOnConflictUpdate(DadosWebCompanion.insert(
           id: const Value(1), json: jsonEncode(extras)));
       }
@@ -163,6 +169,8 @@ class BibliotecaRepository {
           if(es is List) c['entradas']=es.where((e)=>e is Map&&e['item']!=id).toList();
         }
       }
+      extras['referencias'] = referenciasLocais(extras).where((r) => r.item != id)
+        .map((r) => {...r.toJson(), if (r.alvo == id) 'alvo': null}).toList();
       final consultas=extras['consultas'];
       if(consultas is List) extras['consultas']=consultas.where((c)=>c is Map&&c['de']!=id&&c['para']!=id).toList();
       await (db.update(db.dadosWeb)..where((t)=>t.id.equals(r.id))).write(DadosWebCompanion(json:Value(jsonEncode(extras))));

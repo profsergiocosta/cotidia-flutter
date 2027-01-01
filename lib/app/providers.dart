@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/database/app_database.dart';
 import '../features/biblioteca/biblioteca_repository.dart';
+import '../features/biblioteca/referencias_repository.dart';
 import '../features/estudo/estudo_repository.dart';
 import '../features/estudo/cronometro_repository.dart';
 import '../features/cartoes/cartoes_repository.dart';
@@ -60,3 +61,8 @@ final metasProvider=StreamProvider<MetasLocais>((ref)=>ref.watch(metasRepository
 
 final anotacoesRepositoryProvider=Provider<AnotacoesRepository>((ref)=>AnotacoesRepository(ref.watch(databaseProvider)));
 final anotacoesProvider=StreamProvider<List<AnotacaoLocal>>((ref)=>ref.watch(anotacoesRepositoryProvider).observar());
+
+final referenciasRepositoryProvider = Provider<ReferenciasRepository>((ref) =>
+    ReferenciasRepository(ref.watch(databaseProvider)));
+final referenciasProvider = StreamProvider<List<ReferenciaLocal>>((ref) =>
+    ref.watch(referenciasRepositoryProvider).observar());
