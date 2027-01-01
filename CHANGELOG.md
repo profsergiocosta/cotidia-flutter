@@ -2,6 +2,10 @@
 
 ## 1.2.0 — em desenvolvimento (branch de paridade acadêmica)
 
+- Início: prazos de hoje e dos próximos sete dias, até três registros; vencidos em um resumo com acesso direto à lista. Consulta por hoje, 7, 30 e 90 dias ou todos os prazos, sem mostrar datas distantes na tela inicial.
+- Anotações: fixadas e recentes em destaque, grade ou lista, busca e filtros por coleção, item de origem e tópico; agrupamento por tópico continua opcional. Grade adaptativa com prévias e datas de atualização.
+- Compartilhamento Android para itens: reconhecimento local de ISBN válido, DOI e link DOI, além de títulos/texto e links comuns. Identificadores preenchem o formulário de livro/artigo; texto sem identificador permite escolher o tipo e preserva o conteúdo excedente nas anotações do item. Nenhuma consulta ou criação automática.
+
 - UX e acessibilidade: contraste maior nos contornos dos campos e ações secundárias, seleção de chips com marca e borda destacada, áreas mínimas de 48 dp para botões compartilhados, barra de navegação um pouco mais alta, textos auxiliares maiores e checklists com rótulos para leitores de tela. Seletores do Caderno com estado desabilitado e altura mínima explícitos. Sem alterações nos dados ou fluxos de importação.
 
 - UX da portabilidade: backup ZIP e intercâmbio JSON em blocos separados, prioridade para o backup completo, integração bibliográfica em destaque e feedback de andamento/resultado fixo acima da lista, inclusive para erros. A prévia bibliográfica permite buscar por título, autoria, identificador ou ano, ocultar duplicatas e selecionar apenas os resultados visíveis sem perder seleções fora do filtro. Sem alteração dos formatos de backup ou do banco.
