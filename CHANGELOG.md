@@ -5,7 +5,7 @@
 ### Melhorias
 - Biblioteca: pesquisa bibliográfica por ISBN (Open Library/Google Books) e DOI (Crossref), com prévia e preenchimento de campos vazios; capa opcional.
 - Leitura de ISBN-13 pela câmera, sem envio de imagens nem consulta automática.
-- Prazos de itens e seções de coleção: três mais urgentes no Início, indicações de urgência, lista completa e filtros por vencimento.
+- Prazos de itens e seções de coleção: três mais urgentes no Início, depois do Caderno, indicações de urgência, lista completa e filtros por vencimento.
 - Histórico no detalhe do item: cinco sessões mais recentes, notas resumidas, totais e tela completa com filtro por mês e carregamento progressivo.
 - Referências bibliográficas: armazenamento local das citações fornecidas pelo Crossref, sem criação automática de itens; vinculação por DOI, cadastro individual, vínculos manuais e consulta de quem cita dentro da biblioteca; backup JSON/ZIP.
 

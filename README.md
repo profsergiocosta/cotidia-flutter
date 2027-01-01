@@ -70,7 +70,7 @@ Para retornar ao identificador de distribuição, execute `bash scripts/bootstra
 - Busca opcional de ISBN (Open Library, com fallback para Google Books) e DOI (Crossref), com prévia antes de preencher o cadastro.
 - Leitura de código de barras ISBN-13 pela câmera, local e offline. A busca online é uma ação separada.
 - Capa bibliográfica opcional quando fornecida pelo serviço; capas já existentes são preservadas. Metadados bibliográficos integram o JSON existente.
-- Próximos prazos no Início, com vencidos, itens e seções de coleções. Mostra até três no topo e permite abrir todos com filtros.
+- Próximos prazos no Início, com vencidos, itens e seções de coleções. Mostra até três depois do Caderno e permite abrir todos com filtros.
 - Sem alteração no esquema SQLite. A versão 1.0.0 continua sendo a release pública.
 
 ## Funcionalidades atuais
