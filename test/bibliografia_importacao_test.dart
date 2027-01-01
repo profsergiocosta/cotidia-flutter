@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:cotidia/features/portabilidade/previa_bibliografia.dart';
 import 'package:cotidia/core/database/app_database.dart';
