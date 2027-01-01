@@ -21,6 +21,7 @@ void main() {
   test('a ordem das caixas aninhadas corresponde à renderização do Markdown', () {
     const fonte = '- [ ] Pai\n  - [x] Filho\n- [ ] Outra\n';
     expect(estadosTarefasMarkdown(fonte), [true,false,false]);
+    expect(descreverTarefasMarkdown(fonte).map((t) => t.rotulo), ['Tarefa: Filho', 'Tarefa: Pai', 'Tarefa: Outra']);
     expect(alternarTarefaMarkdown(fonte, 1, true), fonte.replaceFirst('[ ] Pai','[x] Pai'));
     expect(alternarTarefaMarkdown(fonte, 0, false), fonte.replaceFirst('[x] Filho','[ ] Filho'));
   });
@@ -34,6 +35,8 @@ void main() {
     await tester.pumpAndSettle();
     final caixas = find.byType(Checkbox);
     expect(caixas, findsNWidgets(3));
+    expect(tester.widget<Checkbox>(caixas.at(0)).semanticLabel, 'Tarefa: Pai');
+    expect(tester.widget<Checkbox>(caixas.at(1)).semanticLabel, 'Tarefa: Filho');
     await tester.tap(caixas.at(0));
     await tester.tap(caixas.at(1));
     expect(cliques, [(1,true),(0,false)]);
