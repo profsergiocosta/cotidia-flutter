@@ -130,3 +130,7 @@ para o teste fechado antes de solicitar acesso à produção.
 **Referências internas:** [Changelog](../CHANGELOG.md) ·
 [Workflow de CI](../.github/workflows/ci.yml) ·
 [Bootstrap](../scripts/bootstrap.sh) · [Lançamento Android](lancamento-android.md).
+
+### Branch de paridade acadêmica (1.2.0)
+
+A branch `feature/paridade-academica` parte da 1.1.0, preservando `feature/bibliografia-prazos` para estabilização. A CI gera apenas a variante Dev, com o mesmo identificador e a chave de teste permanente já configurada. Não alterar `main`, criar tag de release ou publicar na Play Console até validação explícita. Como as duas branches Dev compartilham identificador e armazenamento, não são instaláveis lado a lado; faça backup antes de trocar a versão.

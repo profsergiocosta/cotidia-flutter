@@ -1,7 +1,7 @@
 name: Flutter CI
 on:
   push:
-    branches: [main, feature/bibliografia-prazos]
+    branches: [main, feature/bibliografia-prazos, feature/paridade-academica]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -45,7 +45,7 @@ jobs:
           cp build/app/outputs/flutter-apk/app-debug.apk "${prefix}-${version}-debug.apk"
       - name: Assinar APK de teste com chave permanente
         id: assinatura
-        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/bibliografia-prazos') && github.event_name != 'pull_request'
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/bibliografia-prazos' || github.ref == 'refs/heads/feature/paridade-academica') && github.event_name != 'pull_request'
         env:
           COTIDIA_TEST_KEYSTORE: ${{ secrets.COTIDIA_TEST_KEYSTORE }}
           COTIDIA_TEST_PASSWORD: ${{ secrets.COTIDIA_TEST_PASSWORD }}
