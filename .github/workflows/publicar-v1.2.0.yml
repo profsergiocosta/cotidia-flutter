@@ -52,14 +52,8 @@ jobs:
             echo "::error::Release v1.2.0 já existe; não será alterada."
             exit 1
           fi
-          # O alvo é exatamente o commit que produziu os APK/AAB validados pelo CI.
-          ref=$(gh api "repos/$GH_REPO/git/ref/tags/v1.2.0" --jq '.object.sha' 2>/dev/null || true)
-          if [[ -z "$ref" ]]; then
-            gh api --method POST "repos/$GH_REPO/git/refs" -f ref=refs/tags/v1.2.0 -f sha="$TARGET" >/dev/null
-          else
-            test "$ref" = "$TARGET"
-          fi
-          gh release create v1.2.0 --verify-tag \
+          # Criar a tag no commit exato dos artefatos aprovados.
+          gh release create v1.2.0 --target "$TARGET" \
             --title "Coti·dia 1.2.0 — aprendizagem, pesquisa e produção" \
             --notes-file docs/release-notes-v1.2.0.md \
             publico/cotidia-1.2.0.apk publico/SHA256SUMS.txt publico/certificado-sha256.txt
