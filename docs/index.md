@@ -29,7 +29,7 @@ instale pela Play Store e permaneça no teste por pelo menos 14 dias.</p>
 
 O manual inclui [cinco roteiros ilustrados de uso](perfis-de-uso.html): leitor, aprendiz contínuo, estudante, pesquisador e produtor. Escolha o que mais se aproxima da sua rotina. A demonstração a seguir (2 min 36 s) apresenta o Coti·dia 1.2.0 em funcionamento, com gravações reais do aplicativo e legendas.
 
-<video class="demo-video" controls preload="metadata" playsinline aria-label="Vídeo demonstrativo do Coti·dia 1.2.0">
+<video class="demo-video demo-video-portrait" controls preload="metadata" playsinline aria-label="Vídeo demonstrativo do Coti·dia 1.2.0">
   <source src="videos/cotidia-1.2.0-demonstracao-editada.mp4" type="video/mp4">
   <a href="videos/cotidia-1.2.0-demonstracao-editada.mp4">Baixar vídeo demonstrativo</a>
 </video>

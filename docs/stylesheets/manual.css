@@ -16,3 +16,6 @@ main{min-width:0;max-width:900px}article{background:var(--surface);border:1px so
 /* As imagens em paisagem precisam de mais largura que as imagens verticais. */
 .app-capture-wide{flex:1 1 100%;max-width:100%}.app-capture a{display:block}.app-capture a:focus-visible{outline-offset:5px}
 @media(max-width:550px){.app-capture-wide{max-width:100%}}
+
+/* Demonstração gravada na orientação vertical do Android. */
+.demo-video-portrait{max-width:400px;aspect-ratio:720/1424;margin:16px auto 22px}
