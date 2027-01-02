@@ -8,13 +8,13 @@ permalink: /capturas-manual.html
 
 {% assign lote = site.static_files | where: 'path', '/screenshots/capturas-1.2.0.txt' | first %}
 {% if lote %}
-O lote básico da candidata foi gerado nos três perfis. Veja o [registro de geração](screenshots/capturas-1.2.0.txt). Capturas complementares aparecem apenas quando disponíveis. A revisão visual e os testes em aparelhos físicos continuam necessários.
+O lote básico da versão foi gerado nos três perfis. Veja o [registro de geração](screenshots/capturas-1.2.0.txt). Capturas complementares aparecem apenas quando disponíveis. A revisão visual e os testes em aparelhos físicos continuam necessários.
 {% else %}
-**Atualização parcial da 1.2.0:** 12 imagens de cada tablet e três do celular (Início, Biblioteca e Filtros) já estão no repositório. As demais imagens de celular ainda são da versão 0.26.1 e não representam necessariamente os novos controles. A captura mobile foi interrompida pela perda de conexão com o emulador; uma segunda tentativa também não concluiu. Veja a [origem do lote parcial](screenshots/capturas-parciais-1.2.0.txt).
+**Atualização da 1.2.0:** 15 capturas de celular (1080 × 1920), incluindo histórico com sessões, cronômetro, referências e checklist, e 12 de cada perfil de tablet, já estão no repositório. A imagem Sobre anterior é histórica e não confirma o número do build 38. Os tablets ainda usam o lote anterior da 1.2.0. Veja a [origem dos lotes](screenshots/capturas-parciais-1.2.0.txt).
 {% endif %}
 
 
-O workflow [Capturas release mobile e tablet](../.github/workflows/capturas-release.yml) compila a entrada `tool/demo_main.dart` com banco em memória e acervo fictício. Usa o aplicativo real em um emuladores Android API 33 e 35, não uma imagem gerada por IA. A entrada demo não é incluída nos APK/AAB de distribuição.
+O workflow [Capturas release mobile e tablet](../.github/workflows/capturas-release.yml) compila a entrada `tool/demo_main.dart` com banco em memória e acervo fictício. Usa o aplicativo real em emuladores Android API 33 e 35, não uma imagem gerada por IA. A entrada demo não é incluída nos APK/AAB de distribuição.
 
 | Perfil | Resolução PNG | Densidade simulada | Destino no manual |
 | --- | --- | --- | --- |

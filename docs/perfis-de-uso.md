@@ -8,7 +8,7 @@ permalink: /perfis-de-uso.html
 
 Não existe uma maneira única de estudar. Escolha o roteiro mais próximo da sua rotina e experimente os recursos de que precisa. Os perfis são exemplos de uso, não modos de funcionamento nem tipos de conta.
 
-Este guia descreve a candidata 1.2.0. Algumas ações ainda não existem na versão pública 1.0.0. Os registros mostrados nas imagens são fictícios. Consulte as [notas da versão](release-1.2.0.html) e o [estado das capturas](capturas-manual.html).
+Este guia descreve a versão pública 1.2.0. Os registros mostrados nas imagens são fictícios. Consulte as [notas da versão](release-1.2.0.html) e o [estado das capturas](capturas-manual.html).
 
 - [Leitor: acompanhar livros e artigos](#leitor)
 - [Aprendiz: cultivar uma prática](#aprendiz)

@@ -8,20 +8,22 @@ permalink: /instalacao.html
 
 O Coti·dia funciona em Android e não exige login, configuração de servidor ou conexão para estudar.
 
-## Instalar o Coti·dia 1.0.0
+## Instalar o Coti·dia 1.2.0
 
 1. Abra a página [Downloads](downloads.html) e baixe o APK oficial.
 2. Abra o arquivo APK no aparelho.
 3. Se o Android solicitar autorização para instalar um aplicativo dessa origem, siga os avisos do sistema apenas se confiar na procedência do arquivo.
 4. Após instalar, pode desativar a autorização para instalar aplicativos dessa origem.
 
-O aplicativo está disponível por distribuição direta; a publicação na Google Play está sendo preparada.
+O aplicativo está disponível por distribuição direta; a Google Play permanece em teste fechado.
 
 ## Atualizar
 
 1. Antes de atualizar, [crie um backup ZIP](backup.html).
 2. Instale o novo APK sobre o anterior quando ambos usarem a mesma assinatura e o mesmo identificador do aplicativo.
 3. Ao abrir, confira sua biblioteca e seu histórico.
+
+Se você participa do teste fechado pela Google Play, prefira atualizar pela própria loja, pois a assinatura de distribuição pode ser diferente do APK direto.
 
 Evite desinstalar a versão anterior: isso pode apagar o banco de dados local. Se a assinatura for diferente, exporte o backup e confirme que ele está guardado fora do aplicativo antes de fazer a troca.
 

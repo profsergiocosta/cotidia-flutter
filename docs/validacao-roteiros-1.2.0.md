@@ -4,7 +4,7 @@ title: "Validação dos roteiros"
 permalink: /validacao-roteiros-1.2.0.html
 ---
 
-# Validação dos roteiros de uso — candidata 1.2.0
+# Validação dos roteiros de uso — versão 1.2.0
 
 Data: 01/01/2027. Branch: `feature/paridade-academica`.
 
@@ -13,7 +13,7 @@ A elaboração dos [roteiros](perfis-de-uso.html) cruzou o manual anterior com a
 | Fluxo | Resultado da revisão | Próximo teste |
 | --- | --- | --- |
 | Instalação Dev | APK release assinado compilado; instalação em emuladores Android 12L/API 32 e 13/API 33 passou. APK anterior falhou no Tab M9. O desenvolvedor informou que o novo APK foi validado; confirmar modelo e escopo do teste físico. | Prioridade alta: instalar o novo APK release no Tab M9, atualizar sem apagar dados e guardar erro exato se falhar. |
-| Capturas | Perfis tablet-7 e tablet-10 concluíram; mobile interrompido por perda de conexão ADB/emulador, após Início, Biblioteca, Filtros. | 27 PNG recuperados e incorporados; verificar captura em novo emulador. Histórico dos tablets exemplifica prática sem sessões; selecionar livro ou curso com sessões no próximo lote. Não confundir com falha comprovada no app. |
+| Capturas | 15 telas mobile geradas na execução 53222494851; 12 telas por perfil de tablet recuperadas do lote anterior. | 39 PNG da série 1.2.0; histórico mobile agora exemplifica material com sessões. Sobre mobile é histórico. Conferir tablets e atualização física. |
 | Leitor | Manual explica ISBN, progresso, histórico paginado e filtros de tipos. | Cadastro ISBN pela câmera física, consulta indisponível, sessão manual, edição e preservação da história. |
 | Aprendiz | Cadastro por tipo, hábito e registro de sessões previstos. | Muitas práticas/hábitos, marcação de feito, cronômetro em segundo plano e tela pequena. |
 | Estudante | Manual diferencia diário, nota livre e cartão; detalha checklist e revisão. | Checklist clicável, rotação durante edição, filtros sem resultados, revisão e retorno ao caderno. |

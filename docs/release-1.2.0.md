@@ -4,9 +4,9 @@ title: "Notas da versão 1.2.0"
 permalink: /release-1.2.0.html
 ---
 
-# Coti·dia 1.2.0 — candidata à release
+# Coti·dia 1.2.0 — versão pública
 
-A 1.2.0 consolida as versões de desenvolvimento 1.1 e 1.2. Ela ainda não está publicada. A 1.0.0 permanece a versão pública até a validação.
+A 1.2.0 consolida as versões de desenvolvimento 1.1 e 1.2. O build 38 foi publicado no [GitHub Releases](https://github.com/profsergiocosta/cotidia-flutter/releases/tag/v1.2.0). A atualização pela Google Play ainda depende de submissão ao teste fechado.
 
 ## O que mudou
 
@@ -21,7 +21,7 @@ A 1.2.0 consolida as versões de desenvolvimento 1.1 e 1.2. Ela ainda não está
 
 O funcionamento local e a ausência de cadastro, anúncios e servidor permanecem. A consulta bibliográfica online é voluntária. As imagens da câmera para leitura de ISBN não são enviadas pelo aplicativo.
 
-## Distribuição candidata
+## Distribuição
 
 - `versionName`: 1.2.0; `versionCode`: 38 (substitui a candidata 37, por correção do número exibido na tela Sobre).
 - Dev otimizado: `org.lambdageo.cotidia.dev`, assinado com a chave permanente já existente.
@@ -38,15 +38,16 @@ A versão 1.2.0 traz interface adaptada a celulares e tablets, cadastro de itens
 - [x] Novo APK Dev release: validação informada pelo desenvolvedor.
 - [ ] Confirmar modelo/dispositivos validados e atualização mantendo dados.
 - [x] CI, build oficial e build Dev release concluídos; instalação limpa em emuladores API 32 e 33 aprovada (execuções 53218037719, 53218037571, 53218037777).
-- [ ] Conferir hashes/certificados dos artefatos e validar atualização física.
+- [x] Conferir hashes dos artefatos e continuidade do certificado do APK em relação à versão 1.0.0 (execução 53237644684).
+- [ ] Validar atualização física.
 - [ ] Validar backup/restauração ZIP, consulta bibliográfica, câmera, cronômetro, compartilhamento, tema escuro e rotação.
-- [ ] Revisar capturas reais mobile e tablet; conferir textos e acessibilidade. 27 imagens reais incorporadas: 12 por tablet e 3 mobile; restante do mobile pendente após falha de emulador.
+- [ ] Revisar capturas reais mobile e tablet; conferir textos e acessibilidade. 39 imagens reais da série 1.2.0 incorporadas: 15 mobile e 12 por tablet; tela Sobre mobile ainda histórica.
 - [ ] Confirmar versionCode e assinatura de upload do AAB na Play Console.
 - [ ] Rever política de privacidade e declaração de segurança dos dados diante das consultas opcionais e uso da câmera.
 - [x] Merge autorizado e integrado à main.
-- [ ] Autorizar tag/release e atualizar os links públicos de download apenas depois.
+- [x] Autorizar e publicar tag/release v1.2.0 no commit do build 38; atualizar os links públicos.
 - [ ] Confirmar depósito/DOI Zenodo após a release; não inventar DOI.
 
 O [manual por perfis](perfis-de-uso.html) e a [validação dos roteiros](validacao-roteiros-1.2.0.html) orientam a avaliação dos testadores.
 
-A branch de paridade foi integrada à main. A correção da versão exibida na tela Sobre será validada no build 38.
+A branch de paridade foi integrada à main. O build 38 corrige a leitura da versão exibida na tela Sobre; conferir também em aparelho físico.

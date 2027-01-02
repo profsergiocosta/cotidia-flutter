@@ -9,9 +9,9 @@ voltado à aprendizagem contínua, à organização dos estudos, à produção p
 É um software livre, licenciado sob a GNU AGPL-3.0. Contato: [devsergiocosta@gmail.com](mailto:devsergiocosta@gmail.com).
 Consulte a [política de privacidade](docs/privacidade.md), também disponível offline no aplicativo.
 
-**[Downloads — APK Android 1.0.0](https://profsergiocosta.github.io/cotidia-flutter/downloads.html)** · [Vídeo demonstrativo](https://profsergiocosta.github.io/cotidia-flutter/videos/cotidia-demo.mp4)
+**[Downloads — APK Android 1.2.0](https://profsergiocosta.github.io/cotidia-flutter/downloads.html)** · [Vídeo demonstrativo](https://profsergiocosta.github.io/cotidia-flutter/videos/cotidia-demo.mp4)
 
-**[Manual do usuário](https://profsergiocosta.github.io/cotidia-flutter/)** · [Roteiros ilustrados da candidata 1.2.0](docs/perfis-de-uso.md) · [Documentação da versão web](https://profsergiocosta.github.io/cotidia/)
+**[Manual do usuário](https://profsergiocosta.github.io/cotidia-flutter/)** · [Roteiros ilustrados da versão 1.2.0](docs/perfis-de-uso.md) · [Documentação da versão web](https://profsergiocosta.github.io/cotidia/)
 
 Esta é a versão Android offline, desenvolvida em Flutter, Dart, Drift/SQLite e Riverpod.
 Não exige conta, servidor, anúncios ou serviços de terceiros para funcionar.
@@ -65,11 +65,11 @@ flutter run --dart-define=COTIDIA_DEV=true
 
 Para retornar ao identificador de distribuição, execute `bash scripts/bootstrap.sh` sem a variável. O bootstrap mantém o namespace Kotlin e altera somente o ID de instalação e a identidade visual. A compilação oficial não usa a variante Dev.
 
-## Desenvolvimento 1.2.0 (candidata)
+## Versão 1.2.0
 
 A próxima versão consolida os avanços da 1.1.0 e a paridade acadêmica com a Web: consulta bibliográfica opcional por ISBN/DOI, câmera para ISBN-13, referências e consultas vinculadas, cadastro por tipo, prazos, histórico paginado, importação BibTeX/RIS, checklists Markdown interativas e filtros aprimorados. O layout se adapta a celular e tablet, com navegação lateral e biblioteca em dois painéis em telas largas.
 
-Consulte as [notas da versão candidata](docs/release-1.2.0.md), o [CHANGELOG](CHANGELOG.md) e a [revisão de UX](docs/revisao-ux-mobile-tablet.md). A versão pública continua sendo 1.0.0 até a validação e autorização de lançamento.
+Consulte as [notas da versão](docs/release-1.2.0.md), o [CHANGELOG](CHANGELOG.md) e a [revisão de UX](docs/revisao-ux-mobile-tablet.md). A versão pública 1.2.0 (build 38) está disponível no [GitHub Releases](https://github.com/profsergiocosta/cotidia-flutter/releases/tag/v1.2.0). A distribuição pela Google Play permanece em teste fechado.
 
 ## Funcionalidades atuais
 

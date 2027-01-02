@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## 1.2.0 — candidata à release (não publicada)
+## 1.2.0 — 2027-01-01
 
 - Build 38: tela Sobre e licenças consultam a versão real do pacote Android, incluindo o número da build; elimina o texto fixo desatualizado. Sem mudança de dados ou assinatura.
 

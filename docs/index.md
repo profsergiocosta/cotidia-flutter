@@ -14,7 +14,7 @@ O Coti·dia é um diário de aprendizagem e produção pessoal para Android. Org
 
 <a class="download-app" href="downloads.html">Downloads</a>
 
-[Versão 1.0.0 para Android](https://github.com/profsergiocosta/cotidia-flutter/releases/tag/v1.0.0) · Disponível por download direto.
+[Versão 1.2.0 para Android](https://github.com/profsergiocosta/cotidia-flutter/releases/tag/v1.2.0) · Disponível por download direto.
 
 <h2 id="teste">Ajude a testar na Play Store</h2>
 <p>O Coti·dia está em teste fechado no Google Play. Para participar, envie o e-mail
@@ -27,7 +27,7 @@ instale pela Play Store e permaneça no teste por pelo menos 14 dias.</p>
 
 ## Conheça o Coti·dia
 
-O manual inclui [cinco roteiros ilustrados de uso](perfis-de-uso.html): leitor, aprendiz contínuo, estudante, pesquisador e produtor. Escolha o que mais se aproxima da sua rotina. O vídeo é uma introdução da versão inicial; os roteiros detalham a candidata 1.2.0.
+O manual inclui [cinco roteiros ilustrados de uso](perfis-de-uso.html): leitor, aprendiz contínuo, estudante, pesquisador e produtor. Escolha o que mais se aproxima da sua rotina. O vídeo é uma introdução da versão inicial; os roteiros detalham a versão 1.2.0.
 
 <video class="demo-video" controls preload="metadata" playsinline aria-label="Vídeo demonstrativo do Coti·dia">
   <source src="videos/cotidia-demo.mp4" type="video/mp4">
@@ -64,15 +64,15 @@ O manual inclui [cinco roteiros ilustrados de uso](perfis-de-uso.html): leitor, 
 
 Escolha um material → estude → registre onde parou e o que aprendeu → revise seus cartões → acompanhe a constância.
 
-## Candidato 1.2.0
+## Versão 1.2.0
 
-A versão de desenvolvimento traz interface adaptável para celular e tablet, com consulta bibliográfica e importação de referências. Consulte as [notas da candidata](release-1.2.0.html). A versão pública continua sendo 1.0.0.
+A versão traz interface adaptável para celular e tablet, com consulta bibliográfica e importação de referências. Consulte as [notas da versão](release-1.2.0.html). O APK oficial está disponível por download direto; o Google Play permanece em teste fechado.
 
 [Conheça a experiência em tablets](tablets.html).
 
 ## O projeto
 
-Esta documentação de desenvolvimento descreve o Android offline, candidata 1.2.0 (a versão pública permanece 1.0.0). Consulte a [origem e estado das capturas](capturas-manual.html). A [versão web](https://profsergiocosta.github.io/cotidia/) tem documentação própria e funcionalidades diferentes. O Android não depende dela para funcionar.
+Esta documentação descreve o Android offline, versão 1.2.0. Consulte a [origem e estado das capturas](capturas-manual.html). A [versão web](https://profsergiocosta.github.io/cotidia/) tem documentação própria e funcionalidades diferentes. O Android não depende dela para funcionar.
 
 - [Código-fonte](https://github.com/profsergiocosta/cotidia-flutter)
 - [Política de privacidade](privacidade.html)

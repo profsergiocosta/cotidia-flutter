@@ -6,7 +6,7 @@ permalink: /tablets.html
 
 # Celular e tablet
 
-A versão candidata 1.2.0 adapta a interface à largura disponível e à escala de texto. Não é necessário instalar uma versão diferente: os dados e as funções são os mesmos.
+A versão 1.2.0 adapta a interface à largura disponível e à escala de texto. Não é necessário instalar uma versão diferente: os dados e as funções são os mesmos.
 
 - **Celular:** navegação inferior, telas compactas e detalhe do item em uma tela própria.
 - **Tablet compacto:** navegação lateral quando a largura e altura permitem, anotações em grade e formulários centralizados.
@@ -30,7 +30,7 @@ A versão candidata 1.2.0 adapta a interface à largura disponível e à escala 
 </figure>
 </div>
 {% else %}
-Capturas reais dos perfis mobile e tablet estão em preparação no GitHub Actions. Elas serão anexadas ao manual somente depois da geração.
+Capturas reais dos perfis de celular e tablet foram geradas no GitHub Actions e incorporadas à documentação. Consulte a [origem dos lotes](capturas-manual.html).
 {% endif %}
 
 As capturas usam acervo fictício em emulador. A validação em aparelhos físicos, inclusive Lenovo Tab M9, permanece uma etapa de teste.
