@@ -54,10 +54,10 @@ jobs:
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.perfil == 'mobile' && 33 || 35 }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: ${{ matrix.perfil == 'mobile' && 'pixel_2' || 'pixel_6' }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 2048 -cores 2
           script: |
@@ -67,10 +67,11 @@ jobs:
         if: steps.primeira.outcome == 'failure'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          avd-name: cotidia-retry
+          api-level: ${{ matrix.perfil == 'mobile' && 33 || 35 }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: ${{ matrix.perfil == 'mobile' && 'pixel_2' || 'pixel_6' }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 2048 -cores 2
           script: |
@@ -115,7 +116,7 @@ jobs:
           cp capturas/cotidia-capturas-mobile/*.png docs/screenshots/
           cp capturas/cotidia-capturas-tablet-7/*.png docs/screenshots/tablet-7/
           cp capturas/cotidia-capturas-tablet-10/*.png docs/screenshots/tablet-10/
-          printf 'Coti·dia 1.2.0 — capturas de emulador Android API 35\nCommit: %s\nRun: %s\nPerfis: mobile, tablet-7, tablet-10\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > docs/screenshots/capturas-1.2.0.txt
+          printf 'Coti·dia 1.2.0 — capturas de emulador Android API 33/35\nCommit: %s\nRun: %s\nPerfis: mobile, tablet-7, tablet-10\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > docs/screenshots/capturas-1.2.0.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/screenshots

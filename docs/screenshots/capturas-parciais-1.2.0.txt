@@ -1,0 +1,5 @@
+Coti·dia 1.2.0 — capturas reais em emulador, acervo fictício
+Mobile: run 53218037636, artifact 18432984220 (inicio, biblioteca, filtros), commit 2ace1922ea75fe1786fb2e3a3f623151182df648.
+Tablet-7: run 53219872606, artifact 18434790539, 12 PNG, commit 2ab7447943b97af7be25df73207dd86c38013e2b.
+Tablet-10: run 53219872606, artifact 18434412124, 12 PNG, mesmo commit.
+Capturas restantes do celular ainda são do lote antigo. Não é certificação de aparelho físico. No histórico dos tablets, a prática de exemplo não tem sessões; o próximo lote deve demonstrar material com sessões.

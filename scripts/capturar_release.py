@@ -33,13 +33,13 @@ def dump():
     shell("uiautomator", "dump", "/sdcard/cotidia-release-ui.xml")
     return ET.fromstring(shell("cat", "/sdcard/cotidia-release-ui.xml").decode())
 
-def find(label, prefix=False, nav=False, attempts=4):
+def find(label, prefix=False, nav=False, attempts=4, contains=False):
     for _ in range(attempts):
         try:
             found = []
             for n in dump().iter("node"):
                 labels = [n.get("text", ""), n.get("content-desc", "")]
-                if not any(any(v.startswith(label) if prefix else v == label
+                if not any(any(label in v if contains else v.startswith(label) if prefix else v == label
                                for v in a.splitlines()) for a in labels):
                     continue
                 b = list(map(int, re.findall(r"\d+", n.get("bounds", ""))))
@@ -56,8 +56,8 @@ def find(label, prefix=False, nav=False, attempts=4):
         time.sleep(1.5)
     raise RuntimeError(f"Controle não encontrado: {label!r}")
 
-def tap(label, prefix=False, nav=False, attempts=4):
-    x, y = find(label, prefix=prefix, nav=nav, attempts=attempts)
+def tap(label, prefix=False, nav=False, attempts=4, contains=False):
+    x, y = find(label, prefix=prefix, nav=nav, attempts=attempts, contains=contains)
     shell("input", "tap", str(x), str(y))
     time.sleep(1.5)
 
@@ -81,7 +81,7 @@ def restart():
     shell("am", "force-stop", PACKAGE)
     shell("am", "start", "-W", "-n", ACTIVITY)
     time.sleep(7)
-    find("Hoje")
+    find("Hoje", prefix=True, attempts=6)
 
 def nav(label):
     tap(label, nav=True)
@@ -91,13 +91,12 @@ def biblioteca():
     nav("Biblioteca")
     find("Itens", prefix=True)
 
-def abrir_item(labels=("Introdução à programação", "Aprendizagem ativa",
-                      "Programação funcional", "Inglês — prática diária")):
+def abrir_item(labels=("Introdução à programação", "Programação funcional")):
     for i in range(3):
         for label in labels:
             try:
-                tap(label, prefix=True, attempts=1)
-                find("Resumo")
+                tap(label, contains=True, attempts=1)
+                find("Resumo", prefix=True, attempts=2)
                 return
             except RuntimeError:
                 pass
@@ -127,10 +126,10 @@ if perfil == "mobile":
     find("Itens", prefix=True)
 abrir_item()
 shot("item")
-tap("Histórico")
+tap("Histórico", prefix=True)
 shot("historico")
 if perfil == "mobile":
-    tap("Resumo")
+    tap("Resumo", prefix=True)
     try:
         tap("Começar", prefix=True, attempts=2)
         shot("cronometro")
@@ -165,7 +164,7 @@ if perfil == "mobile":
     try:
         biblioteca()
         abrir_item(("Aprendizagem ativa",))
-        tap("Referências")
+        tap("Referências", prefix=True)
         tap("2 referências", prefix=True)
         find("Ligar obra")
         shot("referencias")
