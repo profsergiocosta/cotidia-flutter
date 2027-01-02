@@ -17,6 +17,16 @@ Uma sessão registra a data, o tempo dedicado a um item, onde você parou e uma 
 
 O cronômetro também oferece foco de 25 minutos e intervalo de 5 minutos. Ao terminar, o tempo permanece editável. Descartar encerra a sessão sem registrar tempo ou nota.
 
+<div class="app-captures">
+{% assign captura = site.static_files | where: "path", "/screenshots/cronometro.png" | first %}
+{% if captura %}
+<figure class="app-capture">
+  <a href="screenshots/cronometro.png"><img src="screenshots/cronometro.png" alt="Sessão ativa no cronômetro." loading="lazy"></a>
+  <figcaption>Sessão ativa no cronômetro.</figcaption>
+</figure>
+{% endif %}
+</div>
+
 ## Estudar em outro aplicativo
 
 Se o item tem uma URL, use **Começar e abrir link**. O Android encaminha o link ao navegador ou aplicativo associado. O cronômetro do Coti·dia continua ativo; não há monitoramento do que você faz no outro aplicativo.

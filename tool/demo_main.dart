@@ -8,6 +8,7 @@ import 'package:cotidia/app/providers.dart';
 import 'package:cotidia/core/database/app_database.dart';
 import 'package:cotidia/features/biblioteca/biblioteca_repository.dart';
 import 'package:cotidia/features/biblioteca/regras_item.dart';
+import 'package:cotidia/features/biblioteca/referencias_repository.dart';
 import 'package:cotidia/features/estudo/estudo_repository.dart';
 import 'package:cotidia/features/cartoes/cartoes_repository.dart';
 import 'package:cotidia/features/caderno/anotacoes_repository.dart';
@@ -30,7 +31,14 @@ Future<void> main() async {
     total: 240, medida: 'paginas');
   final artigo = await biblioteca.salvar(titulo: 'Aprendizagem ativa',
     tipo: TipoItem.artigo, status: StatusItem.estudando, posicao: 8,
-    total: 12, medida: 'paginas');
+    total: 12, medida: 'paginas', doi: '10.5555/cotidia-demo-artigo',
+    referenciasCrossref: [
+      {'titulo': 'Práticas de aprendizagem (exemplo fictício)',
+        'texto': 'Práticas de aprendizagem — referência fictícia de demonstração.',
+        'doi': '10.5555/cotidia-demo-referencia'},
+    ]);
+  // Dados sintéticos para demonstrar referência vinculada e não cadastrada.
+  await ReferenciasRepository(db).ligar(artigo, livro);
   final curso = await biblioteca.salvar(titulo: 'Programação funcional',
     tipo: TipoItem.curso, status: StatusItem.estudando, posicao: 4,
     total: 12, medida: 'aulas');

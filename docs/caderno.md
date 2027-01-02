@@ -32,6 +32,16 @@ O editor oferece Markdown e prévia, com negrito, itálico, listas, checklists, 
 
 As anotações recentes e fixadas aparecem primeiro; alterne entre lista e grade, ou agrupe por tópico. Busque e filtre por coleção, item de origem ou tópico. A grade se adapta à largura da tela e à escala do texto. Na leitura da anotação, toque na caixa de uma tarefa Markdown para marcá-la ou desmarcá-la; a mudança é salva localmente. A opção de recuperar rascunho protege edições não confirmadas, mas rascunhos não entram no backup: salve suas notas antes de exportar.
 
+<div class="app-captures">
+{% assign captura = site.static_files | where: "path", "/screenshots/checklist.png" | first %}
+{% if captura %}
+<figure class="app-capture">
+  <a href="screenshots/checklist.png"><img src="screenshots/checklist.png" alt="Uma anotação com checklist interativa no modo leitura." loading="lazy"></a>
+  <figcaption>Uma anotação com checklist interativa no modo leitura.</figcaption>
+</figure>
+{% endif %}
+</div>
+
 ## Cartões de aprendizagem
 
 Em **Caderno → Cartões → Novo**, escreva uma pergunta na frente e a resposta no verso. Acrescente exemplo, referência, tópicos e vínculos opcionais. Frente, verso e exemplo aceitam Markdown.

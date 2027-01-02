@@ -20,11 +20,11 @@ A versão candidata 1.2.0 adapta a interface à largura disponível e à escala 
   <img src="screenshots/tablet-7/inicio.png" alt="Início em tablet compacto, com navegação lateral." loading="lazy" width="1080" height="1920">
   <figcaption>Tablet compacto em retrato.</figcaption>
 </figure>
-<figure class="app-capture">
+<figure class="app-capture app-capture-wide">
   <img src="screenshots/tablet-10/item.png" alt="Biblioteca com lista e detalhe lado a lado em tablet grande." loading="lazy" width="1920" height="1080">
   <figcaption>Biblioteca em tablet grande na horizontal.</figcaption>
 </figure>
-<figure class="app-capture">
+<figure class="app-capture app-capture-wide">
   <img src="screenshots/tablet-10/anotacoes.png" alt="Grade de anotações em tablet grande." loading="lazy" width="1920" height="1080">
   <figcaption>Grade de anotações em tela larga.</figcaption>
 </figure>
@@ -35,4 +35,4 @@ Capturas reais dos perfis mobile e tablet estão em preparação no GitHub Actio
 
 As capturas usam acervo fictício em emulador. A validação em aparelhos físicos, inclusive Lenovo Tab M9, permanece uma etapa de teste.
 
-Veja [Primeiros passos](primeiros-passos.html), [Biblioteca](biblioteca.html) e [Caderno](caderno.html).
+Compare com os [roteiros de uso](perfis-de-uso.html). Veja [Primeiros passos](primeiros-passos.html), [Biblioteca](biblioteca.html) e [Caderno](caderno.html).

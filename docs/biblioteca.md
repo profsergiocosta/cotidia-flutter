@@ -59,6 +59,23 @@ No editor, informe o ISBN ou DOI e toque em Buscar. Para livros, o ícone de câ
 
 No Início, **Próximos prazos** aparece depois do Caderno, mostrando até três registros de hoje até os próximos sete dias. Prazos vencidos aparecem em um resumo separado. Em **Ver todos**, consulte a lista e filtre por hoje, próximos 7, 30 ou 90 dias, vencidos ou todos. Prazos distantes não ocupam a tela inicial. A lista se atualiza após edições e não aparece no Início quando não há prazos pendentes.
 
+<div class="app-captures">
+{% assign captura = site.static_files | where: "path", "/screenshots/item.png" | first %}
+{% if captura %}
+<figure class="app-capture">
+  <a href="screenshots/item.png"><img src="screenshots/item.png" alt="Detalhe de um material de exemplo." loading="lazy"></a>
+  <figcaption>Detalhe de um material de exemplo.</figcaption>
+</figure>
+{% endif %}
+{% assign captura = site.static_files | where: "path", "/screenshots/historico.png" | first %}
+{% if captura %}
+<figure class="app-capture">
+  <a href="screenshots/historico.png"><img src="screenshots/historico.png" alt="Histórico com sessões recentes e acesso aos registros anteriores." loading="lazy"></a>
+  <figcaption>Histórico com sessões recentes e acesso aos registros anteriores.</figcaption>
+</figure>
+{% endif %}
+</div>
+
 ### Histórico de um item
 
 O detalhe mostra o total de sessões e tempo de estudo, com as cinco sessões mais recentes e notas resumidas. Acesse **Ver histórico completo** para consultar apenas as sessões desse item, filtrar por mês e carregar mais registros (40 por vez). Toque em uma sessão para conferir ou editar a nota completa. Nenhum registro é removido.
@@ -70,6 +87,18 @@ Ao usar os dados de um DOI, a lista de obras citadas que o Crossref disponibiliz
 Uma referência com DOI pode ser aberta no navegador ou adicionada individualmente pelo editor (com DOI preenchido; confirme os dados antes de salvar). Se o DOI já existir na biblioteca, o vínculo é automático. **Ligar obra** associa um item existente da biblioteca, inclusive sem DOI; o vínculo manual pode ser retirado sem apagar o item. **Citado por** mostra somente citações conhecidas na biblioteca local, não é uma busca global de citações.
 
 Referências são incluídas no JSON e no ZIP do Flutter como extensão `_referencias`. A versão Django 0.7 não exporta/importa esse recurso no formato web; não conte com a preservação das referências em uma passagem pelo Django até que seja implementada a compatibilidade. Mantenha o backup original.
+
+<div class="app-captures">
+{% assign captura = site.static_files | where: "path", "/screenshots/referencias.png" | first %}
+{% if captura %}
+<figure class="app-capture">
+  <a href="screenshots/referencias.png"><img src="screenshots/referencias.png" alt="Referências bibliográficas com vínculos e inclusão explícita." loading="lazy"></a>
+  <figcaption>Referências bibliográficas com vínculos e inclusão explícita.</figcaption>
+</figure>
+{% endif %}
+</div>
+
+Para exemplos completos, veja [o leitor e o pesquisador](perfis-de-uso.html).
 
 ## Em tablets
 

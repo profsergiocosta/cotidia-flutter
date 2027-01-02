@@ -27,6 +27,8 @@ instale pela Play Store e permaneça no teste por pelo menos 14 dias.</p>
 
 ## Conheça o Coti·dia
 
+O manual inclui [cinco roteiros ilustrados de uso](perfis-de-uso.html): leitor, aprendiz contínuo, estudante, pesquisador e produtor. Escolha o que mais se aproxima da sua rotina. O vídeo é uma introdução da versão inicial; os roteiros detalham a candidata 1.2.0.
+
 <video class="demo-video" controls preload="metadata" playsinline aria-label="Vídeo demonstrativo do Coti·dia">
   <source src="videos/cotidia-demo.mp4" type="video/mp4">
   <a href="videos/cotidia-demo.mp4">Baixar vídeo demonstrativo</a>
@@ -36,6 +38,7 @@ instale pela Play Store e permaneça no teste por pelo menos 14 dias.</p>
 
 | Quero… | Consulte |
 |---|---|
+| Entender como o app pode ajudar no meu dia a dia | [Perfis e roteiros de uso](perfis-de-uso.html) |
 | Instalar e começar a usar | [Instalação](instalacao.html) e [Primeiros passos](primeiros-passos.html) |
 | Organizar livros, artigos e cursos | [Biblioteca](biblioteca.html) |
 | Organizar uma disciplina, projeto ou trilha | [Coleções e produções](colecoes-producoes.html) |
@@ -69,7 +72,7 @@ A versão de desenvolvimento traz interface adaptável para celular e tablet, co
 
 ## O projeto
 
-Esta documentação de desenvolvimento descreve o Android offline, candidata 1.2.0 (a versão pública permanece 1.0.0) (capturas da versão 0.26.1, com a mesma interface). A [versão web](https://profsergiocosta.github.io/cotidia/) tem documentação própria e funcionalidades diferentes. O Android não depende dela para funcionar.
+Esta documentação de desenvolvimento descreve o Android offline, candidata 1.2.0 (a versão pública permanece 1.0.0). Consulte a [origem e estado das capturas](capturas-manual.html). A [versão web](https://profsergiocosta.github.io/cotidia/) tem documentação própria e funcionalidades diferentes. O Android não depende dela para funcionar.
 
 - [Código-fonte](https://github.com/profsergiocosta/cotidia-flutter)
 - [Política de privacidade](privacidade.html)

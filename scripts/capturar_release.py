@@ -91,10 +91,10 @@ def biblioteca():
     nav("Biblioteca")
     find("Itens", prefix=True)
 
-def abrir_item():
+def abrir_item(labels=("Introdução à programação", "Aprendizagem ativa",
+                      "Programação funcional", "Inglês — prática diária")):
     for i in range(3):
-        for label in ("Introdução à programação", "Aprendizagem ativa",
-                      "Programação funcional", "Inglês — prática diária"):
+        for label in labels:
             try:
                 tap(label, prefix=True, attempts=1)
                 find("Resumo")
@@ -122,7 +122,9 @@ if perfil == "mobile":
     tap("Livro")
     tap("Artigo")
     shot("filtros")
-    biblioteca()
+    # O painel de filtros pode ser fechado sem reiniciar o processo Flutter.
+    shell("input", "keyevent", "4")
+    find("Itens", prefix=True)
 abrir_item()
 shot("item")
 tap("Histórico")
@@ -158,4 +160,24 @@ restart()
 tap("Mais opções")
 tap("Sobre o Cotidia", prefix=True)
 shot("sobre")
-print("Capturas concluídas:", perfil, flush=True)
+# Complementares: não prejudicam o conjunto básico se o controle não estiver visível.
+if perfil == "mobile":
+    try:
+        biblioteca()
+        abrir_item(("Aprendizagem ativa",))
+        tap("Referências")
+        tap("2 referências", prefix=True)
+        find("Ligar obra")
+        shot("referencias")
+    except (RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        print("Referências (captura complementar não gerada):", exc, flush=True)
+    try:
+        restart()
+        nav("Caderno")
+        tap("Anotações", prefix=True)
+        tap("Funções puras", prefix=True)
+        find("Editar")
+        shot("checklist")
+    except (RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        print("Checklist (captura complementar não gerada):", exc, flush=True)
+print("Capturas básicas concluídas:", perfil, flush=True)

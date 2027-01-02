@@ -33,7 +33,7 @@ jobs:
   capture:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +50,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Capturar interface executada
+        id: primeira
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -57,8 +59,22 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 2048 -cores 2
           script: |
+            adb install demo-apk/app-debug.apk
+            python3 scripts/capturar_release.py ${{ matrix.perfil }}
+      - name: Repetir captura em emulador novo se a primeira falhar
+        if: steps.primeira.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 2048 -cores 2
+          script: |
+            rm -rf release-captures/${{ matrix.perfil }}
             adb install demo-apk/app-debug.apk
             python3 scripts/capturar_release.py ${{ matrix.perfil }}
       - uses: actions/upload-artifact@v4
@@ -99,6 +115,7 @@ jobs:
           cp capturas/cotidia-capturas-mobile/*.png docs/screenshots/
           cp capturas/cotidia-capturas-tablet-7/*.png docs/screenshots/tablet-7/
           cp capturas/cotidia-capturas-tablet-10/*.png docs/screenshots/tablet-10/
+          printf 'Coti·dia 1.2.0 — capturas de emulador Android API 35\nCommit: %s\nRun: %s\nPerfis: mobile, tablet-7, tablet-10\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > docs/screenshots/capturas-1.2.0.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/screenshots

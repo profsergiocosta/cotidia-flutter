@@ -42,4 +42,6 @@ No celular, a navegação fica na base; em tablets com espaço suficiente, fica 
 
 Comece com poucos materiais. Registre o que fez em vez de tentar preencher todos os campos. Depois, acrescente coleções, tópicos ou metas à medida que precisar.
 
+Veja os [roteiros ilustrados por perfil de uso](perfis-de-uso.html) para começar com livros, práticas, disciplinas, pesquisa ou produções.
+
 Faça um [backup completo](backup.html) regularmente.

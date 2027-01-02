@@ -36,12 +36,15 @@ A versão 1.2.0 traz interface adaptada a celulares e tablets, cadastro de itens
 ## Checklist de lançamento
 
 - [ ] APK Dev release: validar instalação e atualização no Lenovo Tab M9 e celular.
-- [ ] Confirmar resultados do CI, testes e hashes/certificados.
+- [x] CI, build oficial e build Dev release concluídos; instalação limpa em emuladores API 32 e 33 aprovada (execuções 53218037719, 53218037571, 53218037777).
+- [ ] Conferir hashes/certificados dos artefatos e validar atualização física.
 - [ ] Validar backup/restauração ZIP, consulta bibliográfica, câmera, cronômetro, compartilhamento, tema escuro e rotação.
-- [ ] Revisar capturas reais mobile e tablet; conferir textos e acessibilidade.
+- [ ] Revisar capturas reais mobile e tablet; conferir textos e acessibilidade. Lote anterior: tablet-7 e tablet-10 concluíram, mobile interrompido por perda do emulador.
 - [ ] Confirmar versionCode e assinatura de upload do AAB na Play Console.
 - [ ] Rever política de privacidade e declaração de segurança dos dados diante das consultas opcionais e uso da câmera.
 - [ ] Obter aprovação para merge/tag/release e atualizar os links públicos de download apenas depois.
 - [ ] Confirmar depósito/DOI Zenodo após a release; não inventar DOI.
+
+O [manual por perfis](perfis-de-uso.html) e a [validação dos roteiros](validacao-roteiros-1.2.0.html) orientam a avaliação dos testadores.
 
 A evolução continua na branch de paridade, sem PR ou merge automático.

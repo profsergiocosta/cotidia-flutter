@@ -1,4 +1,18 @@
+---
+layout: manual
+title: "Origem e estado das capturas"
+permalink: /capturas-manual.html
+---
+
 # Capturas reais — 1.2.0
+
+{% assign lote = site.static_files | where: 'path', '/screenshots/capturas-1.2.0.txt' | first %}
+{% if lote %}
+O lote básico da candidata foi gerado nos três perfis. Veja o [registro de geração](screenshots/capturas-1.2.0.txt). Capturas complementares aparecem apenas quando disponíveis. A revisão visual e os testes em aparelhos físicos continuam necessários.
+{% else %}
+**Atualização em andamento:** as imagens antigas de celular no manual são da versão 0.26.1; não representam necessariamente os novos controles. As capturas da candidata substituirão o lote somente depois da geração bem-sucedida nos três perfis. Em execução anterior, os dois tablets completaram a captura; o emulador mobile perdeu a conexão antes de concluir.
+{% endif %}
+
 
 O workflow [Capturas release mobile e tablet](../.github/workflows/capturas-release.yml) compila a entrada `tool/demo_main.dart` com banco em memória e acervo fictício. Usa o aplicativo real em um emulador Android 35, não uma imagem gerada por IA. A entrada demo não é incluída nos APK/AAB de distribuição.
 
@@ -8,7 +22,7 @@ O workflow [Capturas release mobile e tablet](../.github/workflows/capturas-rele
 | Tablet compacto (retrato, 7″) | 1080 × 1920 | 240 dpi | `docs/screenshots/tablet-7/` |
 | Tablet grande (paisagem, 10″) | 1920 × 1080 | 160 dpi | `docs/screenshots/tablet-10/` |
 
-As resoluções representam perfis de layout, não fotografias dos aparelhos nem certificação de um modelo físico. A automação salva capturas PNG de Início, biblioteca, item, histórico, coleções, produções, anotações, cartões, revisão, progresso, backup e Sobre, além de filtros no celular. O cronômetro no celular é complementar. Os artefatos separados permitem conferir as telas e selecionar as imagens da ficha da loja.
+As resoluções representam perfis de layout, não fotografias dos aparelhos nem certificação de um modelo físico. A automação salva capturas PNG de Início, biblioteca, item, histórico, coleções, produções, anotações, cartões, revisão, progresso, backup e Sobre, além de filtros no celular. O cronômetro, as referências abertas e a checklist na anotação são capturas complementares; qualquer falta fica registrada no log da execução e não é substituída por imagem simulada. Os artefatos separados permitem conferir as telas e selecionar as imagens da ficha da loja.
 
 Usar os PNG sem moldura nem dados pessoais. Conferir visualmente títulos, áreas seguras, proporção, contraste, rótulos e ausência de sobreposição. Para a Play Store, selecionar de 4 a 8 por perfil, priorizando Início, biblioteca, anotações e progresso; não publicar o APK de demonstração. O APK/AAB oficial não contém o acervo fictício de captura.
 

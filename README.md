@@ -11,7 +11,7 @@ Consulte a [política de privacidade](docs/privacidade.md), também disponível 
 
 **[Downloads — APK Android 1.0.0](https://profsergiocosta.github.io/cotidia-flutter/downloads.html)** · [Vídeo demonstrativo](https://profsergiocosta.github.io/cotidia-flutter/videos/cotidia-demo.mp4)
 
-**[Manual do usuário](https://profsergiocosta.github.io/cotidia-flutter/)** · [Documentação da versão web](https://profsergiocosta.github.io/cotidia/)
+**[Manual do usuário](https://profsergiocosta.github.io/cotidia-flutter/)** · [Roteiros ilustrados da candidata 1.2.0](docs/perfis-de-uso.md) · [Documentação da versão web](https://profsergiocosta.github.io/cotidia/)
 
 Esta é a versão Android offline, desenvolvida em Flutter, Dart, Drift/SQLite e Riverpod.
 Não exige conta, servidor, anúncios ou serviços de terceiros para funcionar.
