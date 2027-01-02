@@ -5,14 +5,14 @@ on:
     branches: [demo/video-real-1.2.0]
     paths:
       - '.github/workflows/video-real.yml'
-      - 'scripts/record_demo_real.py'
+      - 'scripts/record_demo_parallel.py'
       - 'scripts/assemble_demo_real.py'
 permissions:
   contents: read
 jobs:
-  record:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 25
     env:
       COTIDIA_VARIANTE: oficial
     steps:
@@ -21,25 +21,87 @@ jobs:
         with:
           flutter-version: "3.50.4"
           channel: stable
+          cache: true
       - run: bash scripts/bootstrap.sh
       - run: flutter build apk --debug --target tool/demo_main.dart --target-platform android-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-demo-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 2
+  record:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ["01,02", "03,04", "05,06", "07,08,09", "10,11,12", "13,14,15"]
+    continue-on-error: true
+    env:
+      SCENES: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: video-demo-apk
+          path: demo-apk
       - name: Habilitar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Gravar interações reais
+      - name: Gravar lote em emulador independente
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 33
+          api-level: 35
           target: google_apis
           arch: x86_64
-          profile: pixel_2
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 2048 -cores 2
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 3072 -cores 2
           script: |
-            adb install build/app/outputs/flutter-apk/app-debug.apk
-            python3 scripts/record_demo_real.py
+            adb install demo-apk/app-debug.apk
+            python3 scripts/record_demo_parallel.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recordings-${{ strategy.job-index }}
+          path: |
+            real-demo/*.mp4
+            real-demo/*.xml
+            real-demo/*.png
+            real-demo/manifest.json
+          if-no-files-found: warn
+          retention-days: 7
+  assemble:
+    needs: [build, record]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: recordings-*
+          path: collected
+      - name: Consolidar cenas confirmadas
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, shutil
+          dst = pathlib.Path('real-demo')
+          dst.mkdir(exist_ok=True)
+          scenes = []
+          for m in pathlib.Path('collected').glob('*/manifest.json'):
+              for e in json.loads(m.read_text()):
+                  f = m.parent / e['file']
+                  if f.is_file():
+                      shutil.copy2(f,dst/f.name)
+                      scenes.append(e)
+          scenes.sort(key=lambda x:x['name'])
+          (dst/'manifest.json').write_text(json.dumps(scenes,ensure_ascii=False,indent=2))
+          print('Validated clips:',len(scenes))
+          PY
       - name: Montar vídeo vertical
         run: |
           if ! command -v ffmpeg; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
@@ -50,15 +112,4 @@ jobs:
           path: |
             real-demo/cotidia-1.2.0-demo-real.mp4
             real-demo/manifest.json
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: cotidia-gravacoes-reais
-          path: |
-            real-demo/0*.mp4
-            real-demo/1*.mp4
-            real-demo/*.xml
-            real-demo/manifest.json
-          if-no-files-found: warn
           retention-days: 7
