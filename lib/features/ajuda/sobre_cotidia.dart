@@ -2,10 +2,18 @@
 import 'package:flutter/material.dart';
 import '../../core/ui/identidade.dart';
 import '../../core/ui/mensagem_cotidia.dart';
+import '../../core/ui/versao_cotidia.dart';
 import '../biblioteca/link_item.dart';
 
-class SobreCotidiaScreen extends StatelessWidget {
+class SobreCotidiaScreen extends StatefulWidget {
   const SobreCotidiaScreen({super.key});
+
+  @override
+  State<SobreCotidiaScreen> createState() => _SobreCotidiaScreenState();
+}
+
+class _SobreCotidiaScreenState extends State<SobreCotidiaScreen> {
+  late final Future<String?> _versao = lerVersaoCotidia();
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +39,13 @@ class SobreCotidiaScreen extends StatelessWidget {
               Text(compromissoCotidia, style: tema.textTheme.titleSmall?.copyWith(
                 color: tema.colorScheme.primary), textAlign: TextAlign.center),
               const SizedBox(height: 8),
-              const Text('Versão $versaoCotidia'),
+              FutureBuilder<String?>(future: _versao, builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Text('Consultando versão…');
+                }
+                final versao = snapshot.data;
+                return Text(versao == null ? 'Versão indisponível' : 'Versão $versao');
+              }),
               if (cotidiaDev) const Text('Desenvolvimento — dados separados da versão oficial.'),
             ],
           ))),
@@ -58,8 +72,12 @@ class SobreCotidiaScreen extends StatelessWidget {
                 builder: (_) => const PrivacidadeCotidiaScreen()))),
             ListTile(leading: const Icon(Icons.description_outlined),
               title: const Text('Licenças de terceiros'),
-              onTap: () => showLicensePage(context: context, applicationName: 'Cotidia',
-                applicationVersion: versaoCotidia)),
+              onTap: () async {
+                final versao = await _versao;
+                if (!context.mounted) return;
+                showLicensePage(context: context, applicationName: 'Cotidia',
+                  applicationVersion: versao);
+              }),
           ])),
         ],
       )),

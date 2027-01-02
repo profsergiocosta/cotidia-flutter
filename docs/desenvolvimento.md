@@ -139,7 +139,7 @@ A branch `feature/paridade-academica` parte da 1.1.0, preservando `feature/bibli
 
 Além da CI debug, o workflow [APK Dev release assinado](../.github/workflows/dev-release.yml) gera um APK universal otimizado, não depurável, com o mesmo identificador e certificado permanente. Verifica versão, ABI ARM de 32/64 bits, assinatura e hash, e testa a instalação em emuladores Android 12L e 13. Isso não comprova a instalação no Lenovo Tab M9 físico; o teste no aparelho permanece necessário.
 
-O pacote oficial candidato é produzido pelo [workflow de release](../.github/workflows/release.yml), também disparado por mudanças relevantes na branch de paridade. O APK/AAB ficam nos artefatos de CI: nenhuma submissão, tag ou publicação automática. O versionCode 37 supera o 34 da 1.0.0 e o 36 das builds Dev anteriores.
+O pacote oficial candidato é produzido pelo [workflow de release](../.github/workflows/release.yml), também disparado por mudanças relevantes na branch de paridade. O APK/AAB ficam nos artefatos de CI: nenhuma submissão, tag ou publicação automática. O versionCode 38 supera o 37 da primeira candidata 1.2.0, o 34 da 1.0.0 e o 36 das builds Dev anteriores. A tela Sobre consulta a versão e o build reais do pacote Android, sem duplicar o valor em constantes Dart.
 
 Se o instalador mostrar "App wasn't installed", confira o arquivo extraído e o certificado; com um computador e depuração USB, use `adb install -r cotidia-dev-1.2.0-release-assinado.apk` para obter o código de erro. Não desinstale nem apague os dados antes de criar backup.
 

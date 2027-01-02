@@ -69,6 +69,24 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cotidia/versao")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "getVersion") {
+                    result.notImplemented()
+                } else {
+                    try {
+                        @Suppress("DEPRECATION")
+                        val info = packageManager.getPackageInfo(packageName, 0)
+                        @Suppress("DEPRECATION")
+                        val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode
+                            else info.versionCode.toLong()
+                        val name = info.versionName
+                        result.success(if (name.isNullOrBlank()) null else "$name (build $code)")
+                    } catch (_: PackageManager.NameNotFoundException) {
+                        result.error("version_unavailable", "Versão indisponível.", null)
+                    }
+                }
+            }
         createChannel()
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cotidia/cronometro")
         channel?.setMethodCallHandler { call, result ->
