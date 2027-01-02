@@ -1,0 +1,66 @@
+name: Publicar Coti-dia 1.2.0
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publicar-v1.2.0.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: publicar-cotidia-v1-2-0
+  cancel-in-progress: false
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: cotidia-1.2.0-release-assinado
+          run-id: 53225126912
+          github-token: ${{ github.token }}
+          path: validado
+      - name: Validar artefatos e continuidade da assinatura
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          (cd validado && sha256sum --check SHA256SUMS.txt)
+          mkdir -p anterior publico
+          gh release download v1.0.0 --pattern certificado-sha256.txt --dir anterior
+          cert_antigo=$(grep -Eo '[0-9a-fA-F]{64}' anterior/certificado-sha256.txt | tr A-F a-f)
+          cert_novo=$(grep -Eo '[0-9a-fA-F]{64}' validado/certificado-sha256.txt | tr A-F a-f)
+          [[ "$cert_novo" =~ ^[0-9a-f]{64}$ && "$cert_novo" == "$cert_antigo" ]]
+          cp validado/cotidia-1.2.0.apk validado/certificado-sha256.txt publico/
+          (cd publico && sha256sum cotidia-1.2.0.apk > SHA256SUMS.txt)
+      - name: Publicar release do build 38
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: 230e0b06d8c2a7bf07692f589d828565c40d511f
+        run: |
+          set -euo pipefail
+          if gh release view v1.2.0 >/dev/null 2>&1; then
+            echo "::error::Release v1.2.0 já existe; não será alterada."
+            exit 1
+          fi
+          # O alvo é exatamente o commit que produziu os APK/AAB validados pelo CI.
+          ref=$(gh api "repos/$GH_REPO/git/ref/tags/v1.2.0" --jq '.object.sha' 2>/dev/null || true)
+          if [[ -z "$ref" ]]; then
+            gh api --method POST "repos/$GH_REPO/git/refs" -f ref=refs/tags/v1.2.0 -f sha="$TARGET" >/dev/null
+          else
+            test "$ref" = "$TARGET"
+          fi
+          gh release create v1.2.0 --verify-tag \
+            --title "Coti·dia 1.2.0 — aprendizagem, pesquisa e produção" \
+            --notes-file docs/release-notes-v1.2.0.md \
+            publico/cotidia-1.2.0.apk publico/SHA256SUMS.txt publico/certificado-sha256.txt
+          gh release view v1.2.0 --json tagName,url,isDraft,assets
