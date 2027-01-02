@@ -1,0 +1,64 @@
+name: Vídeo real Coti·dia 1.2
+on:
+  workflow_dispatch:
+  push:
+    branches: [demo/video-real-1.2.0]
+    paths:
+      - '.github/workflows/video-real.yml'
+      - 'scripts/record_demo_real.py'
+      - 'scripts/assemble_demo_real.py'
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      COTIDIA_VARIANTE: oficial
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.4"
+          channel: stable
+      - run: bash scripts/bootstrap.sh
+      - run: flutter build apk --debug --target tool/demo_main.dart --target-platform android-x64
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Gravar interações reais
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 2048 -cores 2
+          script: |
+            adb install build/app/outputs/flutter-apk/app-debug.apk
+            python3 scripts/record_demo_real.py
+      - name: Montar vídeo vertical
+        run: |
+          if ! command -v ffmpeg; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          python3 scripts/assemble_demo_real.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cotidia-video-real-1.2.0
+          path: |
+            real-demo/cotidia-1.2.0-demo-real.mp4
+            real-demo/manifest.json
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cotidia-gravacoes-reais
+          path: |
+            real-demo/0*.mp4
+            real-demo/1*.mp4
+            real-demo/*.xml
+            real-demo/manifest.json
+          if-no-files-found: warn
+          retention-days: 7
